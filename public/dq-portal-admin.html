@@ -10,19 +10,14 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0wLjIgMC4wIDEwMC40IDc4LjUiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iVklTRU9OIj48c3R5bGU+Lmlua3tmaWxsOiMxNDE0MTR9Lm9yZ3tmaWxsOiNGMjczMUR9QG1lZGlhIChwcmVmZXJzLWNvbG9yLXNjaGVtZTpkYXJrKXsuaW5re2ZpbGw6I0Y1RjVGNX19PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MCAwKSByb3RhdGUoNDUpIj48cG9seWdvbiBjbGFzcz0ib3JnIiBwb2ludHM9IjAsMCAwLDQwIDQwLDQwIi8+PHBvbHlnb24gY2xhc3M9ImluayIgcG9pbnRzPSIwLDAgNDAsMCA0MCw0MCIvPjxyZWN0IGNsYXNzPSJpbmsiIHg9IjAiIHk9IjQ3IiB3aWR0aD0iNDAiIGhlaWdodD0iMjQiLz48cmVjdCBjbGFzcz0ib3JnIiB4PSI0NyIgeT0iMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjQwIi8+PC9nPjwvc3ZnPg==">
 <script id="vdaTheme">
 /* Theme, before first paint: the main platform's (dq-uploader.html #vdaTheme), with its keys, so the admin portal
-   opens in the theme chosen there. 'dq.theme' is the choice (system | light | paper | slate | graphite | midnight);
-   'dq.text' the text size (lg | std). The old 'dq.a11y' switch is read once, as light with larger text.
-   The two VISEON themes (viseon-light, viseon-dark) are hidden for now: they are not offered, and someone who had chosen
-   one has the system's instead. 'dq.viseon' = '1' brings them back as they were (offered, and what system follows): it
-   puts data-viseon on <html>, which the menu and its script read. */
+   opens in the theme chosen there. 'dq.theme' is the choice (system | viseon-light | viseon-dark | light | paper | slate | graphite | midnight);
+   'dq.text' the text size (lg | std). The old 'dq.a11y' switch is read once, as light with larger text. */
 (function () {
-  var d = document.documentElement, c = '', lg = false, old = false, vis = false;
-  try { c = localStorage.getItem('dq.theme') || ''; old = localStorage.getItem('dq.a11y') === '1'; vis = localStorage.getItem('dq.viseon') === '1';
+  var d = document.documentElement, c = '', lg = false, old = false;
+  try { c = localStorage.getItem('dq.theme') || ''; old = localStorage.getItem('dq.a11y') === '1';
         var t = localStorage.getItem('dq.text'); lg = t ? t === 'lg' : (!c && old); } catch (e) {}
-  if (vis) d.setAttribute('data-viseon', '1');
-  if (!(vis ? /^(system|viseon-light|viseon-dark|light|paper|slate|graphite|midnight)$/ : /^(system|light|paper|slate|graphite|midnight)$/).test(c)) c = old ? 'light' : 'system';
-  var dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  var r = c !== 'system' ? c : (vis ? (dark ? 'viseon-dark' : 'viseon-light') : (dark ? 'slate' : 'light'));
+  if (!/^(system|viseon-light|viseon-dark|light|paper|slate|graphite|midnight)$/.test(c)) c = old ? 'light' : 'system';
+  var r = c !== 'system' ? c : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'viseon-dark' : 'viseon-light');
   d.setAttribute('data-theme', r); d.setAttribute('data-theme-choice', c);
   if (lg) d.classList.add('vda-lg');
 })();
@@ -655,9 +650,7 @@
   html:is([data-theme="viseon-light"], [data-theme="viseon-dark"]) .vda-sw-row[aria-checked="true"] .vda-track::after { background: #FFFFFF; }
   .vda-th[data-theme-choice="viseon-light"] .vda-swatch { --s-bg: #EEF0F3; --s-card: #FFFFFF; --s-line: #E3E6EA; --s-accent: #F2731D; }
   .vda-th[data-theme-choice="viseon-dark"] .vda-swatch { --s-bg: #0A0F1E; --s-card: #111729; --s-line: #283250; --s-accent: #F2731D; }
-  html[data-viseon] .vda-th[data-theme-choice="system"] .vda-swatch { background: linear-gradient(105deg, #EEF0F3 0 50%, #0A0F1E 50% 100%); }
-  /* Hidden for now (see #vdaTheme): the pair is offered only where data-viseon is on <html>. */
-  html:not([data-viseon]) .vda-th[data-theme-choice^="viseon-"] { display: none; }
+  .vda-th[data-theme-choice="system"] .vda-swatch { background: linear-gradient(105deg, #EEF0F3 0 50%, #0A0F1E 50% 100%); }
 </style>
 
 </head>
@@ -2801,17 +2794,16 @@
   // ------------------------------------------------------------------ appearance
   // The main platform's themes and Larger text (dq-uploader.html #vdaShellJs), under its localStorage keys, so a
   // choice made on either page holds on both; the script at the top of <head> applies them before first paint.
-  const VISEON_ON = document.documentElement.hasAttribute('data-viseon');      // the VISEON pair: hidden for now, unless #vdaTheme says they are back
-  const THEMES = VISEON_ON ? ['system', 'viseon-light', 'viseon-dark', 'light', 'paper', 'slate', 'graphite', 'midnight'] : ['system', 'light', 'paper', 'slate', 'graphite', 'midnight'];
+  const THEMES = ['system', 'viseon-light', 'viseon-dark', 'light', 'paper', 'slate', 'graphite', 'midnight'];
   const DARK_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function themeChoice() {
     const c = document.documentElement.getAttribute('data-theme-choice');
     return THEMES.includes(c) ? c : 'system';
   }
-  /** Match system is Slate on a dark computer and Light on a light one, as on the main platform (the VISEON pair, where they are back). */
+  /** Match system is VISEON dark on a dark computer and VISEON light on a light one, as on the main platform. */
   function applyTheme(choice, save) {
     const c = THEMES.includes(choice) ? choice : 'system', root = document.documentElement;
-    root.setAttribute('data-theme', c !== 'system' ? c : (DARK_MQ && DARK_MQ.matches ? (VISEON_ON ? 'viseon-dark' : 'slate') : (VISEON_ON ? 'viseon-light' : 'light')));
+    root.setAttribute('data-theme', c !== 'system' ? c : (DARK_MQ && DARK_MQ.matches ? 'viseon-dark' : 'viseon-light'));
     root.setAttribute('data-theme-choice', c);
     if (save) { try { localStorage.setItem('dq.theme', c); } catch (e) { /* kept for this visit only */ } }
     syncAppearance();
