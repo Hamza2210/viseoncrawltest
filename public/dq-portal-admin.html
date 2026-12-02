@@ -10,14 +10,19 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0wLjIgMC4wIDEwMC40IDc4LjUiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iVklTRU9OIj48c3R5bGU+Lmlua3tmaWxsOiMxNDE0MTR9Lm9yZ3tmaWxsOiNGMjczMUR9QG1lZGlhIChwcmVmZXJzLWNvbG9yLXNjaGVtZTpkYXJrKXsuaW5re2ZpbGw6I0Y1RjVGNX19PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MCAwKSByb3RhdGUoNDUpIj48cG9seWdvbiBjbGFzcz0ib3JnIiBwb2ludHM9IjAsMCAwLDQwIDQwLDQwIi8+PHBvbHlnb24gY2xhc3M9ImluayIgcG9pbnRzPSIwLDAgNDAsMCA0MCw0MCIvPjxyZWN0IGNsYXNzPSJpbmsiIHg9IjAiIHk9IjQ3IiB3aWR0aD0iNDAiIGhlaWdodD0iMjQiLz48cmVjdCBjbGFzcz0ib3JnIiB4PSI0NyIgeT0iMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjQwIi8+PC9nPjwvc3ZnPg==">
 <script id="vdaTheme">
 /* Theme, before first paint: the main platform's (dq-uploader.html #vdaTheme), with its keys, so the admin portal
-   opens in the theme chosen there. 'dq.theme' is the choice (system | viseon-light | viseon-dark | light | paper | slate | graphite | midnight);
-   'dq.text' the text size (lg | std). The old 'dq.a11y' switch is read once, as light with larger text. */
+   opens in the theme chosen there. 'dq.theme' is the choice (system | light | paper | slate | graphite | midnight);
+   'dq.text' the text size (lg | std). The old 'dq.a11y' switch is read once, as light with larger text.
+   The two VISEON themes (viseon-light, viseon-dark) are hidden for now: they are not offered, and someone who had chosen
+   one has the system's instead. 'dq.viseon' = '1' brings them back as they were (offered, and what system follows): it
+   puts data-viseon on <html>, which the menu and its script read. */
 (function () {
-  var d = document.documentElement, c = '', lg = false, old = false;
-  try { c = localStorage.getItem('dq.theme') || ''; old = localStorage.getItem('dq.a11y') === '1';
+  var d = document.documentElement, c = '', lg = false, old = false, vis = false;
+  try { c = localStorage.getItem('dq.theme') || ''; old = localStorage.getItem('dq.a11y') === '1'; vis = localStorage.getItem('dq.viseon') === '1';
         var t = localStorage.getItem('dq.text'); lg = t ? t === 'lg' : (!c && old); } catch (e) {}
-  if (!/^(system|viseon-light|viseon-dark|light|paper|slate|graphite|midnight)$/.test(c)) c = old ? 'light' : 'system';
-  var r = c !== 'system' ? c : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'viseon-dark' : 'viseon-light');
+  if (vis) d.setAttribute('data-viseon', '1');
+  if (!(vis ? /^(system|viseon-light|viseon-dark|light|paper|slate|graphite|midnight)$/ : /^(system|light|paper|slate|graphite|midnight)$/).test(c)) c = old ? 'light' : 'system';
+  var dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  var r = c !== 'system' ? c : (vis ? (dark ? 'viseon-dark' : 'viseon-light') : (dark ? 'slate' : 'light'));
   d.setAttribute('data-theme', r); d.setAttribute('data-theme-choice', c);
   if (lg) d.classList.add('vda-lg');
 })();
@@ -61,6 +66,11 @@
     --wash-3: color-mix(in srgb, var(--ink) 12%, transparent); --focus: color-mix(in srgb, var(--accent) 25%, transparent);
     --ring: rgba(255,255,255,.22); --scrim: rgba(2,6,18,.72);
     --shadow-pop: 0 18px 40px -12px rgba(0,0,0,.6); --shadow-modal: 0 30px 80px rgba(0,0,0,.5);
+    /* the Overview's centre as a dark theme (Slate) and a light one (Light) draw it: what an organisation's logo is shown on,
+       whichever theme this page is in */
+    --orb-dk: radial-gradient(circle at 35% 26%, #93abde 0%, #49577c 32%, #30394d 64%, #1d2129 100%); --orb-dk-ring: rgba(134,165,251,.55);
+    --orb-lt: radial-gradient(circle at 35% 26%, #f8fafe 0%, #e4eafa 32%, #bbcae5 64%, #c8d4ea 100%); --orb-lt-ring: rgba(29,79,174,.5);
+    --orb-dk-ink: #f5f5f5; --orb-lt-ink: #141414; --orb-mark: #f2731d;
     --r: 14px; color-scheme: dark;
   }
   html { font-size: 14px; }
@@ -392,6 +402,20 @@
   .kv > div { padding: 11px 14px; border-bottom: 1px solid var(--line); }
   .kv > div:nth-last-child(-n+2) { border-bottom: 0; }
   .kv > div:nth-child(odd) { color: var(--muted); background: var(--thead); font-size: .893rem; }
+  /* The organisation's logo: as the Overview's centre wears it, on a dark theme and on a light one. */
+  .lg-row { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+  .lg-prevs { display: flex; gap: 18px; flex: none; }
+  .lg-prev { margin: 0; display: grid; justify-items: center; gap: 8px; color: var(--muted); font-size: .821rem; }
+  .lg-disc { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; }
+  .lg-disc.dk { background: var(--orb-dk); box-shadow: 0 0 0 1px var(--orb-dk-ring); --orb-ink: var(--orb-dk-ink); }
+  .lg-disc.lt { background: var(--orb-lt); box-shadow: 0 0 0 1px var(--orb-lt-ring); --orb-ink: var(--orb-lt-ink); }
+  .lg-disc img { width: 62%; max-height: 46%; object-fit: contain; }
+  .lg-disc svg { width: 36%; height: auto; }
+  .lg-side { flex: 1 1 300px; min-width: 0; display: grid; gap: 5px; align-content: center; }
+  .lg-side b { font-size: 1rem; overflow-wrap: anywhere; }
+  .lg-side small { color: var(--muted); font-size: .893rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .lg-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .lg-acts .btn { height: 32px; padding: 0 14px; border-radius: 9px; }
   .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .toolbar .f { flex: 0 1 280px; }
   .toolbar .f select { height: 34px; }
@@ -631,7 +655,9 @@
   html:is([data-theme="viseon-light"], [data-theme="viseon-dark"]) .vda-sw-row[aria-checked="true"] .vda-track::after { background: #FFFFFF; }
   .vda-th[data-theme-choice="viseon-light"] .vda-swatch { --s-bg: #EEF0F3; --s-card: #FFFFFF; --s-line: #E3E6EA; --s-accent: #F2731D; }
   .vda-th[data-theme-choice="viseon-dark"] .vda-swatch { --s-bg: #0A0F1E; --s-card: #111729; --s-line: #283250; --s-accent: #F2731D; }
-  .vda-th[data-theme-choice="system"] .vda-swatch { background: linear-gradient(105deg, #EEF0F3 0 50%, #0A0F1E 50% 100%); }
+  html[data-viseon] .vda-th[data-theme-choice="system"] .vda-swatch { background: linear-gradient(105deg, #EEF0F3 0 50%, #0A0F1E 50% 100%); }
+  /* Hidden for now (see #vdaTheme): the pair is offered only where data-viseon is on <html>. */
+  html:not([data-viseon]) .vda-th[data-theme-choice^="viseon-"] { display: none; }
 </style>
 
 </head>
@@ -799,6 +825,29 @@
               <div><h2 id="orgsCardTitle">Details</h2><p id="orgsCardSub"></p></div>
               <div class="act" id="orgsAct"></div></div>
             <div id="orgsBody"></div>
+          </div>
+          <!-- The organisation's own logo, which the Overview wears at its centre (the API's /data-quality/branding). -->
+          <div class="card" id="logoCard" hidden>
+            <div class="card-h"><span class="cico"><svg class="i" data-i="image"></svg></span>
+              <div><h2 id="logoTitle">Logo</h2><p id="logoSub"></p></div></div>
+            <div class="lg-row">
+              <div class="lg-prevs" aria-hidden="true">
+                <figure class="lg-prev"><span class="lg-disc dk" id="logoDk"></span><figcaption>On a dark theme</figcaption></figure>
+                <figure class="lg-prev"><span class="lg-disc lt" id="logoLt"></span><figcaption>On a light theme</figcaption></figure>
+              </div>
+              <div class="lg-side">
+                <b id="logoState"></b>
+                <small id="logoMeta"></small>
+                <div class="lg-acts">
+                  <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
+                  <button type="button" class="btn-ghost" id="logoPick"><svg class="i" data-i="upload"></svg><span id="logoPickText">Choose a picture</span></button>
+                  <button type="button" class="btn" id="logoSave" hidden>Save logo</button>
+                  <button type="button" class="btn-ghost" id="logoCancel" hidden>Cancel</button>
+                  <button type="button" class="btn-ghost btn-x" id="logoRemove" hidden>Remove</button>
+                </div>
+              </div>
+            </div>
+            <div class="msg" id="logoMsg" role="status"></div>
           </div>
         </section>
 
@@ -991,6 +1040,7 @@
     diff: '<path d="M6 4v16M18 4v16M6 8h6M12 16h6"/>',
     badge: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17.5 5-4.5 3.5 3 3-2.5 3.5 3.5"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
     chart: '<path d="M4 19V9M10 19V5M16 19v-8M21 19H3"/>',
     globe: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.7 3 2.7 14.2 0 17.2M12 3.4c-2.7 3-2.7 14.2 0 17.2"/>',
@@ -1029,6 +1079,8 @@
   let KEYS = null;                  // the organisation's API keys, for the attention list
   let XK = null;                    // extension keys: {environments, keys}, or null where this page has no such section
   let STORE = null;                 // where the organisation's files are kept (results-store), or null where it has no such section
+  let BRAND = null;                 // the organisation's logo as the API gives it (branding), or null where it has no such section
+  let LOGO_NEW = null;              // a picture chosen and not yet saved: {uri, kind, bytes, name}
   let XK_ENV = '', XK_SHOW = '';    // the environment the next key is for, and the one the list is showing ('' = all)
   const FAILED = new Map();         // what could not load, and why: the health line says so
 
@@ -1150,7 +1202,7 @@
   // ------------------------------------------------------------------ rendering: overview
   function renderAll() {
     renderStats(); renderHealth(); renderOverviewTags(); renderOverviewActivity(); renderOverviewAgents();
-    renderUserOrgField(); renderOrgs(); renderUsers(); renderTagEditor(); renderAgents(); renderExtKeys(); renderStore(); renderActivity(); renderBell();
+    renderUserOrgField(); renderOrgs(); renderBrand(); renderUsers(); renderTagEditor(); renderAgents(); renderExtKeys(); renderStore(); renderActivity(); renderBell();
   }
 
   function statTile(icon, label, value, view, cls) {
@@ -1278,6 +1330,8 @@
       }
       case 'records.retention': return (d.from || '?') + ' days → ' + (d.to || '?') + ' days';
       case 'records.downloaded': return (d.run ? 'Run ' + d.run : '') + (d.rows != null ? ' · ' + Number(d.rows).toLocaleString() + ' rows' : '');
+      case 'org.logo': return d.replaced ? 'In place of the one before' : 'Worn at the centre of the Overview';
+      case 'org.logo_removed': return 'Back to the VISEON mark';
       default: return d.id ? 'ID: ' + d.id : '';
     }
   }
@@ -1437,6 +1491,89 @@
       body.appendChild(kv);
     }
   }
+
+  // ------------------------------------------------------------------ the organisation's logo
+  /* The Overview wears it at its centre in place of the VISEON mark, for everyone in the organisation. The API
+     (/data-quality/branding) keeps it and says what it accepts; this card shows it as the Overview will, on a dark
+     theme and on a light one, before anything is saved. A picture is read here, in the browser, and sent as it is. */
+  const LOGO_KINDS = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml' };
+  const LOGO_URI = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+  const LOGO_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.2 0.0 100.4 78.5"><g transform="translate(50 0) rotate(45)"><polygon fill="var(--orb-mark)" points="0,0 0,40 40,40"/>' +
+    '<polygon fill="var(--orb-ink)" points="0,0 40,0 40,40"/><rect fill="var(--orb-ink)" x="0" y="47" width="40" height="24"/><rect fill="var(--orb-mark)" x="47" y="0" width="24" height="40"/></g></svg>';
+  // Only an admin of the organisation has the card, and only where the API has the route: a 403 or a 404 is "no such card here".
+  async function loadBrand() {
+    try {
+      const r = await api('/data-quality/branding', { method: 'POST', body: JSON.stringify({ action: 'get' }) });
+      BRAND = r && r.can_edit ? r : null;
+    } catch (e) { if (e.status === 403 || e.status === 404) { BRAND = null; return; } throw e; }
+  }
+  const logoSize = n => (n >= 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : n + ' bytes');
+  function logoDisc(box, uri) {
+    box.textContent = '';
+    if (uri && LOGO_URI.test(uri)) { const im = el('img'); im.alt = ''; im.src = uri; box.appendChild(im); }
+    else box.innerHTML = LOGO_MARK;                 // a fixed string: the VISEON mark, which the Overview wears until a logo is set
+  }
+  function renderBrand() {
+    $('#logoCard').hidden = !BRAND;
+    if (!BRAND) return;
+    const org = ME.org_name || 'your organisation', b = BRAND, n = LOGO_NEW, max = b.max_bytes || 153600;
+    $('#logoTitle').textContent = IS_SUPER ? 'Logo for ' + org : 'Logo';
+    $('#logoSub').textContent = 'Worn at the centre of the Overview in place of the VISEON mark, for everyone in ' + org
+      + '. A PNG, JPEG, WebP or SVG picture of up to ' + logoSize(max) + '; one with a clear background sits best.';
+    const uri = n ? n.uri : b.logo;
+    logoDisc($('#logoDk'), uri); logoDisc($('#logoLt'), uri);
+    $('#logoState').textContent = n ? 'Not saved yet' : b.logo ? 'The Overview wears this logo' : 'No logo set';
+    $('#logoMeta').textContent = n ? n.name + ' · ' + n.kind.toUpperCase() + ' · ' + logoSize(n.bytes) + '. This is how it will look. Press Save logo to use it.'
+      : b.logo ? [String(b.kind || '').toUpperCase(), b.bytes ? logoSize(b.bytes) : '', b.updated_by ? 'set by ' + b.updated_by : '',
+                  b.updated_at ? sgDate(b.updated_at) : ''].filter(Boolean).join(' · ')
+      : 'The Overview wears the VISEON mark.';
+    $('#logoPickText').textContent = b.logo || n ? 'Choose another' : 'Choose a picture';
+    $('#logoSave').hidden = $('#logoCancel').hidden = !n;
+    $('#logoRemove').hidden = !!n || !b.logo;
+  }
+  function logoRead(file) {
+    const m = $('#logoMsg'); m.className = 'msg';
+    const ext = ((/\.([a-z0-9]+)$/i.exec(file.name || '') || [])[1] || '').toLowerCase();
+    const kind = { 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/svg+xml': 'svg' }[file.type]
+      || { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', svg: 'svg' }[ext];
+    const max = (BRAND && BRAND.max_bytes) || 153600;
+    if (!kind) return show(m, 'err', 'A logo is a PNG, JPEG, WebP or SVG picture.');
+    if (!file.size) return show(m, 'err', 'That picture is empty.');
+    if (file.size > max) return show(m, 'err', 'That picture is ' + logoSize(file.size) + '. A logo is up to ' + logoSize(max) + ': choose a smaller one.');
+    const rd = new FileReader();
+    rd.onerror = () => show(m, 'err', 'That picture could not be read.');
+    rd.onload = () => {
+      // The browser's own name for the kind is not always there (an SVG can come with none): the picture's bytes, under the kind's name.
+      const uri = 'data:' + LOGO_KINDS[kind] + ';base64,' + (String(rd.result || '').split(',')[1] || '');
+      if (!LOGO_URI.test(uri)) return show(m, 'err', 'That picture could not be read.');
+      const probe = new Image();                    // shown only if the browser can draw it: a file that is not a picture stops here
+      probe.onerror = () => show(m, 'err', 'That file could not be shown as a picture.');
+      probe.onload = () => { LOGO_NEW = { uri, kind, bytes: file.size, name: file.name || 'picture' }; renderBrand(); };
+      probe.src = uri;
+    };
+    rd.readAsDataURL(file);
+  }
+  async function logoAct(action, btn) {
+    const m = $('#logoMsg'); m.className = 'msg';
+    btn.disabled = true;
+    try {
+      const r = await api('/data-quality/branding', { method: 'POST',
+        body: JSON.stringify(action === 'set' ? { action, logo: LOGO_NEW.uri } : { action }) });
+      BRAND = Object.assign({}, r); delete BRAND.ok; LOGO_NEW = null;
+      renderBrand();
+      show(m, 'ok', action === 'set' ? 'Saved. The Overview wears it the next time it is opened or refreshed.'
+                                     : 'Removed. The Overview wears the VISEON mark again.');
+      await refreshActivity(); renderBell();
+    } catch (e) { show(m, 'err', e.message); } finally { btn.disabled = false; }
+  }
+  $('#logoPick').addEventListener('click', () => $('#logoFile').click());
+  $('#logoFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) logoRead(f); });
+  $('#logoSave').addEventListener('click', e => { if (LOGO_NEW) logoAct('set', e.currentTarget); });
+  $('#logoCancel').addEventListener('click', () => { LOGO_NEW = null; $('#logoMsg').className = 'msg'; renderBrand(); });
+  $('#logoRemove').addEventListener('click', e => {
+    if (!confirm('Remove the logo?\n\nThe Overview goes back to the VISEON mark for everyone in ' + (ME.org_name || 'your organisation') + '.')) return;
+    logoAct('clear', e.currentTarget);
+  });
 
   // ------------------------------------------------------------------ users
   function renderUsers() {
@@ -2664,16 +2801,17 @@
   // ------------------------------------------------------------------ appearance
   // The main platform's themes and Larger text (dq-uploader.html #vdaShellJs), under its localStorage keys, so a
   // choice made on either page holds on both; the script at the top of <head> applies them before first paint.
-  const THEMES = ['system', 'viseon-light', 'viseon-dark', 'light', 'paper', 'slate', 'graphite', 'midnight'];
+  const VISEON_ON = document.documentElement.hasAttribute('data-viseon');      // the VISEON pair: hidden for now, unless #vdaTheme says they are back
+  const THEMES = VISEON_ON ? ['system', 'viseon-light', 'viseon-dark', 'light', 'paper', 'slate', 'graphite', 'midnight'] : ['system', 'light', 'paper', 'slate', 'graphite', 'midnight'];
   const DARK_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function themeChoice() {
     const c = document.documentElement.getAttribute('data-theme-choice');
     return THEMES.includes(c) ? c : 'system';
   }
-  /** Match system is VISEON dark on a dark computer and VISEON light on a light one, as on the main platform. */
+  /** Match system is Slate on a dark computer and Light on a light one, as on the main platform (the VISEON pair, where they are back). */
   function applyTheme(choice, save) {
     const c = THEMES.includes(choice) ? choice : 'system', root = document.documentElement;
-    root.setAttribute('data-theme', c !== 'system' ? c : (DARK_MQ && DARK_MQ.matches ? 'viseon-dark' : 'viseon-light'));
+    root.setAttribute('data-theme', c !== 'system' ? c : (DARK_MQ && DARK_MQ.matches ? (VISEON_ON ? 'viseon-dark' : 'slate') : (VISEON_ON ? 'viseon-light' : 'light')));
     root.setAttribute('data-theme-choice', c);
     if (save) { try { localStorage.setItem('dq.theme', c); } catch (e) { /* kept for this visit only */ } }
     syncAppearance();
@@ -2879,7 +3017,7 @@
     await attempt('organisations', loadOrgs);
     await Promise.all([attempt('users', loadAllUsers), attempt('tags', loadTags), attempt('agents', loadAgents),
                        attempt('activity', () => loadActivity('')), attempt('keys', loadKeys),
-                       attempt('extension keys', loadExtKeys), attempt('storage', loadStore)]);
+                       attempt('extension keys', loadExtKeys), attempt('storage', loadStore), attempt('logo', loadBrand)]);
     await attempt('tag counts', loadCounts);
     renderAll();
     if (asked === 'extkeys' && XK) go('extkeys');
