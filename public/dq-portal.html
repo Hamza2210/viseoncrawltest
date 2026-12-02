@@ -13984,7 +13984,7 @@ function dqTagPicker(opts) {
         `<input type="checkbox"${chosen.has(t.name) ? ' checked' : ''}${locked ? ' disabled' : ''}>` +
         `<span class="tagpick-name" style="--pill:${t.color || tagTint(t.name)}">` +
           `<span class="tagpick-dot"></span>${esc(t.name)}</span>` +
-        (t.restricts ? `<span class="tagpick-flag" title="Only members granted this tag can see the dataset">restricts access</span>` : '') +
+        (t.restricts ? `<span class="tagpick-flag" title="Only members granted this tag, and the dataset's owner, can see the dataset">restricts access</span>` : '') +
         (t.orphan ? `<span class="tagpick-flag orphan" title="Not in your organisation's tag list. Kept so it is not lost, but it cannot be added to another dataset.">not in your list</span>` : '') +
         `</label>`;
       }).join('');
@@ -14747,16 +14747,16 @@ async function delNote(key, id) {
 function ownerChip(key) {
   const o = entryFor(key).owner;
   if (!o) return IS_PORTAL_ADMIN
-    ? `<button type="button" class="owner-add" data-ownerset="1" data-key="${esc(key)}" data-tip="Assign an owner - alerts for this dataset route to them">👤 ＋ Owner</button>`
+    ? `<button type="button" class="owner-add" data-ownerset="1" data-key="${esc(key)}" data-tip="Assign an owner - alerts for this dataset route to them${PORTAL ? ', and they can see it whatever its tags' : ''}">👤 ＋ Owner</button>`
     : '';
-  return `<span class="owner-chip" data-ownerfilter="${esc(o)}" data-tip="Owner (alerts route here) - click to filter by this owner">👤 ${esc(o)}` +
+  return `<span class="owner-chip" data-ownerfilter="${esc(o)}" data-tip="Owner (alerts route here${PORTAL ? '; sees this dataset whatever its tags' : ''}) - click to filter by this owner">👤 ${esc(o)}` +
     (IS_PORTAL_ADMIN ? `<span class="owner-edit" data-ownerset="1" data-key="${esc(key)}" title="Change / clear owner">✎</span>` : '') +
     `</span>`;
 }
 async function setOwner(key) {
   const e = entryFor(key);
   const v = await pickAssignee('Assign owner',
-    'Owner - alerts for this dataset route to them:', e.owner || '');
+    PORTAL ? 'Owner - alerts for this dataset route to them, and they can see it whatever its tags:' : 'Owner - alerts for this dataset route to them:', e.owner || '');
   if (v === null) return;                                    // cancelled
   const t = (v || '').trim();
   if (t && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) { dqAlert('Please enter a valid email address (or leave blank to clear).'); return; }
@@ -14770,7 +14770,7 @@ async function setOwner(key) {
   refreshDatasetsTable();
   const ds = dsNameFor(key) || key.split('/').pop();
   await dqDone(t ? 'Owner assigned' : 'Owner cleared',
-    t ? `Alerts for <strong>${esc(ds)}</strong> now go to <strong>${esc(t)}</strong>.`
+    t ? `Alerts for <strong>${esc(ds)}</strong> now go to <strong>${esc(t)}</strong>.${PORTAL ? ' As its owner they can see it whatever its tags.' : ''}`
       : `<strong>${esc(ds)}</strong> has no owner. Alerts fall back to whoever submitted it.`);
 }
 
@@ -15915,7 +15915,7 @@ async function addTagTo(key) {
     const picked = await dqTagPicker({
       title: 'Tags', tags: cat, value: e.tags,
       message: 'Choose from the tags your organisation has defined. A tag marked "restricts access" ' +
-               'limits the dataset to members granted it.' });
+               'limits the dataset to members granted it, and its owner.' });
     if (picked === null) return;                    // cancelled: leave the dataset alone
     if (picked.join(' ') === e.tags.join(' ')) return;   // nothing actually changed
     e.tags = picked;
@@ -15931,7 +15931,7 @@ async function addTagTo(key) {
     e.tags.length
       ? `<strong>${esc(dsNameFor(key) || key.split('/').pop())}</strong> is tagged `
         + e.tags.map(t => `<strong>${esc(t)}</strong>`).join(', ') + '.'
-        + (gating.length ? ` Only members granted <strong>${esc(gating[0])}</strong> can see it.` : '')
+        + (gating.length ? ` Only members granted <strong>${esc(gating[0])}</strong>, and its owner, can see it.` : '')
       : `<strong>${esc(dsNameFor(key) || key.split('/').pop())}</strong> has no tags.`);
 }
 function removeTagFrom(key, t) {
@@ -31568,7 +31568,7 @@ function buildGuides() {
           `<b>What to fix, worst first</b>: every failing check, blockers first, with a picture of what it asks of its column and how many records fail it, said as "1 in 4 records". Point at one for what it requires; press it to see its records.`,
           `<b>Incidents and notes</b>: its open incidents (point at one for what happened) and its latest note, with every note and a box to add one.`) },
       { h: 'Above every section', body: list(
-          `<b>Owner</b>: who the dataset's alerts go to.${GOV ? '' : ' Set by an admin.'}`,
+          `<b>Owner</b>: who the dataset's alerts go to.${P ? ' Its owner can see it whatever its tags.' : ''}${GOV ? '' : ' Set by an admin.'}`,
           `<b>Stage</b>: bronze, silver or gold.`,
           GOV ? `<b>Trust</b>: endorse it, flag it for caution, or deprecate it, with a note shown on hover.`
               : `<b>Trust</b>: an admin's verdict on the dataset.`,
@@ -31678,11 +31678,11 @@ function buildGuides() {
             (GOV ? shot('tag-edit', `Every tag the dataset carries, in one box. Type or delete, then press ${ui('Save')}.`, { narrow: true }) + sm('tag-edit') : '') },
          { h: 'Add and remove tags', body: ADMIN
             ? steps(`On the ${go('dashboard', 'Overview')}, open the dataset and press ${ui('Tags')} at its top. ${showme('tag-edit')}`,
-                    `Tick tags from your organisation's list. A tag marked ${ui('restricts access')} limits the dataset to members granted it.`,
+                    `Tick tags from your organisation's list. A tag marked ${ui('restricts access')} limits the dataset to members granted it, and to its owner.`,
                     `Press ${ui('Save')}. The confirmation says who can now see it.`) +
               warn(`A dataset can carry only <b>one</b> restricting tag. Two would be an OR, not an AND: tagged <code>finance</code> and <code>hr</code>, it would be visible to anyone holding either, so the second tag would widen access while reading like a further restriction. The picker locks the others once one is on.`) +
               shot('tag-edit', `The picker lists your organisation's tags. Those marked ${ui('restricts access')} limit who can see the dataset.`, { narrow: true })
-            : p(`Only admins add and remove tags, because a restricting tag decides who can see a dataset. You still see every tag on the datasets you can see, and you can click one to filter by it.`) }),
+            : p(`Only admins add and remove tags, because a restricting tag decides who can see a dataset. You still see every tag on the datasets you can see, and you can click one to filter by it. A dataset you own you can always see, whatever its tags.`) }),
       { h: 'Run everything with a tag', body:
           steps(`Open ${go('tagrun', 'By tag')} and select a tag. Every dataset carrying it is listed. ${showme('tagrun')}`,
                 `Run them all together in one task, or any one on its own.`,
@@ -31704,7 +31704,7 @@ function buildGuides() {
     open: { tab: 'dashboard', label: 'Open the Overview' },
     sections: [
       { h: 'Owners', body:
-          p(`Every dataset can have an owner, set from ${ui('Owner')} at the top of the open dataset${GOV ? '' : ' by an admin'}. Incident and run emails go to the owner, or to whoever submitted the dataset when it has none. You can also assign an incident to someone from the Incidents tab.`) },
+          p(`Every dataset can have an owner, set from ${ui('Owner')} at the top of the open dataset${GOV ? '' : ' by an admin'}. Incident and run emails go to the owner, or to whoever submitted the dataset when it has none.${P ? ' Its owner can always open the dataset, even when a restricting tag hides it from other members.' : ''} You can also assign an incident to someone from the Incidents tab.`) },
       { h: 'Trust', body:
           p(`Three flags say how far to rely on a dataset. ${GOV ? `Choose one from ${ui('Trust')} at the top of the open dataset${NEWOV ? '' : ', or click one in the dataset list (click it again to clear it)'}, and add a note that shows on hover.` : 'Each can carry a note, shown on hover.'}`) +
           table(['Flag', 'Means'], [
@@ -33254,12 +33254,13 @@ function pisRiskHtml(r, tip) {
   const v = Math.max(0, Math.min(100, Math.round(Number(r) || 0)));
   return `<span class="pis-risk ${pisBand(v)}"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${v}</b><span class="pis-risk-bar" aria-hidden="true"><i style="width:${v}%"></i></span></span>`;
 }
-/** Who can open the dataset, in words: everyone, or only the holders of a restricting tag. */
+/** Who can open the dataset, in words: everyone, or only the holders of a restricting tag (and its owner, who sees it
+    whatever its tags: said where that is the only way they come to see it). */
 function pisWho(x) {
   if (!x) return '';
   const n = x.people != null ? ` (${pisPl(x.people, 'person', 'people')})` : '';
-  if (x.audience === 'restricted') return `Only holders of ${(x.restricting_tags || []).join(', ')}${n}`;
-  if (x.audience === 'admins') return `Admins only${n}`;
+  if (x.audience === 'restricted') return `Only holders of ${(x.restricting_tags || []).join(', ')}${x.owner ? ', and its owner' : ''}${n}`;
+  if (x.audience === 'admins') return `${x.owner ? 'Admins and its owner' : 'Admins only'}${n}`;
   return `Everyone in your organisation${n}`;
 }
 function pisHint(text, kind) {
@@ -34158,7 +34159,7 @@ function pisPref(k, v) {
 function pisWhoShort(x) {
   if (!x || !x.audience) return '';
   const n = x.people != null ? ` (${pisN(x.people)})` : '';
-  return x.audience === 'restricted' ? `Restricted${n}` : x.audience === 'admins' ? `Admins only${n}` : `Everyone can open it${n}`;
+  return x.audience === 'restricted' ? `Restricted${n}` : x.audience === 'admins' ? `${x.owner ? 'Admins and owner' : 'Admins only'}${n}` : `Everyone can open it${n}`;
 }
 function pisChangeCounts(c) {
   const n = k => ((c && c[k]) || []).length;
@@ -36116,7 +36117,7 @@ function pisTodoItems(res, live) {
   if (live.some(f => f.category === 'credentials')) items.push({ urgent: true, t: 'Change the exposed passwords and keys', s: PIS_FIX.credentials });
   if (x.audience === 'everyone') {
     items.push({ urgent: o.severity === 'critical' || o.severity === 'high', t: 'Restrict who can open it',
-                 s: `${pisWho(x)} can open this dataset. A restricting tag limits it to the people granted that tag.`, btn: ['restrict', 'Restrict with a tag'] });
+                 s: `${pisWho(x)} can open this dataset. A restricting tag limits it to the people granted that tag, and its owner.`, btn: ['restrict', 'Restrict with a tag'] });
   } else if (x.audience) {
     items.push({ done: true, t: 'Access is restricted', s: `${pisWho(x)} can open it.` });
   }
