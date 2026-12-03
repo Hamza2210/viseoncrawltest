@@ -1531,13 +1531,42 @@
   .src-sweep-t { font-weight: 600; color: var(--text); }
   .src-sweep-h { font-size: 12px; color: var(--muted); }
   .src-status { margin-top: 12px; font-size: 13px; line-height: 1.5; }
-  /* Sign in with a global credential: one line, under the saved-connection note; the boxes it fills are locked */
-  .src-gc { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 12px;
-    border: 1px solid var(--border); border-radius: 10px; background: var(--card-2); font-size: 13px; }
-  .src-gc[hidden] { display: none; }
-  .src-gc-l { font-weight: 600; }
-  .src-gc select { min-width: 230px; }
-  .src-gc-hint { color: var(--muted); line-height: 1.45; } .src-gc-hint b { color: var(--text); font-weight: 600; }
+  /* Connect with: how a source's form is filled in and signed in, one control at the top of the form. The menu is on the
+     body (position: fixed, placed by cwPlace), so no panel's transform or overflow can move or cut it. */
+  .cw { margin: 2px 0 18px; }
+  .cw[hidden] { display: none; }
+  .cw-row { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+  .cw-l { font-weight: 600; font-size: 13.5px; min-width: 96px; }
+  .cw-btn { display: inline-flex; align-items: center; gap: 10px; min-width: 330px; max-width: 100%; height: 40px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font: inherit; font-size: 13.5px;
+    cursor: pointer; text-align: left; box-shadow: none; }
+  .cw-btn:hover, .cw-btn[aria-expanded="true"] { border-color: var(--accent); }
+  .cw-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cw-btn .ic { color: var(--muted); }
+  .cw-btn b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cw-kind { flex: none; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .cw-car { flex: none; color: var(--muted); }
+  .cw-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cw-acts .cw-del { color: var(--err); }
+  .cw-say, .cw-msg { margin: 8px 0 0 108px; max-width: 760px; font-size: 12.5px; line-height: 1.5; }
+  .cw-say { color: var(--muted); }
+  .cw-say b { color: var(--text); font-weight: 600; }
+  .cw-msg { margin-top: 6px; color: var(--text); }
+  .cw-msg:empty { display: none; }
+  .cw-msg.err { color: var(--err); }
+  .cw-menu { position: fixed; z-index: 900; left: 0; top: 0; width: 440px; max-height: 420px; overflow-y: auto; padding: 6px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); box-shadow: var(--shadow-md); outline: none; }
+  .cw-menu[hidden] { display: none; }
+  .cw-g { padding: 10px 10px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .cw-o { display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; outline: none; }
+  .cw-o:hover, .cw-o:focus, .cw-o[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .cw-o:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cw-o .ic { grid-row: span 2; margin-top: 1px; color: var(--muted); }
+  .cw-o b { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+  .cw-o small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .cw-none { padding: 2px 10px 8px 40px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .cw-sep { height: 1px; margin: 6px 4px; background: var(--border); }
+  @media (max-width: 760px) { .cw-say, .cw-msg { margin-left: 0; } .cw-btn { flex: 1; min-width: 0; } }
   .src-field.src-gc-on input, .src-field.src-gc-on select, .src-field.src-gc-on textarea { opacity: .72; cursor: not-allowed; }
   .src-status.dev { padding: 10px 12px; border-left: 4px solid var(--run); background: var(--run-bg); border-radius: 4px; color: var(--text); }
   .src-status.err { color: var(--err); }
@@ -8608,7 +8637,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
 </head>
 <body>
 <!-- Shell v2: one icon set, drawn once here and used by name. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-overview" viewBox="0 0 24 24"><path d="M5.5 20v-8M12 20V5M18.5 20v-5M3 20h18"/></symbol><symbol id="i-incidents" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18L12 4z"/><path d="M12 10v4.2M12 16.9v.1"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="i-app" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5h7.7l9.3 9.3-7.7 7.7-9.3-9.3z"/><path d="M8 8.5v.1"/></symbol><symbol id="i-reconcile" viewBox="0 0 24 24"><path d="M7 8h13M17 5l3 3-3 3M17 16H4M7 13l-3 3 3 3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.400 7-4.700 7-9V6l-7-2.500z"/><path d="m9 12 2.200 2.200L15.200 10"/></symbol><symbol id="i-pii" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><circle cx="12" cy="10" r="2.300"/><path d="M8 16.500c.700-1.900 2.200-2.800 4-2.800s3.300.900 4 2.800"/></symbol><symbol id="i-lineage" viewBox="0 0 24 24"><circle cx="5.500" cy="6" r="2"/><circle cx="5.500" cy="18" r="2"/><circle cx="18.500" cy="12" r="2"/><path d="M7.500 6h3a4 4 0 0 1 4 4 2 2 0 0 0 2 2M7.500 18h3a4 4 0 0 0 4-4"/></symbol><symbol id="i-model" viewBox="0 0 24 24"><rect x="3.500" y="4" width="7" height="5" rx="1"/><rect x="13.500" y="15" width="7" height="5" rx="1"/><rect x="3.500" y="15" width="7" height="5" rx="1"/><path d="M7 9v6M10.500 17.500h3"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4h4M12 8v4.200l2.800 1.700"/></symbol><symbol id="i-approve" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.300 2.400 2.400 4.600-4.900"/></symbol><symbol id="i-answer" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.6 19.6c.7-3.5 3.2-5.4 6.4-5.4 1.5 0 2.9.4 4 1.3"/><path d="m15.2 17.4 2.1 2.1 3.7-4"/></symbol><symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4.500" width="16" height="6" rx="1.500"/><rect x="4" y="13.500" width="16" height="6" rx="1.500"/><path d="M7.500 7.500v.1M7.500 16.500v.1"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 4l1.700 4.800 4.800 1.700-4.800 1.700L11 17l-1.700-4.800-4.800-1.700 4.800-1.700L11 4z"/><path d="M18.500 15.500l.600 1.900 1.900.600-1.900.600-.600 1.900-.600-1.900-1.900-.600 1.900-.600.600-1.900z"/></symbol><symbol id="i-catalog" viewBox="0 0 24 24"><ellipse cx="11" cy="6.5" rx="7" ry="2.5"/><path d="M4 6.5v11c0 1.4 3.1 2.5 7 2.5M4 12c0 1.4 3.1 2.5 7 2.5M18 6.5V10"/><path d="M18 21v-7.5M15 16.5l3-3 3 3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.500" r="3.500"/><path d="M10.600 13 19 4.500M15.500 8l2.500 2.500"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="3.500"/><path d="M5 19.500c1-3.200 3.700-5 7-5s6 1.800 7 5"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.500h12.500A1.500 1.500 0 0 1 19 6v13.500H7a2 2 0 0 1-2-2V4.500z"/><path d="M5 17.500a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.600a2.500 2.500 0 1 1 3.600 2.300c-.800.400-1.200 1-1.200 1.800M12 16.600v.1"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor" stroke="none"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M11 6H6.500A1.500 1.500 0 0 0 5 7.500v10A1.500 1.500 0 0 0 6.500 19h10a1.500 1.500 0 0 0 1.500-1.500V13"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 5H6.500A1.500 1.500 0 0 0 5 6.500v11A1.500 1.500 0 0 0 6.500 19H10M14 8l4 4-4 4M18 12H9.500"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-overview" viewBox="0 0 24 24"><path d="M5.5 20v-8M12 20V5M18.5 20v-5M3 20h18"/></symbol><symbol id="i-incidents" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18L12 4z"/><path d="M12 10v4.2M12 16.9v.1"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol><symbol id="i-app" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5h7.7l9.3 9.3-7.7 7.7-9.3-9.3z"/><path d="M8 8.5v.1"/></symbol><symbol id="i-reconcile" viewBox="0 0 24 24"><path d="M7 8h13M17 5l3 3-3 3M17 16H4M7 13l-3 3 3 3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.400 7-4.700 7-9V6l-7-2.500z"/><path d="m9 12 2.200 2.200L15.200 10"/></symbol><symbol id="i-pii" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><circle cx="12" cy="10" r="2.300"/><path d="M8 16.500c.700-1.900 2.200-2.800 4-2.800s3.300.900 4 2.800"/></symbol><symbol id="i-lineage" viewBox="0 0 24 24"><circle cx="5.500" cy="6" r="2"/><circle cx="5.500" cy="18" r="2"/><circle cx="18.500" cy="12" r="2"/><path d="M7.500 6h3a4 4 0 0 1 4 4 2 2 0 0 0 2 2M7.500 18h3a4 4 0 0 0 4-4"/></symbol><symbol id="i-model" viewBox="0 0 24 24"><rect x="3.500" y="4" width="7" height="5" rx="1"/><rect x="13.500" y="15" width="7" height="5" rx="1"/><rect x="3.500" y="15" width="7" height="5" rx="1"/><path d="M7 9v6M10.500 17.500h3"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4h4M12 8v4.200l2.800 1.700"/></symbol><symbol id="i-approve" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.300 2.400 2.400 4.600-4.900"/></symbol><symbol id="i-answer" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.6 19.6c.7-3.5 3.2-5.4 6.4-5.4 1.5 0 2.9.4 4 1.3"/><path d="m15.2 17.4 2.1 2.1 3.7-4"/></symbol><symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4.500" width="16" height="6" rx="1.500"/><rect x="4" y="13.500" width="16" height="6" rx="1.500"/><path d="M7.500 7.500v.1M7.500 16.500v.1"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 4l1.700 4.800 4.800 1.700-4.800 1.700L11 17l-1.700-4.800-4.800-1.700 4.800-1.700L11 4z"/><path d="M18.500 15.500l.600 1.900 1.900.600-1.900.600-.600 1.900-.600-1.900-1.900-.600 1.900-.600.600-1.900z"/></symbol><symbol id="i-catalog" viewBox="0 0 24 24"><ellipse cx="11" cy="6.5" rx="7" ry="2.5"/><path d="M4 6.5v11c0 1.4 3.1 2.5 7 2.5M4 12c0 1.4 3.1 2.5 7 2.5M18 6.5V10"/><path d="M18 21v-7.5M15 16.5l3-3 3 3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.500" r="3.500"/><path d="M10.600 13 19 4.500M15.500 8l2.500 2.500"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="3.500"/><path d="M5 19.500c1-3.200 3.700-5 7-5s6 1.800 7 5"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.500h12.500A1.500 1.500 0 0 1 19 6v13.500H7a2 2 0 0 1-2-2V4.500z"/><path d="M5 17.500a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.600a2.500 2.500 0 1 1 3.600 2.300c-.800.400-1.200 1-1.200 1.800M12 16.600v.1"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor" stroke="none"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M11 6H6.500A1.500 1.500 0 0 0 5 7.500v10A1.500 1.500 0 0 0 6.500 19h10a1.500 1.500 0 0 0 1.500-1.500V13"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 5H6.500A1.500 1.500 0 0 0 5 6.500v11A1.500 1.500 0 0 0 6.500 19H10M14 8l4 4-4 4M18 12H9.500"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol></svg>
 
   <!-- The AI sparkle's gradient, defined once where every icon can reach it (an icon inside a hidden
        panel cannot lend its own gradient to the others). -->
@@ -9275,12 +9304,9 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
       <div class="card src-res" id="azureblobResult" data-face="result" hidden><div class="src-res-hd"><span class="src-res-when" data-res-when></span><span class="src-res-acts"><button type="button" class="btn-sm" data-srcact="rerun" data-key="azureblob">↻ Run again</button><button type="button" class="btn-sm" data-srcact="history" data-key="azureblob">View in History →</button></span></div><div id="azureblobResultBody"></div></div>
     </div>
 
-    <!-- Saved-credentials note (goes to the TOP of the active card) + save checkbox (stays
-         just above the Run button). selectSource() relocates each into the active source card. -->
-    <div id="srcCredsNote" style="display:none;margin:14px 0;"></div>
-    <!-- Sign in with one of the organisation's global credentials (set in the admin portal): portal only, and only for a
-         source that has some. selectSource() moves it in under the saved-connection note. -->
-    <div id="srcGcNote" class="src-gc" hidden></div>
+    <!-- Connect with: typed, a saved connection or the organisation's sign-in (goes to the TOP of the active card, under its
+         title) + the save checkbox (stays just above the Run button). selectSource() relocates each into the active card. -->
+    <div id="srcConnect" class="cw" hidden></div>
     <div id="srcSaveWrap" style="display:none;margin:14px 0;">
       <label class="ar-flag"><input type="checkbox" id="srcSaveCreds"> 💾 Save these credentials for this <span class="scope-n">app</span> (stored encrypted)</label>
     </div>
@@ -10225,7 +10251,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
                 <button type="button" id="schTagBtn" class="sched-tagbtn"></button>
                 <button type="button" id="schTagPrev" class="btn-sm" data-tip="Show every dataset this tag would assess">Preview datasets</button>
               </div>
-              <p class="hint" style="margin:8px 0;">Assesses every <strong>source</strong> dataset carrying this tag in <strong>one task</strong>. Membership is captured when you save (re-save to refresh it). Datasets need a saved credential profile.</p>
+              <p class="hint" style="margin:8px 0;">Assesses every <strong>source</strong> dataset carrying this tag in <strong>one task</strong>. Membership is captured when you save (re-save to refresh it). Datasets need a saved connection.</p>
             </div>
 
             <div id="schPiiBodyWrap">
@@ -15360,7 +15386,7 @@ function renderTagRunDatasets() {
     ? `<strong>${rows.length}</strong> dataset${rows.length === 1 ? '' : 's'} found. ` +
       `<strong>${ready}</strong> can be assessed from here` +
       (skipped ? `; ${skipped} cannot, and each says why below.` : '.') +
-      ` Each runs on its own stored credential profile, so anything without saved credentials is ` +
+      ` Each runs on its own saved connection, so anything without saved credentials is ` +
       `skipped too and the final list is confirmed when the run starts.`
     : 'Nothing carries this tag yet.';
 
@@ -22032,7 +22058,7 @@ function mcpCapsHtml() {
   // what the cards say.
   const write = [
     ['↻', 'Re-run a dataset',
-      (PORTAL ? 'Re-assess a source dataset that has a saved credential profile.'
+      (PORTAL ? 'Re-assess a source dataset that has a saved connection.'
               : 'Re-assess one of this app’s tables, or a saved-credential source.')
         + ' You get an email with the result when it finishes. An assistant that draws interactive views lets you pick it from your datasets and watch it run.',
       '&ldquo;re-run the orders dataset&rdquo;'],
@@ -25615,7 +25641,7 @@ function dqWhy(raw, c) {
     return W('login', `${label} did not accept the sign-in details`,
       `${label} refused the user name, password, key or token this run used, so nothing was read.`,
       ['Check the sign-in details are right and have not expired or been changed.', tip('login'),
-       c.profile ? 'This run used a saved credential profile. If its password or key has changed since, type the new one into the form and save the profile again (Save current as\u2026, with the same name).' : '',
+       c.profile ? 'This run used a saved connection. If its password or key has changed since, choose it under Connect with, type the new one into the form and press Save changes.' : '',
        again]);
   if (has(/could not translate host name|Name or service not known|getaddrinfo|nodename nor servname|No such host is known|Temporary failure in name resolution|Unknown host|NameResolutionError|Failed to resolve|DNS/i) || /\bENOTFOUND\b/.test(msg))
     return W('host', `The address for ${label} could not be found`,
@@ -25771,7 +25797,7 @@ function srcFieldProblems(key, cfg) {
 }
 
 // ---- Save the connection first? ---------------------------------------------------------------------------- //
-// A run started with the connection typed in and no credential profile applied: offer to save it first. Saved, the
+// A run started with the connection typed in and no saved connection chosen: offer to save it first. Saved, the
 // dataset can be re-run, scheduled, run by tag and monitored without anyone typing it in again; not saved, it has to
 // be typed in every time. Asked once a visit per source (the form keeps what was typed until the page is closed),
 // and never for a source the reader said not to ask about on this browser (localStorage dq.credask.<source>).
@@ -25799,12 +25825,12 @@ function credAskDialog(key, cfg) {
       `<div class="modal dq-dialog cred-ask" role="dialog" aria-modal="true" aria-labelledby="credAskT">
         <div class="modal-head"><h3 id="credAskT">Save this connection?</h3><button class="x-close" type="button" data-ca="cancel" aria-label="Close">&times;</button></div>
         <div class="modal-body">
-          <p class="dq-modal-msg">Save it as a credential profile and this ${esc(label)} connection can be used again: to re-run the dataset, schedule it, run it by tag and monitor the source, without typing anything in again.${secret && !onAgent
+          <p class="dq-modal-msg">Save it and this ${esc(label)} connection can be used again: to re-run the dataset, schedule it, run it by tag and monitor the source, without typing anything in again.${secret && !onAgent
             ? ' Passwords and keys are kept securely on our side and never sent back to the browser.' : ''}${onAgent
-            ? ' The password stays on the agent\u2019s machine; the profile keeps the rest of the connection.' : ''}</p>
+            ? ' The password stays on the agent\u2019s machine; the saved connection keeps the rest.' : ''}</p>
           <div class="ca-note"><b>If you don\u2019t save it</b>, you\u2019ll need to re-enter ${secret && !onAgent
             ? 'the credentials, including the password,' : 'these connection details'} every time you run this source.</div>
-          <label class="ca-name">Profile name<input class="dqin" type="text" maxlength="80"></label>
+          <label class="ca-name">Connection name<input class="dqin" type="text" maxlength="80"></label>
           <label class="ca-dont"><input type="checkbox"> Don\u2019t ask again for ${esc(label)} on this browser</label>
           <div class="ca-err" role="alert"></div>
         </div>
@@ -25823,7 +25849,7 @@ function credAskDialog(key, cfg) {
     };
     const save = async () => {
       const name = input.value.trim();
-      if (!name) { ov.querySelector('.ca-err').textContent = 'Give the profile a name.'; input.focus(); return; }
+      if (!name) { ov.querySelector('.ca-err').textContent = 'Give the connection a name.'; input.focus(); return; }
       const b = ov.querySelector('[data-ca="save"]');
       b.disabled = true; b.textContent = 'Saving\u2026';
       try { await credProfileSave(key, name); finish('save'); }
@@ -26988,21 +27014,18 @@ function selectSource(key) {
   // saved connection, so it takes only the refs.
   const show = bodyKey !== 'file';
   const runBtn = show ? document.querySelector(`#src-${bodyKey} .src-run`) : null;
-  // Saved-credentials NOTE sits at the top of the source card (just under the title).
-  const note = document.getElementById('srcCredsNote');
-  if (note) {
+  // Connect with sits at the top of the source card, just under its title.
+  const cw = document.getElementById('srcConnect');
+  if (cw) {
+    cwClose();
+    cwNote = null;
     if (show) {
       const card = document.querySelector(`#src-${key} .card`);
       const h2 = card && card.querySelector('h2');
-      if (h2) h2.insertAdjacentElement('afterend', note);
-      else if (card) card.insertBefore(note, card.firstChild);
-      loadSavedCredsNote(key);                             // manages its own show/hide + styling
-    } else note.style.display = 'none';
-  }
-  const gcBox = document.getElementById('srcGcNote');
-  if (gcBox) {
-    if (show && note) { note.insertAdjacentElement('afterend', gcBox); renderGlobalCreds(key); }
-    else gcBox.hidden = true;
+      if (h2) h2.insertAdjacentElement('afterend', cw);
+      else if (card) card.insertBefore(cw, card.firstChild);
+      renderConnect(key);
+    } else cw.hidden = true;
   }
   const refs = document.getElementById('srcRefs');
   if (refs) {
@@ -27021,7 +27044,7 @@ function selectSource(key) {
   }
   // The "Save these credentials" checkbox stays just above the Run button (below the refs).
   const saveWrap = document.getElementById('srcSaveWrap');
-  if (saveWrap) saveWrap.style.display = 'none';   // saving moved into the credential-profile control
+  if (saveWrap) saveWrap.style.display = 'none';   // saving moved into Connect with
   if (show) updateSourceRunState(key);
   if (AGENT_DB_SOURCES.has(bodyKey) || bodyKey === 'agentfile') renderAgentSelect(bodyKey);
   srcSyncFaces();
@@ -27088,126 +27111,288 @@ function gcApply(key) {
 function gcSays(c) {
   const f = c.fields || {}, who = f.user || f.db_user || f.client_id || (f.role_arn ? String(f.role_arn).split('/').pop() : '');
   const held = (c.secrets || []).map(s => GC_WORD[s] || s);
-  return `Signs in${who ? ` as <b>${esc(who)}</b>` : ''}${held.length ? ` with the ${esc(held.join(' and '))} your admins saved` : ''}. Only where the data is is typed below.`;
+  return `Signs in${who ? ` as <b>${esc(who)}</b>` : ''}` + (held.length
+    ? ` with the <b>${esc(cwAnd(held))}</b> your admins saved for everyone in your organisation.`
+    : ` the way your admins set up for everyone in your organisation.`);
 }
-/** The "Sign in with" line on a source's form: shown in the portal when its organisation has a global credential for the
- *  source, and offering each by name beside "The details typed below". */
-async function renderGlobalCreds(key) {
-  const box = document.getElementById('srcGcNote');
+
+// ---- Connect with: how a source's form is filled in and signed in, in one control ----------------------------------------
+// One of three at a time: the details typed into the form; one of this workspace's saved connections, which fills the whole
+// form and has its secret applied on our side (activeProfile); or, in the portal, one of the organisation's sign-ins from
+// the admin portal, which signs in only, where the data is still being typed (activeGlobal). Choosing one applies it at once.
+const credProfiles = {};      // key -> [{id,name,config,hasSecrets,savedAt}] from the last list
+const activeProfile = {};     // key -> id of the saved connection chosen on that form (sent on the run)
+const cwListErr = {};         // key -> true when this workspace's saved connections could not be listed
+let cwKey = null;             // the source whose form the control is on
+let cwNote = null;            // the line under it, { key, text, err }, kept while the control is drawn again
+// The fields that say where a source's data is: a saved connection is told apart by them in the menu, and an organisation's
+// sign-in leaves them to be typed.
+const CW_PLACE = { redshift: ['cluster', 'database', 'table'], athena: ['database', 'table'], s3: ['uri'],
+  snowflake: ['account', 'database', 'table'], databricks: ['host', 'table'], oracle: ['host', 'service_name', 'table'],
+  postgres: ['host', 'database', 'table'], mysql: ['host', 'database', 'table'], sqlserver: ['host', 'database', 'table'],
+  progress: ['host', 'database', 'table'], synapse: ['host', 'database', 'table'], fabric: ['host', 'database', 'table'],
+  bigquery: ['project', 'dataset', 'table'], sharepoint: ['url'], gcs: ['bucket', 'object'], azureblob: ['container', 'blob'],
+  agentfile: ['path'] };
+const CW_PLACE_W = { cluster: 'the cluster', database: 'the database', table: 'the table', uri: 'the file\u2019s S3 address',
+  account: 'the account', host: 'the host', service_name: 'the service', project: 'the project', dataset: 'the dataset',
+  url: 'the file\u2019s address', bucket: 'the bucket', object: 'the file', container: 'the container', blob: 'the file', path: 'the file' };
+const cwAnd = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cwWhere = key => (CW_PLACE[key] || []).map(f => CW_PLACE_W[f]);
+/** What a saved connection keeps of a source's sign-in, in words (its own password, keys or token, never the value). */
+function cwSecretW(key) {
+  const f = SRC_SECRET_FIELDS[key] || [];
+  return key === 's3' ? 'access keys' : key === 'fabric' ? 'sign-in' : f.length ? (GC_WORD[f[0]] || 'secret') : '';
+}
+const cwSaved = key => (activeProfile[key] && (credProfiles[key] || []).find(p => p.id === activeProfile[key])) || null;
+const cwIc = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const cwMenuOpen = () => { const m = document.getElementById('cwMenu'); return !!(m && !m.hidden); };
+
+/** Draw the control on a source's form from what is known now, then again once this workspace's saved connections and the
+ *  organisation's sign-ins have been listed. */
+async function renderConnect(key) {
+  const box = document.getElementById('srcConnect');
   if (!box) return;
-  if (!PORTAL || !GC_SIGNIN[key]) { box.hidden = true; return; }
-  await gcLoad();
-  const list = gcFor(key);
-  if (activeGlobal[key] && !list.some(c => c.id === activeGlobal[key])) activeGlobal[key] = null;   // removed since it was picked
+  cwKey = key;
+  cwDraw(key);
+  const [r] = await Promise.all([
+    APP_ID ? postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS, { app_id: APP_ID, source: key, action: 'list' }).catch(() => null) : null,
+    PORTAL && GC_SIGNIN[key] ? gcLoad() : null]);
+  if (APP_ID) {
+    cwListErr[key] = !r;
+    if (r) credProfiles[key] = r.profiles || [];
+  }
+  if (r && activeProfile[key] && !cwSaved(key)) {        // deleted since it was chosen
+    activeProfile[key] = null; cwSecretsBack(key); updateSourceRunState(key);
+  }
+  if (activeGlobal[key] && !gcFor(key).some(c => c.id === activeGlobal[key])) activeGlobal[key] = null;   // removed since
   gcApply(key);
-  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const c = gcPicked(key);
+  if (cwKey === key && box.closest('#src-' + key)) cwDraw(key);
+}
+
+/** The control as things stand: the button names what fills the form, the buttons beside it are what can be done with
+ *  that, and the line under it says what it means. Hidden when there is nothing to offer (no workspace, no sign-in). */
+function cwDraw(key) {
+  const box = document.getElementById('srcConnect');
+  if (!box) return;
+  const orgs = PORTAL ? gcFor(key) : [];
+  if (!APP_ID && !orgs.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const p = cwSaved(key), g = gcPicked(key), kind = g ? 'org' : p ? 'saved' : 'typed';
+  const face = kind === 'org' ? `${cwIc('lock')}<b>${esc(g.name)}</b><span class="cw-kind">Organisation sign-in</span>`
+    : kind === 'saved' ? `${cwIc('database')}<b>${esc(p.name)}</b><span class="cw-kind">Saved connection</span>`
+    : `${cwIc('pen')}<b>Type the details below</b>`;
+  const act = (a, label, cls) => `<button type="button" class="btn-sm${cls ? ' ' + cls : ''}" data-cw-act="${a}">${label}</button>`;
+  const acts = kind === 'saved' ? act('update', 'Save changes') + (p.id === 'default' ? '' : act('rename', 'Rename')) + act('delete', 'Delete', 'cw-del')
+    : kind === 'typed' && APP_ID ? act('save', 'Save as a connection\u2026') : '';
+  const note = cwNote && cwNote.key === key ? cwNote : null;
   box.hidden = false;
-  box.innerHTML = `<label class="src-gc-l" for="srcGcSel">Sign in with</label>` +
-    `<select id="srcGcSel" class="rule-edit-in" data-gc-source="${esc(key)}"><option value="">The details typed below</option>` +
-    list.map(x => `<option value="${esc(x.id)}"${c && c.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('') + `</select>` +
-    `<span class="src-gc-hint" id="srcGcHint">${c ? gcSays(c) : `Or a sign-in your admins have set up for ${esc(SOURCE_LABEL[key] || key)}.`}</span>`;
-  box.querySelector('#srcGcSel').addEventListener('change', e => {
-    activeGlobal[key] = e.target.value || null;
+  box.dataset.key = key;
+  box.innerHTML = `<div class="cw-row"><span class="cw-l" id="cwLabel">Connect with</span>` +
+    `<button type="button" class="cw-btn" id="cwBtn" data-cw-kind="${kind}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cwLabel cwBtn">` +
+    `${face}<span class="cw-car" aria-hidden="true">\u25be</span></button>` +
+    (acts ? `<div class="cw-acts">${acts}</div>` : '') + `</div>` +
+    `<p class="cw-say" id="cwSay">${cwSays(key, kind, p, g)}</p>` +
+    `<p class="cw-msg${note && note.err ? ' err' : ''}" id="cwMsg" role="status">${note ? esc(note.text) : ''}</p>`;
+  const btn = box.querySelector('#cwBtn');
+  btn.addEventListener('click', () => { if (cwMenuOpen()) cwClose(true); else cwOpen(key); });
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cwOpen(key, e.key === 'ArrowUp'); }
+  });
+  box.querySelectorAll('[data-cw-act]').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.cwAct;
+    if (a === 'save') saveCredProfileAs(key);
+    else if (a === 'update') saveCredChanges(key);
+    else if (a === 'rename') renameCredProfile(key);
+    else if (a === 'delete') deleteCredProfile(key);
+  }));
+}
+
+/** The line under the control: what the choice means, in the reader's terms. */
+function cwSays(key, kind, p, g) {
+  const where = cwWhere(key);
+  if (kind === 'org') return `${gcSays(g)} Only <b>where the data is</b> is typed below${where.length ? `: ${esc(cwAnd(where))}` : ''}.`;
+  if (kind === 'saved') {
+    const cfg = p.config || {}, sec = p.hasSecrets ? cwSecretW(key) : '';
+    const has = (CW_PLACE[key] || []).filter(f => cfg[f]).map(f => CW_PLACE_W[f]).filter((w, i, a) => a.indexOf(w) === i);
+    const parts = (has.length ? has : ['the connection']).concat(sec ? [`its own ${sec}`] : []);
+    return `Filled in from <b>${esc(p.name)}</b>: ${esc(cwAnd(parts))}, saved in this ${esc(SCOPE_NOUN)}. Change anything before running` +
+      (sec ? `; the ${esc(sec)} is applied on our side and never shown` : '') + `. To keep a change for next time, press <b>Save changes</b>.`;
+  }
+  return 'Type where the data is and how to sign in.' + (APP_ID
+    ? ' <b>Save as a connection\u2026</b> keeps both, to fill this form again in one go and to run the dataset again, on a schedule or by tag.' : '');
+}
+
+/** One saved connection in the menu: what it fills in, by the values that tell it apart. */
+function cwFills(key, x) {
+  const c = x.config || {}, sec = x.hasSecrets ? cwSecretW(key) : '';
+  const vals = (CW_PLACE[key] || []).map(f => String(c[f] == null ? '' : c[f]).trim()).filter(Boolean)
+    .map(v => v.length > 48 ? v.slice(0, 47) + '\u2026' : v);
+  return `Fills everything${vals.length ? ': ' + esc(vals.join(', ')) : ' it was saved with'}${sec ? `, and its own ${esc(sec)}` : ''}`;
+}
+
+function cwMenuHtml(key) {
+  const p = cwSaved(key), g = gcPicked(key), profiles = credProfiles[key] || [], orgs = PORTAL ? gcFor(key) : [];
+  const opt = (v, ic, name, small, on) => `<div class="cw-o" role="option" tabindex="-1" data-cw="${esc(v)}" aria-selected="${on ? 'true' : 'false'}">` +
+    `${cwIc(ic)}<b>${esc(name)}</b><small>${small}</small></div>`;
+  let h = opt('type', 'pen', 'Type the details below', 'Where the data is and how to sign in, by hand', !p && !g);
+  if (APP_ID) {
+    h += `<div class="cw-sep" aria-hidden="true"></div><div role="group" aria-labelledby="cwG1"><div class="cw-g" id="cwG1">Saved connections \u00b7 this ${esc(SCOPE_NOUN)}</div>` +
+      (profiles.length ? profiles.map(x => opt('p:' + x.id, 'database', x.name, cwFills(key, x), !!p && p.id === x.id)).join('')
+        : `<div class="cw-none">${cwListErr[key] ? 'They could not be listed just now. Try again in a moment.'
+          : 'None yet. Type the details, then press Save as a connection\u2026 beside this menu.'}</div>`) + `</div>`;
+  }
+  if (orgs.length) {
+    const typed = esc(cwAnd(cwWhere(key)) || 'where the data is');
+    h += `<div class="cw-sep" aria-hidden="true"></div><div role="group" aria-labelledby="cwG2"><div class="cw-g" id="cwG2">Your organisation\u2019s sign-ins \u00b7 set by its admins</div>` +
+      orgs.map(x => opt('g:' + x.id, 'lock', x.name, `Signs in only: you type ${typed}`, !!g && g.id === x.id)).join('') + `</div>`;
+  }
+  return h;
+}
+
+function cwOpen(key, last) {
+  const btn = document.getElementById('cwBtn');
+  if (!btn) return;
+  let m = document.getElementById('cwMenu');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'cwMenu'; m.className = 'cw-menu'; m.hidden = true; m.tabIndex = -1;
+    m.setAttribute('role', 'listbox');
+    m.setAttribute('aria-labelledby', 'cwLabel');
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { const o = e.target.closest('[data-cw]'); if (o) cwPick(m.dataset.key, o.dataset.cw); });
+    m.addEventListener('keydown', cwMenuKey);
+    m.addEventListener('focusout', e => {
+      if (!m.hidden && !m.contains(e.relatedTarget) && e.relatedTarget !== document.getElementById('cwBtn')) cwClose();
+    });
+    document.addEventListener('pointerdown', e => {
+      if (cwMenuOpen() && !m.contains(e.target) && !(e.target.closest && e.target.closest('#cwBtn'))) cwClose();
+    }, true);
+    window.addEventListener('resize', () => { if (cwMenuOpen()) cwPlace(); });
+    window.addEventListener('scroll', e => { if (cwMenuOpen() && e.target !== m) cwPlace(); }, true);
+  }
+  m.dataset.key = key;
+  m.innerHTML = cwMenuHtml(key);
+  m.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  btn.setAttribute('aria-controls', 'cwMenu');
+  cwPlace();
+  const opts = [...m.querySelectorAll('[role="option"]')];
+  const at = last ? opts[opts.length - 1] : (opts.find(o => o.getAttribute('aria-selected') === 'true') || opts[0]);
+  if (at) { at.focus({ preventScroll: true }); at.scrollIntoView({ block: 'nearest' }); }
+}
+
+/** Under the button, or over it when there is more room there; never past the window's edges. */
+function cwPlace() {
+  const m = document.getElementById('cwMenu'), btn = document.getElementById('cwBtn');
+  if (!m || !btn) return;
+  const r = btn.getBoundingClientRect();
+  if (!btn.offsetParent || r.bottom < 0 || r.top > innerHeight) { cwClose(); return; }
+  const w = Math.min(440, innerWidth - 24);
+  m.style.width = w + 'px';
+  m.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  m.style.maxHeight = '';
+  const full = Math.min(420, m.scrollHeight + 2), below = innerHeight - r.bottom - 18, above = r.top - 18;
+  const down = full <= below || below >= above, h = Math.min(full, Math.max(140, down ? below : above));
+  m.style.maxHeight = h + 'px';
+  m.style.top = (down ? r.bottom + 6 : r.top - 6 - h) + 'px';
+}
+
+function cwClose(focusBtn) {
+  const m = document.getElementById('cwMenu'), btn = document.getElementById('cwBtn');
+  if (m && !m.hidden) { m.hidden = true; m.innerHTML = ''; }
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); if (focusBtn) btn.focus(); }
+}
+
+function cwMenuKey(e) {
+  const m = e.currentTarget, opts = [...m.querySelectorAll('[role="option"]')], i = opts.indexOf(document.activeElement);
+  const go = j => { const o = opts[Math.max(0, Math.min(opts.length - 1, j))]; if (o) { o.focus({ preventScroll: true }); o.scrollIntoView({ block: 'nearest' }); } };
+  if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); go(i < 0 ? opts.length - 1 : i - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); go(0); }
+  else if (e.key === 'End') { e.preventDefault(); go(opts.length - 1); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i >= 0) cwPick(m.dataset.key, opts[i].dataset.cw); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cwClose(true); }
+  else if (e.key === 'Tab') { e.preventDefault(); cwClose(true); }
+}
+
+/** Chosen in the menu: applied at once. The three are one at a time, so choosing one lets go of the other. */
+function cwPick(key, v) {
+  cwClose(true);
+  if (!key || !v || !document.getElementById('src-' + key)) return;
+  cwNote = null;
+  if (v === 'type') {
+    const p = cwSaved(key);
+    if (activeGlobal[key]) { activeGlobal[key] = null; gcApply(key); }
+    if (p) {
+      activeProfile[key] = null; cwSecretsBack(key); updateSourceRunState(key);
+      const sec = p.hasSecrets ? cwSecretW(key) : '';
+      cwNote = { key, text: `No longer using \u201c${p.name}\u201d. What it filled in stays, to change or to save as a connection of its own` +
+        (sec ? `; its ${sec} is typed again` : '') + '.' };
+    }
+  } else if (v.startsWith('p:')) applyCredProfile(key, v.slice(2));
+  else if (v.startsWith('g:')) {
+    if (activeProfile[key]) { activeProfile[key] = null; cwSecretsBack(key); }
+    activeGlobal[key] = v.slice(2);
     gcApply(key);
-    renderGlobalCreds(key);
+  }
+  cwDraw(key);
+  const btn = document.getElementById('cwBtn');
+  if (btn) btn.focus();
+}
+
+/** A saved connection's emptied secret boxes, given back to be typed in (a box an agent or a sign-in holds is left be). */
+function cwSecretsBack(key) {
+  (SRC_SECRET_FIELDS[key] || []).forEach(f => {
+    const el = document.querySelector(`#src-${key} [data-f="${f}"]`);
+    if (el && !el.disabled && el.dataset.gcKeep == null) el.placeholder = '';
   });
 }
 
-const credProfiles = {};      // key -> [{id,name,config,hasSecrets,savedAt}] from the last list
-const activeProfile = {};     // key -> id of the profile currently applied (sent on the run)
-
-function _clearCredsNote(note) {
-  // Fully reset so an empty note leaves no styled strip behind on other sources.
-  if (note) { note.innerHTML = ''; note.className = ''; note.style.display = 'none'; }
-}
 function setCredMsg(key, m, err) {
-  const el = document.getElementById(`credProfMsg-${key}`);
-  if (el) { el.textContent = m; el.style.color = err ? 'var(--err)' : ''; }
-}
-async function loadSavedCredsNote(key) { return renderCredProfiles(key); }   // shim: same call site
-
-async function renderCredProfiles(key) {
-  const note = document.getElementById('srcCredsNote');
-  _clearCredsNote(note);
-  if (!note || !APP_ID) return;
-  let r;
-  try { r = await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS, { app_id: APP_ID, source: key, action: 'list' }); }
-  catch (e) { return; }
-  const profiles = (r && r.profiles) || [];
-  credProfiles[key] = profiles;
-  if (activeProfile[key] && !profiles.some(p => p.id === activeProfile[key])) activeProfile[key] = null;
-  note.className = 'src-status';
-  note.style.display = '';
-  const opts = ['<option value="">- choose a saved profile -</option>']
-    .concat(profiles.map(p => `<option value="${esc(p.id)}"${activeProfile[key] === p.id ? ' selected' : ''}>${esc(p.name)}</option>`)).join('');
-  note.innerHTML = `
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <strong style="font-weight:600;">Credential profile</strong>
-      <select id="credProfSel-${key}" class="rule-edit-in" style="min-width:210px;">${opts}</select>
-      <button type="button" class="btn-sm" data-credapply="1">Apply</button>
-      <button type="button" class="btn-sm" data-credsaveas="1">Save current as…</button>
-      <button type="button" class="btn-sm" data-credrename="1">Rename</button>
-      <button type="button" class="btn-sm" data-creddelete="1" style="color:var(--err);">Delete</button>
-    </div>
-    <div class="hint" id="credProfMsg-${key}" style="margin-top:6px;">${profiles.length
-      ? 'Pick a saved profile and Apply to fill the connection and table, or fill the form and “Save current as…” to create one.'
-      : 'No saved profiles yet - fill the connection (and table) below, then “Save current as…”.'}</div>`;
-  note.querySelector('[data-credapply]').addEventListener('click', () => applyCredProfile(key));
-  note.querySelector('[data-credsaveas]').addEventListener('click', () => saveCredProfileAs(key));
-  note.querySelector('[data-credrename]').addEventListener('click', () => renameCredProfile(key));
-  note.querySelector('[data-creddelete]').addEventListener('click', () => deleteCredProfile(key));
+  cwNote = m ? { key, text: m, err: !!err } : null;
+  const el = document.getElementById('cwMsg');
+  if (el && cwKey === key) { el.textContent = m || ''; el.classList.toggle('err', !!err); }
 }
 
 async function renameCredProfile(key) {
-  const sel = document.getElementById(`credProfSel-${key}`);
-  const pid = sel ? sel.value : '';
-  if (!pid) { setCredMsg(key, 'Choose a profile to rename.', true); return; }
-  if (pid === 'default') { setCredMsg(key, 'The Default profile can’t be renamed - use “Save current as…” to create a named profile.', true); return; }
-  const p = (credProfiles[key] || []).find(x => x.id === pid);
-  if (!p) return;
-  const name = (await dqPrompt('Rename credential profile:', p.name, { title: 'Rename profile' }) || '').trim();
+  const p = cwSaved(key);
+  if (!p || p.id === 'default') return;
+  const name = (await dqPrompt('Rename this connection:', p.name, { title: 'Rename connection' }) || '').trim();
   if (!name || name === p.name) return;
   try {
-    // Re-save with the same id + existing (non-secret) config; the server preserves the
-    // stored secret the browser never had.
+    // Saved again with the same id and its (non-secret) config: the server keeps the secret the browser never had.
     await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS,
-      { app_id: APP_ID, source: key, action: 'save', profile_id: pid, name, config: p.config || {} });
-    await renderCredProfiles(key);
-    setCredMsg(key, `Renamed to “${name}”.`);
+      { app_id: APP_ID, source: key, action: 'save', profile_id: p.id, name, config: p.config || {} });
+    await renderConnect(key);
+    setCredMsg(key, `Renamed to \u201c${name}\u201d.`);
   } catch (e) { setCredMsg(key, 'Could not rename: ' + e.message, true); }
 }
 
-function applyCredProfile(key) {
-  const sel = document.getElementById(`credProfSel-${key}`);
-  const pid = sel ? sel.value : '';
-  if (!pid) { setCredMsg(key, 'Choose a profile first.', true); return; }
+/** Fill the form from a saved connection: everything but its secrets, which stay on our side and are applied on the run.
+ *  Every box stays editable. A sign-in from the organisation picked before is let go: the connection brings its own. */
+function applyCredProfile(key, pid) {
   const p = (credProfiles[key] || []).find(x => x.id === pid);
   const body = document.getElementById('src-' + key);
   if (!p || !body) return;
-  // A saved connection brings its own sign-in, in place of a global credential picked on the form.
-  if (activeGlobal[key]) { activeGlobal[key] = null; gcApply(key); renderGlobalCreds(key); }
-  // Profiles carry the connection AND (optionally) the schema/table - fill everything except
-  // the secrets, which stay server-side. Every field stays editable before running.
+  if (activeGlobal[key]) { activeGlobal[key] = null; gcApply(key); }
   const secretF = new Set(SRC_SECRET_FIELDS[key] || []);
   Object.entries(p.config || {}).forEach(([f, v]) => {
     const el = body.querySelector(`[data-f="${f}"]`);
     if (el && !secretF.has(f)) el.value = v;
   });
-  // A profile saved on an agent has just set Runs on, so the password box and the line under it
-  // follow: "Held on the agent", rather than an editable box the saved connection would ignore.
+  // One saved on an agent has just set Runs on, so the password box and the line under it follow: "Held on the agent",
+  // rather than an editable box the saved connection would ignore.
   if (body.querySelector(`[data-agentsel="${key}"]`)) _agentHint(key);
   (SRC_SECRET_FIELDS[key] || []).forEach(f => {
     const el = body.querySelector(`[data-f="${f}"]`);
-    if (el && !el.disabled) { el.value = ''; el.placeholder = p.hasSecrets ? 'Using saved profile' : ''; }
+    if (el && !el.disabled) { el.value = ''; el.placeholder = p.hasSecrets ? `Saved with \u201c${p.name}\u201d` : ''; }
   });
   activeProfile[key] = pid;
   updateSourceRunState(key);
-  // Its saved integrity and accuracy rules replace the form's, and a profile with none clears them:
-  // rules left over from the profile applied before would otherwise run against this one's table.
+  // Its saved integrity and accuracy rules replace the form's, and one with none clears them: rules left over from the
+  // connection chosen before would otherwise run against this one's table.
   const n = srcRefsLoad(p.refs || {});
-  setCredMsg(key, `Applied “${p.name}”${n ? `, with its ${n} integrity and accuracy rule${n === 1 ? '' : 's'}` : ''}. ` +
-    'Secrets are supplied securely at run time - edit any field before running.');
+  if (n) setCredMsg(key, `With it come its ${n} integrity and accuracy rule${n === 1 ? '' : 's'}, further down the form.`);
+  cwDraw(key);
 }
 
 /** Put saved rules (the ruleset augment collectSourceRefsAugment builds) into the form's integrity
@@ -27234,50 +27419,53 @@ function srcRefsLoad(aug) {
 
 async function saveCredProfileAs(key) {
   if (activeGlobal[key]) {          // its sign-in is the organisation's, not the form's: there is nothing of its own to save
-    setCredMsg(key, `This form signs in with \u201c${(gcPicked(key) || {}).name || 'a global credential'}\u201d, so there is no sign-in of its own to save. `
-      + 'Its runs can be run again, scheduled and run by tag as they are. To save a connection of its own, choose The details typed below first.', true);
+    setCredMsg(key, `This form signs in with \u201c${(gcPicked(key) || {}).name || 'your organisation\u2019s sign-in'}\u201d, so there is no sign-in of its own to save. `
+      + 'Its runs can be run again, scheduled and run by tag as they are. To save a connection of its own, choose Type the details below first.', true);
     return;
   }
-  const cur = (credProfiles[key] || []).find(x => x.id === activeProfile[key]);
-  const name = (await dqPrompt('Name this credential profile (e.g. “Prod Redshift – orders”):', cur ? cur.name : '', { title: 'Save credential profile' }) || '').trim();
+  const name = (await dqPrompt('Name this connection, so people recognise it (for example \u201cProd Redshift - orders\u201d):', '', { title: 'Save as a connection' }) || '').trim();
   if (!name) return;
   try { await credProfileSave(key, name); } catch (e) { setCredMsg(key, 'Could not save: ' + e.message, true); }
 }
-/** Save the form's connection (and its integrity and accuracy rules) as a profile named `name`, apply it, and say
- *  so under the picker. Throws when the save fails. */
-async function credProfileSave(key, name) {
+/** Save changes: the form as it is now, over the saved connection chosen on it. A secret box left empty keeps the one saved. */
+async function saveCredChanges(key) {
+  const p = cwSaved(key);
+  if (!p) return;
+  try { await credProfileSave(key, p.name, p.id); } catch (e) { setCredMsg(key, 'Could not save the changes: ' + e.message, true); }
+}
+/** Save the form's connection (and its integrity and accuracy rules) as a connection named `name` (over `pid` when given,
+ *  as a new one otherwise), choose it, and say so under the control. Throws when the save fails. */
+async function credProfileSave(key, name, pid) {
   const cfg = collectSourceFields(key);
-  // The integrity and accuracy rules in the form go with it, so applying it brings them back. {}
-  // when there are none, which clears any the profile had: what is saved is what the form shows.
+  // The integrity and accuracy rules in the form go with it, so choosing it brings them back. {} when there are none,
+  // which clears any it had: what is saved is what the form shows.
   const refs = collectSourceRefsAugment() || {};
-  {
-    const r = await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS,
-      { app_id: APP_ID, source: key, action: 'save', name, config: cfg, refs });
-    if (!r || !r.id) throw new Error('The profile was not saved.');
-    activeProfile[key] = r.id;
-    await renderCredProfiles(key);
-    // Saved to run on an agent, the one thing left to do is on that machine, so say exactly what.
-    const agent = AGENT_DB_SOURCES.has(key) && cfg.agent
-      ? ((_dqAgentsSeen.find(a => a.id === cfg.agent) || {}).name || cfg.agent) : '';
-    setCredMsg(key, agent
-      ? `Saved profile “${name}”, to run on ${agent}. Its password goes in that machine's secrets.json under "${agentSecretKey(key)}", or under "${agentSecretKey(key, r.id)}" if this connection needs a password of its own there.`
-      : `Saved profile “${name}”.`);
-  }
+  const r = await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS,
+    Object.assign({ app_id: APP_ID, source: key, action: 'save', name, config: cfg, refs }, pid ? { profile_id: pid } : {}));
+  if (!r || !r.id) throw new Error('The connection was not saved.');
+  activeProfile[key] = r.id;
+  await renderConnect(key);
+  // Saved to run on an agent, the one thing left to do is on that machine, so say exactly what.
+  const agent = AGENT_DB_SOURCES.has(key) && cfg.agent
+    ? ((_dqAgentsSeen.find(a => a.id === cfg.agent) || {}).name || cfg.agent) : '';
+  setCredMsg(key, agent
+    ? `Saved \u201c${name}\u201d, to run on ${agent}. Its password goes in that machine's secrets.json under "${agentSecretKey(key)}", or under "${agentSecretKey(key, r.id)}" if this connection needs a password of its own there.`
+    : pid ? `Saved the changes to \u201c${name}\u201d.` : `Saved \u201c${name}\u201d. It is offered under Connect with on this form from now on.`);
 }
 
 async function deleteCredProfile(key) {
-  const sel = document.getElementById(`credProfSel-${key}`);
-  const pid = sel ? sel.value : '';
-  if (!pid) { setCredMsg(key, 'Choose a profile to delete.', true); return; }
-  const p = (credProfiles[key] || []).find(x => x.id === pid);
-  if (!await dqConfirm(`Delete credential profile “${p ? p.name : pid}”? This can’t be undone.`, { title: 'Delete profile', danger: true })) return;
-  try { await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS, { app_id: APP_ID, source: key, action: 'delete', profile_id: pid }); }
+  const p = cwSaved(key);
+  if (!p) return;
+  if (!await dqConfirm(`Delete the saved connection \u201c${p.name}\u201d from this ${SCOPE_NOUN}? This can\u2019t be undone.`,
+    { title: 'Delete connection', okLabel: 'Delete', danger: true })) return;
+  try { await postJSON(`${API_BASE}/data-quality/credential-profiles`, HEADERS, { app_id: APP_ID, source: key, action: 'delete', profile_id: p.id }); }
   catch (e) { setCredMsg(key, 'Could not delete: ' + e.message, true); return; }
-  if (activeProfile[key] === pid) activeProfile[key] = null;
-  (SRC_SECRET_FIELDS[key] || []).forEach(f => { const el = document.querySelector(`#src-${key} [data-f="${f}"]`); if (el) el.placeholder = ''; });
+  activeProfile[key] = null;
+  credProfiles[key] = (credProfiles[key] || []).filter(x => x.id !== p.id);
+  cwSecretsBack(key);
   updateSourceRunState(key);
-  await renderCredProfiles(key);
-  setCredMsg(key, `Deleted “${p ? p.name : pid}”.`);
+  await renderConnect(key);
+  setCredMsg(key, `Deleted \u201c${p.name}\u201d. What it filled in stays in the form.`);
 }
 
 function renderSrcRefs(focusSel) {
@@ -27445,20 +27633,20 @@ function agentRunProblem(key, cfg) {
   if (!AGENT_DB_SOURCES.has(key)) return '';
   // A global credential is used by the cloud worker: on an agent the password stays on that machine.
   if (activeGlobal[key] && cfg.agent) return `\u201c${(gcPicked(key) || {}).name || 'That global credential'}\u201d signs in from the cloud worker. `
-    + 'Choose the cloud under Runs on to use it, or choose The details typed below to run on the agent with its own saved connection.';
+    + 'Choose the cloud under Runs on to use it, or choose Type the details below under Connect with to run on the agent with a saved connection of its own.';
   const chosen = cfg.agent || '';
   const prof = (credProfiles[key] || []).find(p => p.id === cfg._credProfile);
   const saved = (prof && prof.config && prof.config.agent) || '';
   if (!chosen && !saved) return '';                       // a cloud run, as always
   const name = id => { const a = _dqAgentsSeen.find(x => x.id === id); return a ? a.name : id; };
   if (!prof) {
-    return `Save this connection first (Save current as…, with ${name(chosen)} chosen under Runs on), then run it. `
+    return `Save this connection first (Save as a connection…, with ${name(chosen)} chosen under Runs on), then run it. `
       + `Its password is never typed here: it stays on that machine, in secrets.json under "${agentSecretKey(key)}".`;
   }
   if (chosen === saved) return '';
   return saved
-    ? `“${prof.name}” was saved to run on ${name(saved)}. Choose ${name(saved)} under Runs on, or save the connection again to change where it runs.`
-    : `“${prof.name}” was saved to run from the cloud worker. Save it again with ${name(chosen)} chosen under Runs on to run it there.`;
+    ? `“${prof.name}” was saved to run on ${name(saved)}. Choose ${name(saved)} under Runs on, or press Save changes beside Connect with to make it run ${chosen ? 'on ' + name(chosen) : 'from the cloud worker'}.`
+    : `“${prof.name}” was saved to run from the cloud worker. Press Save changes beside Connect with, with ${name(chosen)} chosen under Runs on, to run it there.`;
 }
 
 function runSource(key) {
@@ -30627,7 +30815,7 @@ const GD_SHOTS = {
   "incidents-q": [1600, 1169, "9865c0c40e"],
   "lineage-app": [1600, 1239, "53f16c6fca"],
   "lineage-source": [1600, 1139, "c0b80998ab"],
-  "onprem-file": [1600, 1185, "1cbf3107d5"],
+  "onprem-file": [1600, 1185, "aa55b64be5"],
   "overview-cc": [1600, 1000, "76f37068a2"],
   "overview-cc-figure-p": [1600, 1000, "9a619a638b"],
   "overview-cc-figure-pa": [1600, 1000, "b0bd936131"],
@@ -30652,12 +30840,12 @@ const GD_SHOTS = {
   "rules-describe": [1388, 1078, "1c9e2cdcab"],
   "rules-tab": [1388, 2404, "70dd35ffbf"],
   "run-result": [1600, 1404, "9726a6c499"],
-  "runs-on-agent": [1600, 1185, "2072bd3fc4"],
+  "runs-on-agent": [1600, 1185, "bc67d802da"],
   "schedule-form-p": [1600, 1504, "a31ee4765d"],
   "schedule-form-q": [1600, 1551, "b190a99f7a"],
   "schedule-river": [1600, 1027, "5c6d35b2f8"],
   "schedule-watch": [1348, 678, "237d5c8684"],
-  "source-form": [1600, 1157, "89e8bdb9f3"],
+  "source-form": [1600, 1176, "1d27a9d141"],
   "source-menu": [1600, 1015, "179176b511"],
   "source-picker": [1600, 912, "ce6ca4ca03"],
   "sourcewatch": [1600, 908, "bf8f8ea36e"],
@@ -30772,8 +30960,8 @@ function gdOpenSweep(view) {
 const GD_SHOW = {
   'src-picker': { tab: 'upload', sel: '#srcSwitch',
     tip: 'Every source you can assess is in this menu. Open it, then pick one or search for it by name.' },
-  'src-profile': { tab: 'upload', prep: gdPickSource('snowflake'), sel: '#srcCredsNote',
-    tip: 'Saved connections for this source. Choose one and press <b>Apply</b>, or fill in the form and press <b>Save current as…</b>.' },
+  'src-profile': { tab: 'upload', prep: gdPickSource('snowflake'), sel: '#srcConnect',
+    tip: 'How this form is filled in and signed in. Open it to choose a saved connection, or type the details and press <b>Save as a connection…</b>.' },
   'app-assess': { tab: 'appdata', sel: '#assessAllBtn',
     tip: 'Assesses every table in this app in one go. <b>List tables</b> beside it lets you choose some instead.' },
   'profile-reset': { tab: 'profile', sel: '#profResetBtn', tip: 'Emails you a link to set a new password.' },
@@ -31377,7 +31565,7 @@ function buildGuides() {
           steps(
             `Open ${go('upload', 'Data source')} under Assess, in the menu on the left. ${showme('src-picker')}`,
             `Press the ${ui('Data source')} button at the top of the card and pick where the data lives: a cloud warehouse, a database, cloud storage, or ${ui('Local File')} for something on your computer (CSV, TSV, Excel, parquet, JSON or QVD). Type to find one by name.`,
-            `Fill in the connection. Each field has an ${ui('ⓘ')} explaining what it expects. If this connection has been saved before, choose it under ${ui('Credential profile')} and press ${ui('Apply')}.`,
+            `Fill in the connection. Each field has an ${ui('ⓘ')} explaining what it expects. If this connection has been saved before, choose it under ${ui('Connect with')}, at the top of the form.`,
             `Leave ${ui('Sample rows')} empty to assess every row. That is the default, and it is the point: counts are exact rather than estimated.`,
             `${ui('Sweep PII')}, above the run button, is ticked to start with: the assessment sweeps the dataset for personal data first. Untick it to assess without the sweep this time. Its Compliance then shows the dataset's last sweep, if it has one. Beside it, ${ui('Checked against')} picks the regulator whose rules the sweep checks the dataset against: the ICO, Ofwat or the FCA, or none. It is one choice per dataset, the same on its schedules, on the PII sweep tab and under ${ui('Governing body')} in its Compliance: the box shows it once the form names a dataset assessed before, and the one you run with is what its results are checked against and what it keeps.`) +
           shot('source-menu', `Every source, grouped by kind. ${n(1)} Type to find one, or ${n(2)} pick it.`) +
@@ -31397,7 +31585,7 @@ function buildGuides() {
                   : `Every run is saved. The dataset now appears on the ${go('dashboard', 'Overview')}, in the Quality Space and the dataset list, and each run is listed in ${go('history', 'Run history')}. Click the dataset anywhere to open its detail.`) +
           (P ? note(`The Overview shows each dataset's latest <b>approved</b> run. Until an admin approves one, your latest run is shown and marked as unapproved.${ADMIN ? ' Runs you start as an admin are approved on arrival.' : ` Put yours forward with ${ui('Submit for approval')}, under the dataset's ${ui('Actions')}.`}`) : '') },
       { h: 'What to do next', body: list(
-          `<b>Save the connection</b> as a credential profile, so the dataset can be re-run, scheduled, run by tag and monitored without anyone retyping a password. ${see('credential-profiles', 'Credential profiles')}`,
+          `<b>Save the connection</b> with ${ui('Save as a connection…')}, so the dataset can be re-run, scheduled, run by tag and monitored without anyone retyping a password. ${see('credential-profiles', 'Saved connections')}`,
           GOV ? `<b>Give it an owner</b>, so its alerts reach the right person. ${see('governance', 'Owners, trust and stages')}`
               : `<b>Ask an admin to set an owner</b>, so the dataset's alerts reach the right person.`,
           GOV ? `<b>Tag it</b> so it can be grouped, filtered and run alongside others. ${see('tags', 'Tags')}`
@@ -31430,7 +31618,7 @@ function buildGuides() {
           p(`Optional, and it applies to both options. Empty, or larger than a table, assesses every row. A sample is random, so its counts are estimates: fine for a quick look, not for evidence.`) },
       { h: 'Keep it current', body:
           p(`Schedule it from ${go('schedules', 'Schedules')} with ${ui('This app\'s tables (Qlik)')}, and optionally choose which tables.`) +
-          note(`App tables are read through the live extension, so they cannot be run by tag or source-monitored. Those work on source datasets, which reconnect with a saved credential profile.`) },
+          note(`App tables are read through the live extension, so they cannot be run by tag or source-monitored. Those work on source datasets, which reconnect with a saved connection.`) },
     ],
   });
 
@@ -31443,7 +31631,7 @@ function buildGuides() {
       { h: 'Signing in', body:
           p(`Your administrator creates your account, and you receive an email with a secure link to set your own password. After that, sign in with your email address and password. ${ui('Log out')} is at the top of every page.`) },
       { h: 'Your workspace', body:
-          p(`Everything you see belongs to your organisation's workspace, named at the top of the page. Datasets, credential profiles, schedules and incidents are shared by everyone in it, subject to tag access.`) },
+          p(`Everything you see belongs to your organisation's workspace, named at the top of the page. Datasets, saved connections, schedules and incidents are shared by everyone in it, subject to tag access.`) },
       { h: 'What your role allows', body: table(['', 'Member', 'Admin'], [
           ['Run assessments, read results, set up schedules', 'Yes', 'Yes'],
           ['See datasets', 'The ones your tags allow', 'All of them'],
@@ -31473,7 +31661,7 @@ function buildGuides() {
           [pk('On-premises, through an agent', 'On-premises, through an agent'), 'An agent inside your network reads the database or file where it sits.', 'Scores and counts. The data never leaves your network.'],
         ]) + note(`How much of a failing row is kept follows your organisation's failing-record policy. The default keeps only the columns a check flagged, plus the key that locates the row.`) },
       { h: 'What each connector needs', body:
-          shot('source-form', `Each connector has its own form, here Snowflake: ${n(1)} a saved credential profile, applied, ${n(2)} a secret it supplies without showing it, ${n(3)} the optional sample, and ${n(4)} ${ui('Run assessment')}. Every field has an ${ui('ⓘ')} saying what it expects.`) +
+          shot('source-form', `Each connector has its own form, here Snowflake: ${n(1)} ${ui('Connect with')}, with a saved connection chosen, ${n(2)} a secret it supplies without showing it, ${n(3)} the optional sample, and ${n(4)} ${ui('Run assessment')}. Every field has an ${ui('ⓘ')} saying what it expects.`) +
           table(['Source', 'What you provide'], [
           ['Qlik Open Lakehouse', 'The Glue database and table, and the region. Optionally a workgroup, catalog, results location, and a role ARN if the lakehouse is in another AWS account. No password: Athena uses IAM.'],
           ['Amazon Redshift', 'The Data API (recommended) or a direct connection, the region, the cluster ID or Serverless workgroup, database, schema and table, and a database user for temporary credentials or a Secrets Manager secret ARN. A role ARN for another account.'],
@@ -31505,47 +31693,54 @@ function buildGuides() {
           `<b>Dimension weights</b> decide how much each dimension counts toward the run's overall score, from 0 to 5. 0 leaves a dimension out. Every data source has them, and one set follows you from form to form.`,
           `<b>Worksheet</b>, for Excel, names the sheet or its position. Blank assesses the first one.`) },
       { h: 'Where credentials go', body:
-          p(`Passwords, keys and secrets are applied on our side and never sent back to the browser. Save a connection once as a credential profile and reuse it. See ${see('credential-profiles', 'Save and reuse credential profiles')}.`) },
+          p(`Passwords, keys and secrets are applied on our side and never sent back to the browser. Save a connection once and reuse it. See ${see('credential-profiles', 'Save and reuse connections')}.`) },
     ],
   });
 
   G.push({
     id: 'credential-profiles', cat: 'Data sources', icon: 'key', tint: '#fbbf24',
-    title: 'Save and reuse credential profiles', sub: 'Type a connection once, then run, schedule and monitor it',
-    keywords: 'credential profile password secret save apply rename delete connection reuse default saved credentials global credentials sign in with',
+    title: 'Save and reuse connections', sub: 'Type a connection once, then run, schedule and monitor it',
+    keywords: 'saved connection connect with credential profile password secret save apply rename delete save changes connection reuse default saved credentials global credentials organisation sign-in sign in with',
     open: { tab: 'upload', label: 'Open Data source' },
     sections: [
-      { h: 'What a profile is', body:
-          p(`A named, saved connection for one source, such as "Prod Redshift - orders". It can hold the schema and table as well. Secrets are stored encrypted on our side and never returned to the browser: when you apply a profile, its secret fields read ${ui('Using saved profile')} instead of showing the value.`) +
-          p(pk(`Profiles belong to this Qlik app. Another app keeps its own.`,
-               `Profiles belong to your workspace, so colleagues can use a connection without ever seeing its password.`)) },
+      { h: 'Connect with', body:
+          p(`At the top of every data source's form, ${ui('Connect with')} says how the form is filled in and signed in. Open it and choose one:`) +
+          list(`${ui('Type the details below')}: where the data is and how to sign in, typed in by hand.`,
+               `<b>A saved connection</b>, under ${ui('Saved connections')}: it fills in everything it was saved with, and its secret is applied on our side.`,
+               P ? `<b>A sign-in from your organisation</b>, under ${ui('Your organisation\u2019s sign-ins')}: one your admins set up. It signs in only, and you type where the data is.` : '') +
+          p(`Choosing one applies it at once. The buttons beside it are what you can do with it, and the line under it says what it means.`) +
+          shot('source-form', `${n(1)} ${ui('Connect with')}, with a saved connection chosen. ${n(2)} Its secret's box says it is the one saved with the connection, instead of showing the value.`) },
+      { h: 'What a saved connection is', body:
+          p(`A named connection for one source, such as "Prod Redshift - orders". It can hold the schema and table as well. Secrets are stored encrypted on our side and never returned to the browser: with one chosen, its secret's box names the connection it was saved with instead of showing the value.`) +
+          p(pk(`Saved connections belong to this Qlik app. Another app keeps its own.`,
+               `Saved connections belong to your workspace, so colleagues can use one without ever seeing its password.`)) },
       { h: 'Save one', body: steps(
-          `Open the source in ${go('upload', 'Data source')} under Assess and fill in the connection. ${showme('src-profile')}`,
-          `Press ${ui('Save current as…')} and give it a name people will recognise.`,
-          `It now appears in the ${ui('Credential profile')} list for that source.`) +
-          note(`Or just press ${ui('Run assessment')}: with no profile applied, you are asked whether to save the connection first. ${ui('Save and run')} saves it and runs with it; ${ui('Run without saving')} runs it once, and the credentials, the password too, then have to be typed in again next time.`) },
+          `Open the source in ${go('upload', 'Data source')} under Assess and fill in the form. ${showme('src-profile')}`,
+          `Press ${ui('Save as a connection\u2026')}, beside ${ui('Connect with')}, and give it a name people will recognise.`,
+          `It is chosen at once, and offered under ${ui('Connect with')} on that source's form from then on.`) +
+          note(`Or just press ${ui('Run assessment')}: with no saved connection chosen, you are asked whether to save the connection first. ${ui('Save and run')} saves it and runs with it; ${ui('Run without saving')} runs it once, and the credentials, the password too, then have to be typed in again next time.`) },
       { h: 'Use one', body: steps(
-          `Choose it from the ${ui('Credential profile')} list and press ${ui('Apply')}.`,
-          `Every field except the secret is filled in. Change anything you like, such as the table.`,
-          `Press ${ui('Run assessment')}. The secret is supplied securely when the run starts.`) +
-          shot('source-form', `${n(1)} The profile bar, with a profile applied. ${n(2)} Its secret reads ${ui('Using saved profile')} instead of showing the value.`) },
-      { h: 'Rename or delete', body:
-          p(`Choose the profile, then ${ui('Rename')} or ${ui('Delete')}. The ${ui('Default')} profile holds credentials saved before named profiles existed: it can be applied and saved over, but not renamed.`) },
-      P ? { h: 'Global credentials', body:
-          p(`Your organisation's admins can set up a sign-in for a data source once, in the admin portal, under ${ui('Global Credentials')}: a user and password, a key, a service account key file or a client secret, with a name. Where your organisation has one for a source, its form shows ${ui('Sign in with')}.`) +
-          steps(`Open the source in ${go('upload', 'Data source')} and choose the credential under ${ui('Sign in with')}.`,
-                `Its sign-in boxes are filled in and locked: they say who it signs in as, and its secret reads ${ui('From')} the credential. The secret itself never reaches your browser.`,
+          `Open ${ui('Connect with')} and choose it under ${ui('Saved connections')}.`,
+          `Every field is filled in. Change anything you like, such as the table.`,
+          `Press ${ui('Run assessment')}. The secret is supplied securely when the run starts.`) },
+      { h: 'Change, rename or delete', body:
+          p(`With a saved connection chosen, the buttons beside it act on it. ${ui('Save changes')} keeps what you have changed in the form, a new password included; a secret box left empty keeps the one saved. ${ui('Rename')} gives it a new name, and ${ui('Delete')} removes it, after asking. ${ui('Type the details below')} stops using it and leaves what it filled in, to change or to save as a connection of its own.`) +
+          p(`The ${ui('Default')} connection holds credentials saved before named connections existed: it can be used and its changes saved, but not renamed.`) },
+      P ? { h: 'Your organisation\u2019s sign-ins', body:
+          p(`Your organisation's admins can set up a sign-in for a data source once, in the admin portal, under ${ui('Global Credentials')}: a user and password, a key, a service account key file or a client secret, with a name. Where your organisation has one for a source, ${ui('Connect with')} offers it under ${ui('Your organisation\u2019s sign-ins')}.`) +
+          steps(`Open the source in ${go('upload', 'Data source')}, open ${ui('Connect with')} and choose the sign-in.`,
+                `Its sign-in boxes are filled in and locked: they say who it signs in as, and its secret reads ${ui('From')} the sign-in. The secret itself never reaches your browser.`,
                 `Type only where the data is (the host, database, bucket, table or file), and run it.`) +
-          note(`A dataset run with a global credential can be run again, scheduled, run by tag and monitored with nothing saved of its own. When an admin changes the credential, every dataset that uses it signs in the new way the next time it runs. ${ui('The details typed below')} goes back to typing a sign-in by hand.`) } : null,
+          note(`A dataset run with one can be run again, scheduled, run by tag and monitored with nothing saved of its own: it signs in with the same sign-in each time. When an admin changes it, every dataset that uses it signs in the new way the next time it runs. ${ui('Type the details below')} goes back to typing a sign-in by hand.`) } : null,
       { h: 'Why it matters', body:
-          p(`A dataset whose last run used a saved profile can be reconnected with nobody present, which is what all of these need:`) +
+          p(`A dataset whose last run used a saved connection${P ? ' or a sign-in from your organisation' : ''} can be reconnected with nobody present, which is what all of these need:`) +
           list(`Re-running it from ${go('history', 'Run history')}, ${NEWOV ? 'the open dataset' : 'the dataset list'} or the AI assistant`,
                `Running it by tag, with every other dataset that carries the tag`,
-               `Scheduling it: choose the source, pick the profile and press ${ui('Apply')}`,
-               `Source monitoring, which only covers datasets whose last run used a saved profile`) +
-          tip(`If a dataset is skipped with "no saved credentials" when you run it by tag or monitor it, run it once more with a saved profile applied${P ? ', or with a global credential' : ''}.`) },
+               `Scheduling it, with nothing to type`,
+               `Source monitoring, which only covers datasets whose last run used a saved connection`) +
+          tip(`If a dataset is skipped with "no saved credentials" when you run it by tag or monitor it, run it once more with a saved connection chosen${P ? ', or a sign-in from your organisation' : ''}.`) },
       (Q || ADMIN) ? { h: 'Databases behind an agent', body:
-          p(`For PostgreSQL, SQL Server, Oracle, MySQL or Progress OpenEdge reached through an on-premises agent, choose the machine under ${ui('Runs on')} and save the connection with ${ui('Save current as…')}: a run on an agent always uses a saved connection. The password box greys out and reads ${ui('Held on the agent')}: the password lives in a file on that machine, and the profile only points at it. See ${see('agents', 'Set up an on-premises agent')}.`) +
+          p(`For PostgreSQL, SQL Server, Oracle, MySQL or Progress OpenEdge reached through an on-premises agent, choose the machine under ${ui('Runs on')} and save the connection with ${ui('Save as a connection…')}: a run on an agent always uses a saved connection. The password box greys out and reads ${ui('Held on the agent')}: the password lives in a file on that machine, and the saved connection only points at it. See ${see('agents', 'Set up an on-premises agent')}.`) +
           note(`A connection saved on an agent runs on its own, from ${go('history', 'Run history')} or on a schedule. Tag runs, source monitoring and Reconcile all run in the cloud, so they skip it and say why.`) +
           shot('runs-on-agent', `PostgreSQL run on an agent: ${ui('Runs on')} names the machine, and the password box reads ${ui('Held on the agent')}.`) } : null,
     ],
@@ -31808,7 +32003,7 @@ function buildGuides() {
                 `Run them all together in one task, or any one on its own.`,
                 `Results appear underneath, one tab per dataset. Earlier runs for the tag sit below, folded under their header with how many there are; press the header to see them.`) +
           shot('tagrun', `A tag selected: every dataset carrying it, each with its own ${ui('▶ Run assessment')}, and one button at the top that runs them all together.`) +
-          note(`A tag run reconnects to each dataset's source, so it covers source datasets whose last run used a saved credential profile. Anything it cannot run is listed with the reason: never assessed on its own yet, ${Q ? 'a Qlik app table, ' : ''}an uploaded file, or no saved credentials.`) },
+          note(`A tag run reconnects to each dataset's source, so it covers source datasets whose last run used a saved connection. Anything it cannot run is listed with the reason: never assessed on its own yet, ${Q ? 'a Qlik app table, ' : ''}an uploaded file, or no saved credentials.`) },
       { h: 'Schedule a tag', body:
           p(`In ${go('schedules', 'Schedules')}, choose ${ui('Datasets with a tag (one task)')} and pick the tag. The datasets it covers are captured when you save, so re-save the schedule after tagging more datasets.`) },
       P ? { h: 'Setting up tag access', body:
@@ -32079,10 +32274,10 @@ function buildGuides() {
           p(`A dataset is monitored when <b>all</b> of these are true:`) +
           list(`It has been assessed at least once, so there is a source to poll.`,
                `It came from a warehouse, database or cloud-storage connection. Uploaded files, ${Q ? 'Qlik app tables (they need the live extension), ' : ''}and SharePoint files are not monitored: uploads cannot be reconnected from a saved run, and SharePoint files are not polled yet.`,
-               `Its last run used a <b>saved credential profile</b> that still exists and has every field the source needs.`,
+               `Its last run used a <b>saved connection</b> that still exists and has every field the source needs.`,
                `It is not reached through an on-premises agent. The monitor runs in our cloud and never connects into your network.`,
                `It has not been excluded on the Source monitoring tab.`) +
-          tip(`A dataset that cannot be monitored is listed with the reason in plain words, such as "no saved credential profile resolves". Most are fixed by running the dataset once more with a saved profile applied. ${see('credential-profiles', 'Credential profiles')}`) },
+          tip(`A dataset that cannot be monitored is listed with the reason in plain words, such as "no saved connection resolves". Most are fixed by running the dataset once more with a saved connection chosen. ${see('credential-profiles', 'Saved connections')}`) },
       { h: 'Set it up', body:
           steps(`Open ${go('schedules', 'Schedules')} and press ${ui('New schedule')}.`,
                 `Under ${ui('Assess')}, choose ${ui('Source monitoring only (no assessment)')}. ${showme('sch-kind')}`,
@@ -32130,7 +32325,7 @@ function buildGuides() {
                 `Under ${ui('When')}, choose ${ui('Every day')}, ${ui('Some days')} and which, ${ui('Monthly')} on a date, ${ui('Every few hours')}, or ${ui('Custom')} for a 6-field EventBridge cron or a rate.`,
                 `Set the time and its timezone. It runs at that time in that zone; the river shows it in your own time.`,
                 `Under ${ui('Assess')}, pick what to run.${Q ? ` For app tables, ${ui('Choose tables…')} or leave it on all tables, and optionally set a sample size.` : ''}`,
-                `For a source, choose its type, then the dataset: every one of that type assessed here is listed. It runs with the connection it was assessed with, so there is nothing to type. A dataset that is not there yet is assessed once from ${go('upload', 'Data source')} under Assess first, with a saved connection. SharePoint and on-premises files are the exception: for those, choose a saved ${ui('Credential profile')}, press ${ui('Apply')} and say where the file is.`,
+                `For a source, choose its type, then the dataset: every one of that type assessed here is listed. It runs with the connection it was assessed with, so there is nothing to type. A dataset that is not there yet is assessed once from ${go('upload', 'Data source')} under Assess first, with a saved connection. SharePoint and on-premises files are the exception: for those, choose a ${ui('Saved connection')}, press ${ui('Apply')} and say where the file is.`,
                 `${ui('PII sweep checked against')} picks the regulator whose rules its datasets' sweeps are checked against, or keeps each dataset's own. For a dataset or a tag, saving sets it for each dataset, wherever it is assessed; an app's tables are checked against it each time it runs.`,
                 `Name it, or keep the name it offers.`,
                 `Check the summary on the right, its next runs, and its week beside the other schedules: an amber edge marks an hour in which three or more would start. Then press ${ui('Save schedule')}.`) +
@@ -32237,7 +32432,7 @@ function buildGuides() {
                     [`An API key of your own`, `Create one in ${go('apikeys', 'API keys')}: name it after the pipeline that will use it, and choose when it expires. It starts with <code>dqu_</code> and acts as you, so it reaches your organisation's data and nobody else's, and can do exactly what you can. It is shown once, so copy it then, and keep it like a password.`, showme('apikeys')]),
                  [`The ${SC} id`, `The API calls it <code>app_id</code>. ${APP_ID ? `This ${SC}'s is <code>${esc(APP_ID)}</code>.` : pk(`It is the id in the app's address, after <code>/app/</code>.`, `Ask your VISEON contact for it.`)}`,
                   APP_ID ? copyBtn(APP_ID, 'Copy') : ''],
-                 [`A saved credential profile`, `On each dataset the pipeline will check. Runs started over the API reconnect with it, so no password ever travels in a request.`, see('credential-profiles', 'Credential profiles')],
+                 [`A saved connection`, `On each dataset the pipeline will check. Runs started over the API reconnect with it, so no password ever travels in a request.`, see('credential-profiles', 'Saved connections')],
                  [`A tag`, `On the datasets a pipeline should check together, such as <code>nightly-sales</code>.`, see('tags', 'Tags')]) +
           `<div class="gd-shape-h">Every call looks like this</div>` +
           `<pre class="gd-shape"><code>POST ${API}<span class="gd-dim">/data-quality/&lt;call&gt;</span>\n${HDRS}</code></pre>` +
@@ -32273,7 +32468,7 @@ ${HDRS}
   ],
   "skipped": []
 }`)]) +
-          note(`Keep each <code>resultPrefix</code>: it is how you ask after that run in step 2. <code>skipped</code> lists any tagged dataset that could not run, usually because it has no saved credential profile.`) +
+          note(`Keep each <code>resultPrefix</code>: it is how you ask after that run in step 2. <code>skipped</code> lists any tagged dataset that could not run, usually because it has no saved connection.`) +
           more('Test first, or re-run one dataset',
                p(`To check a request without starting anything, add <code>"dry_run": true</code>. The answer then lists what would run (<code>wouldLaunch</code>) and what would be skipped, and nothing starts. <code>rerun-source</code> takes it too.`) +
                p(`To assess a single dataset again instead, send the folder of any earlier run of it (step 3 shows how to find one):`) +
@@ -32329,7 +32524,7 @@ ${HDRS}
       // ---------------------------------------------------------------- Recipes
       { view: 'rec', lead: true, sid: 'example', h: 'Example: stop a bad load reaching a dashboard', body:
           p(`Every night a pipeline loads the day's orders into Snowflake, and the Sales dashboard reloads in the morning. When a load brings in orders with no customer, nobody notices until a manager asks why revenue dropped.`) +
-          hsteps(`Tag the orders datasets <code>nightly-sales</code>, and save their connection as a credential profile.`,
+          hsteps(`Tag the orders datasets <code>nightly-sales</code>, and save their connection with Save as a connection….`,
                  `After the load, call <code>run-by-tag</code> with that tag.`,
                  `Ask after each run until every one has finished.`,
                  `If every one <code>SUCCEEDED</code>, reload the dashboard. If any did not, skip the reload and alert the dataset's owner. The dashboard keeps yesterday's good data, and the owner gets the failing rows.`) },
@@ -32657,7 +32852,7 @@ dq-agent-service.cmd RESTART`) +
           p(`Changing a password later means editing this file and restarting. It never involves us.`) +
           note(`One machine, two databases of the same kind with different passwords: keep <code>default</code> for one, and give the other its connection's own key. Saving that connection says exactly what the key is, for example <code>oracle/3fa2c1d4e5f6</code>.`) },
       { h: 'Point a source at it', body: list(
-          `<b>A database:</b> open PostgreSQL, SQL Server, Oracle, MySQL or Progress OpenEdge, choose the machine under ${ui('Runs on')}, and save the connection with ${ui('Save current as…')}. The password box reads ${ui('Held on the agent')}. The host is resolved from the agent's machine, so a private name such as <code>db.internal</code> is correct.`,
+          `<b>A database:</b> open PostgreSQL, SQL Server, Oracle, MySQL or Progress OpenEdge, choose the machine under ${ui('Runs on')}, and save the connection with ${ui('Save as a connection…')}. The password box reads ${ui('Held on the agent')}. The host is resolved from the agent's machine, so a private name such as <code>db.internal</code> is correct.`,
           `<b>A file:</b> choose ${ui('Qlik On Premise Files')}, pick the agent, and give the path as that machine sees it, such as <code>D:&#92;data&#92;sales.parquet</code> or <code>&#92;&#92;fs01&#92;finance&#92;sales.parquet</code>.`,
           `Press Run. The status reads <i>queued for the agent</i>, and the job starts on its next poll, usually within 15 seconds. Results appear with every other source, marked On Premise.`,
           `If the agent is offline, Run says so straight away instead of starting: start the <b>Viseon Data Assurance Agent</b> service on its machine, then run again.`,
@@ -32754,7 +32949,7 @@ dq-agent-service.cmd RESTART`) +
       { h: 'Run it again', body:
           p(`${ui('↻')} on a row assesses the dataset again:`) +
           list(Q ? `An app table is re-assessed from inside the app.` : null,
-               `A source dataset reconnects with its saved credential profile.`,
+               `A source dataset reconnects with its saved connection.`,
                `An uploaded file cannot be replayed, because it is discarded after its run. Upload it again instead.`) },
       { h: 'Inside a dataset', body:
           p(`A dataset's own ${ui('History')} tab charts just its runs over the last year or 30 days, then lists them.`) },
@@ -32875,7 +33070,7 @@ dq-agent-service.cmd RESTART`) +
           p(`A sign-in for one of your data sources, set once here and offered on that source's form to everyone in your organisation, so nobody types the same password or key for every dataset. Only the sign-in: where the data is (the host, database, bucket or table) is still typed on the form.`) +
           steps(`Open ${ui('Global Credentials')}, choose the data source and give the credential a name people will recognise, such as "Finance warehouse reader".`,
                 `Give its sign-in: a user and password, an access token, a key, a service account key file or a client secret, as the source signs in. ${ui('Load the key file')} reads a Google service account key from your computer.`,
-                `Press ${ui('Save credential')}. It is offered under ${ui('Sign in with')} on that source's form from then on. ${see('credential-profiles', 'Save and reuse credential profiles')}`,
+                `Press ${ui('Save credential')}. From then on, ${ui('Connect with')} on that source's form offers it under ${ui('Your organisation’s sign-ins')}. ${see('credential-profiles', 'Save and reuse connections')}`,
                 `${ui('Change')} renames it or gives it a new sign-in. A secret left blank keeps the one stored. ${ui('Remove')} deletes it, and its secrets, for good: it asks first.`) +
           note(`A secret is never shown again once it is saved, here or anywhere: it can only be replaced. A dataset run with a credential signs in the way it is set now each time it runs, so changing one changes it for every dataset that uses it. Adding, changing and removing one, and every run made with one, are recorded in the activity log.`) },
       { h: 'On-premises agents', body:
@@ -39132,7 +39327,7 @@ function _schFieldHelp(kind, f) {
     (SOURCE_FIELD_HELP.common && SOURCE_FIELD_HELP.common[f]) || '';
 }
 
-let schedProfile = null;      // active credential profile id for the schedule's source
+let schedProfile = null;      // the saved connection chosen for the schedule's source
 async function loadSchedCredsNote(kind) {
   const note = $('#schedCredsNote'); if (!note) return;
   note.innerHTML = ''; schedProfile = null;
@@ -39143,13 +39338,13 @@ async function loadSchedCredsNote(kind) {
   const profiles = (r && r.profiles) || [];
   credProfiles['sched:' + kind] = profiles;
   if (!profiles.length) {
-    note.innerHTML = `<span class="hint">No saved profiles for ${esc(SOURCE_LABEL[kind] || kind)} - create one in the Data source tab, or enter details below.</span>`;
+    note.innerHTML = `<span class="hint">No saved connections for ${esc(SOURCE_LABEL[kind] || kind)} - save one on its form in the Data source tab, or enter details below.</span>`;
     return;
   }
   note.className = 'src-status';
-  const opts = ['<option value="">- choose a saved profile -</option>']
+  const opts = ['<option value="">- choose a saved connection -</option>']
     .concat(profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`)).join('');
-  note.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><strong style="font-weight:600;">Credential profile</strong>` +
+  note.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><strong style="font-weight:600;">Saved connection</strong>` +
     `<select id="schedProfSel" class="rule-edit-in" style="min-width:210px;">${opts}</select>` +
     `<button type="button" class="btn-sm" data-schapply="1">Apply</button></div>` +
     `<div class="hint" id="schedProfMsg" style="margin-top:6px;"></div>`;
@@ -39159,10 +39354,10 @@ function applySchedCreds(kind) {
   const sel = $('#schedProfSel'); const pid = sel ? sel.value : '';
   const p = (credProfiles['sched:' + kind] || []).find(x => x.id === pid);
   const wrap = $('#schedSourceFields'), msg = $('#schedProfMsg');
-  if (!p || !wrap) { if (msg) { msg.textContent = 'Choose a profile first.'; msg.style.color = 'var(--err)'; } return; }
+  if (!p || !wrap) { if (msg) { msg.textContent = 'Choose a saved connection first.'; msg.style.color = 'var(--err)'; } return; }
   const secretF = new Set(SRC_SECRET_FIELDS[kind] || []);
   Object.entries(p.config || {}).forEach(([f, v]) => { const el = wrap.querySelector(`[data-f="${f}"]`); if (el && !secretF.has(f)) el.value = v; });
-  (SRC_SECRET_FIELDS[kind] || []).forEach(f => { const el = wrap.querySelector(`[data-f="${f}"]`); if (el) { el.value = ''; el.placeholder = p.hasSecrets ? 'Using saved profile' : ''; } });
+  (SRC_SECRET_FIELDS[kind] || []).forEach(f => { const el = wrap.querySelector(`[data-f="${f}"]`); if (el) { el.value = ''; el.placeholder = p.hasSecrets ? `Saved with \u201c${p.name}\u201d` : ''; } });
   // Setting a select's value fires no change event, so the line under the agent would go on
   // describing whatever was chosen before. Refresh it: an offline machine picked by a profile has to
   // say it will queue, exactly as it does when it is picked by hand.
@@ -39482,7 +39677,7 @@ function _watchAgeText(iso) {
 // Why a dataset cannot be polled, in the user's words rather than the API's reason code. Each
 // one is actionable, which is why these are shown as rows at all.
 const WATCH_REASON = {
-  no_saved_credentials: 'No saved credential profile resolves for this dataset, so there is nothing to reconnect with. Re-run it once with a saved profile.',
+  no_saved_credentials: 'No saved connection resolves for this dataset, so there is nothing to reconnect with. Re-run it once with a saved connection.',
   incomplete_credentials: 'The saved credentials are missing a field this source needs.',
   no_prior_run: 'Never assessed, so there is no source to poll yet.',
   runs_on_agent: 'Runs on an on-premises agent inside your network, which monitoring cannot reach from the cloud. Schedule its assessment to keep watch on it.',
@@ -39807,7 +40002,7 @@ function _swPaintTable() {
   }
   if (!items.length) {
     el.innerHTML = `<div class="swx-none"><span class="swx-none-ico">${SW_ICO.db}</span><b>No source is being monitored yet</b>` +
-      `<p>A dataset can be monitored once it has been assessed from a source with a saved credential profile. After that, press ` +
+      `<p>A dataset can be monitored once it has been assessed from a source with a saved connection. After that, press ` +
       `<strong>Check now</strong> for a first reading, or set a schedule to check it every hour.</p>` +
       `<span class="swx-none-acts"><button type="button" class="swx-go p lngb" data-swgo="assess">Assess a data source</button>` +
       `<button type="button" class="swx-go lngb" data-swgo="sched">Set up a schedule</button></span></div>`;
