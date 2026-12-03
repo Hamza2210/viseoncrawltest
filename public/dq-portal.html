@@ -11581,9 +11581,10 @@ function renderAssessment(r, bodyEl, opts) {
   // the thing the user can actually fix.
   if (r.state === 'FAILED' || r.state === 'ERROR') {
     // Said in plain words, with what to do (dqWhy); the source's own message underneath, escaped.
-    const k = opts && opts.stage, src = r.state === 'ERROR';
+    const k = opts && opts.stage;
     const w = dqWhy((r.status && r.status.error) || '', dqWhyCtx(k, { stage: 'run', state: r.state,
       label: k ? SOURCE_LABEL[k] : (isApp ? 'Qlik' : '') }));
+    const src = r.state === 'ERROR' && w.kind !== 'pattern';      // a rule's pattern: the source WAS read
     body.innerHTML = `<div class="headline"><span class="tag red">${src ? 'Could not read the source' : 'Run failed'}</span></div>` +
       dqWhyHtml(w, { fromWhom: 'The message from ' + (k ? SOURCE_LABEL[k] || 'the source' : (isApp ? 'Qlik' : 'the run')) }) +
       filesHtml(r.files);
@@ -25659,6 +25660,14 @@ function dqWhy(raw, c) {
   if (has(/ValidationException|InvalidParameter|Malformed|Invalid (identifier|account|region|URL|URI|value)|must be (a|an|one of|between)/i))
     return W('value', 'A value in the form was not accepted', msg,
       ['Change the value it mentions in the form.', again]);
+  // A rule's pattern the engine could not run: the source was read, the run stopped on one rule. DuckDB and BigQuery
+  // say it as RE2 does ("invalid perl operator: (?!"); since 3 Dec 2026 such a pattern is reported as not evaluated
+  // rather than sent, so this is for one the engines turn down in another way.
+  if (has(/perl operator|repetition operator|invalid escape sequence|invalid (regular expression|regex|character class|named capture)|regexp?_?(like|matches|contains)/i))
+    return W('pattern', 'One of the rules has a pattern the engine could not run',
+      'The source was reached, but one of the dataset’s pattern (regex) rules uses something this engine cannot run, so the run stopped.',
+      ['Open the dataset’s Rules and find the Pattern the message below points at.',
+       'Write it without lookaheads ((?= or (?!), lookbehinds or back-references, or take the pattern off.', again]);
 
   // ---- nothing above matched
   if (c.stage === 'launch' && c.http >= 500)
