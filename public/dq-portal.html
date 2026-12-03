@@ -8801,6 +8801,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
         <div class="src-cat">
           <div class="src-cat-hd">Files</div>
           <div class="src-grid">
+            <button type="button" class="source-card" data-source="qlikcloud"><span class="src-ico" data-ico="qlik"></span><span class="sc-name">Qlik Cloud Files</span><span class="src-tag betatag">Beta</span></button>
             <button type="button" class="source-card" id="agentFileCard" data-source="agentfile" style="display:none"><span class="src-ico" data-ico="qlik"></span><span class="sc-name">Qlik On Premise Files</span><span class="src-tag betatag">Beta</span></button>
             <button type="button" class="source-card active" data-source="file"><span class="src-ico">📄</span><span class="sc-name">Local File</span><span class="src-tag">Ready</span></button>
             <button type="button" class="source-card" data-source="excel"><span class="src-ico" data-ico="excel"></span><span class="sc-name">Excel (.xlsx)</span><span class="src-tag betatag">Beta</span></button>
@@ -9303,6 +9304,27 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
         <div class="src-status" data-status="azureblob"></div>
       </div>
       <div class="card src-res" id="azureblobResult" data-face="result" hidden><div class="src-res-hd"><span class="src-res-when" data-res-when></span><span class="src-res-acts"><button type="button" class="btn-sm" data-srcact="rerun" data-key="azureblob">↻ Run again</button><button type="button" class="btn-sm" data-srcact="history" data-key="azureblob">View in History →</button></span></div><div id="azureblobResultBody"></div></div>
+    </div>
+
+    <!-- ===== Source: Qlik Cloud data files ===== -->
+    <div id="src-qlikcloud" class="source-body" style="display:none;">
+      <div class="card" data-face="form">
+        <h2>Qlik Cloud Files <span class="src-tag betatag">Beta</span></h2>
+        <p class="src-note">Assess a data file kept in a Qlik Cloud space: a <strong>QVD</strong>, CSV, parquet or Excel (.xlsx) file. Qlik has no download for a data file, so our worker opens it in a <strong>session app</strong>, one that lasts only while the file is read and is never saved in your tenant, using an <strong>API key</strong> of a user who can consume data in the space. The key is applied server-side and never stored in the browser.</p>
+        <div class="src-form">
+          <div class="src-field"><label>Tenant</label><input data-f="qlik_tenant" placeholder="acme.eu.qlikcloud.com"></div>
+          <div class="src-field"><label>Space ID</label><input data-f="space_id" placeholder="62716f4b39b865ece543cd45"></div>
+          <div class="src-field full"><label>API key</label><input data-f="api_key" type="password" autocomplete="off" placeholder="Paste the API key"></div>
+          <div class="src-field"><label>File</label><input data-f="file" placeholder="sales.qvd, or folder/sales.qvd"></div>
+          <div class="src-field"><label>Worksheet <span class="hint">(Excel, optional)</span></label><input data-f="sheet" placeholder="Sheet name - blank = first"></div>
+          <div class="src-field"><label>Display name <span class="hint">(optional)</span></label><input data-f="dataset" placeholder="Defaults to the file name"></div>
+          <div class="src-field"><label>Sample rows <span class="hint">(optional)</span></label><input data-f="sample_rows" type="number" min="1" placeholder="Empty = whole file"></div>
+        </div>
+        <div class="src-sweep"><label class="src-sweep-l"><input type="checkbox" data-sweep="qlikcloud" checked><span class="src-sweep-t">Sweep PII</span><span class="src-sweep-h">Check the dataset for personal data before it is assessed</span></label><label class="src-body" data-tip="The regulator whose rules the PII sweep checks this dataset against. The dataset keeps it: its schedules and re-runs are checked against the same one."><span>Checked against</span><select data-body="qlikcloud"><option value="general">No governing body</option><option value="ico">ICO: UK GDPR</option><option value="ofwat">Ofwat: water</option><option value="fca">FCA: financial services</option></select></label></div>
+        <button type="button" class="src-run" data-runsource="qlikcloud">Run assessment</button>
+        <div class="src-status" data-status="qlikcloud"></div>
+      </div>
+      <div class="card src-res" id="qlikcloudResult" data-face="result" hidden><div class="src-res-hd"><span class="src-res-when" data-res-when></span><span class="src-res-acts"><button type="button" class="btn-sm" data-srcact="rerun" data-key="qlikcloud">↻ Run again</button><button type="button" class="btn-sm" data-srcact="history" data-key="qlikcloud">View in History →</button></span></div><div id="qlikcloudResultBody"></div></div>
     </div>
 
     <!-- Connect with: typed, a saved connection or the organisation's sign-in (goes to the TOP of the active card, under its
@@ -10204,6 +10226,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
               <option value="bigquery">Google BigQuery</option>
               <option value="gcs">Google Cloud Storage</option>
               <option value="azureblob">Azure Blob / ADLS</option>
+              <option value="qlikcloud">Qlik Cloud Files</option>
               <option value="sharepoint">SharePoint / OneDrive</option>
               <option value="agentfile" id="schAgentFileOpt" hidden>Qlik On Premise Files</option>
             </select>
@@ -10633,14 +10656,14 @@ const SOURCE_FMT_LABEL = {
   qlik: 'Qlik Table', athena: 'Qlik Open Lakehouse', redshift: 'Amazon Redshift', snowflake: 'Snowflake', databricks: 'Databricks',
   oracle: 'Oracle', postgres: 'PostgreSQL', mysql: 'MySQL', sqlserver: 'SQL Server', synapse: 'Azure Synapse',
   fabric: 'Microsoft Fabric', progress: 'Progress OpenEdge',
-  bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', azureblob: 'Azure Blob',
+  bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', azureblob: 'Azure Blob', qlikcloud: 'Qlik Cloud file',
   s3: 'Amazon S3', parquet: 'Parquet file', csv: 'CSV file', tsv: 'TSV file',
   json: 'JSON file', ndjson: 'JSON file', qvd: 'QVD file', excel: 'Excel file', sharepoint: 'SharePoint',
 };
 const SOURCE_FMT_ICON = {
   qlik: '📊', athena: '🧊', redshift: '🟥', snowflake: '❄️', databricks: '🧱', s3: '🪣',
   oracle: '🟥', postgres: '🐘', mysql: '🐬', sqlserver: '🗄️', progress: '🟢', synapse: '🔷', bigquery: '🔷',
-  gcs: '🪣', azureblob: '🟦', fabric: '🟩',
+  gcs: '🪣', azureblob: '🟦', fabric: '🟩', qlikcloud: '📄',
   parquet: '📦', csv: '📄', tsv: '📄', json: '📄', ndjson: '📄', qvd: '📄', excel: '📊', sharepoint: '📁',
 };
 // Brand marks recreated as inline SVG (transparent, tuned to read at chip size). To use the
@@ -10737,6 +10760,7 @@ SOURCE_FMT_SVG.agentfile = SOURCE_FMT_SVG.qlik;
 // choosing; this names where an assessment's data came from, and there the useful word is where
 // rather than what. The file format is still on the report as reader_format.
 SOURCE_FMT_LABEL.agentfile = 'On Premise';
+SOURCE_FMT_SVG.qlikcloud = SOURCE_FMT_SVG.qlik;      // a file in a Qlik Cloud space wears Qlik's mark
 function srcIcon(fmt) { const f = (fmt || '').toLowerCase(); return SOURCE_FMT_SVG[f] || SOURCE_FMT_ICON[f] || '🗄️'; }
 function sourceLabel(fmt) { const f = (fmt || '').toLowerCase(); return SOURCE_FMT_LABEL[f] || (f ? f.toUpperCase() : ''); }
 function sourceChip(fmt) {
@@ -25145,11 +25169,12 @@ const SOURCE_REQUIRED = {
   sharepoint: ['url', 'tenant', 'client_id', 'client_secret'],
   gcs: ['bucket', 'object', 'credentials_json'],
   azureblob: ['container', 'blob', 'connection_string'],
+  qlikcloud: ['qlik_tenant', 'space_id', 'file', 'api_key'],
 };
 const SOURCE_LABEL = { agentfile: 'Qlik On Premise Files', athena: 'Qlik Open Lakehouse', redshift: 'Amazon Redshift', s3: 'Amazon S3', snowflake: 'Snowflake',
   databricks: 'Databricks', oracle: 'Oracle', postgres: 'PostgreSQL', mysql: 'MySQL', sqlserver: 'SQL Server',
   progress: 'Progress OpenEdge', synapse: 'Azure Synapse', fabric: 'Microsoft Fabric', bigquery: 'Google BigQuery', sharepoint: 'SharePoint / OneDrive',
-  gcs: 'Google Cloud Storage', azureblob: 'Azure Blob / ADLS',
+  gcs: 'Google Cloud Storage', azureblob: 'Azure Blob / ADLS', qlikcloud: 'Qlik Cloud Files',
   'source-watch': 'Source monitoring' };
 
 // Optional Accuracy & Integrity config for a source's FIRST run (sent as a ruleset augment).
@@ -25586,6 +25611,10 @@ const WHY_TIP = {
   gcs: {
     login: 'Paste the whole service account key file (JSON).',
     grant: 'The service account needs Storage Object Viewer on the bucket.' },
+  qlikcloud: {
+    login: 'Make a new API key in Qlik Cloud (your profile, Settings, API keys) and paste it whole: keys expire, and an admin can revoke them.',
+    grant: 'The API key\u2019s owner must be a member of the space who can consume its data, with a user entitlement that can create apps.',
+    missing: 'Check the space ID (it is in the space\u2019s address, .../spaces/<id>), and the file\u2019s name with any folder, exactly as the space shows them.' },
   azureblob: {
     login: 'Copy the connection string again from the storage account (Access keys), whole; keys that were rotated stop working.',
     missing: 'Check the container name and the blob path, exactly as the portal shows them.' },
@@ -27052,7 +27081,7 @@ function selectSource(key) {
 }
 
 // ---- Per-app credential PROFILES (named connections; secrets applied server-side) -------
-const SRC_SECRET_FIELDS = { redshift: [], s3: ['access_key', 'secret_key'], snowflake: ['password'], databricks: ['token'], oracle: ['password'], postgres: ['password'], mysql: ['password'], sqlserver: ['password'], progress: ['password'], synapse: ['password'], bigquery: ['credentials_json'], sharepoint: ['client_secret'], gcs: ['credentials_json'], azureblob: ['connection_string'],
+const SRC_SECRET_FIELDS = { redshift: [], s3: ['access_key', 'secret_key'], snowflake: ['password'], databricks: ['token'], oracle: ['password'], postgres: ['password'], mysql: ['password'], sqlserver: ['password'], progress: ['password'], synapse: ['password'], bigquery: ['credentials_json'], sharepoint: ['client_secret'], gcs: ['credentials_json'], azureblob: ['connection_string'], qlikcloud: ['api_key'],
   // Both, because either can be the secret in play depending on the chosen mode.
   fabric: ['password', 'client_secret'],
   // Nothing secret in either of these - Athena is reached with IAM, and the agent reads the file
@@ -27068,9 +27097,11 @@ const GC_SIGNIN = { redshift: ['role_arn', 'db_user', 'secret_arn'], athena: ['r
   snowflake: ['user', 'password', 'role'], databricks: ['token'], oracle: ['user', 'password'], postgres: ['user', 'password'],
   mysql: ['user', 'password'], sqlserver: ['user', 'password'], synapse: ['user', 'password'],
   fabric: ['auth', 'user', 'password', 'tenant', 'client_id', 'client_secret'], bigquery: ['credentials_json'], gcs: ['credentials_json'],
-  sharepoint: ['tenant', 'client_id', 'client_secret'], azureblob: ['connection_string'] };
+  sharepoint: ['tenant', 'client_id', 'client_secret'], azureblob: ['connection_string'],
+  // A Qlik Cloud API key belongs to one tenant, so the tenant comes with it.
+  qlikcloud: ['qlik_tenant', 'api_key'] };
 const GC_WORD = { password: 'password', secret_key: 'secret access key', access_key: 'access key', token: 'token',
-  client_secret: 'client secret', credentials_json: 'service account key', connection_string: 'connection string' };
+  client_secret: 'client secret', credentials_json: 'service account key', connection_string: 'connection string', api_key: 'API key' };
 let gcList = null, gcAsked = 0;   // the organisation's global credentials, as the API lists them (null: not asked yet)
 const activeGlobal = {};          // key -> the id of the global credential picked on that source's form
 async function gcLoad(force) {
@@ -27112,7 +27143,7 @@ function gcApply(key) {
 function gcSays(c) {
   const f = c.fields || {}, who = f.user || f.db_user || f.client_id || (f.role_arn ? String(f.role_arn).split('/').pop() : '');
   const held = (c.secrets || []).map(s => GC_WORD[s] || s);
-  return `Signs in${who ? ` as <b>${esc(who)}</b>` : ''}` + (held.length
+  return `Signs in${who ? ` as <b>${esc(who)}</b>` : ''}${f.qlik_tenant ? ` to <b>${esc(f.qlik_tenant)}</b>` : ''}` + (held.length
     ? ` with the <b>${esc(cwAnd(held))}</b> your admins saved for everyone in your organisation.`
     : ` the way your admins set up for everyone in your organisation.`);
 }
@@ -27133,10 +27164,14 @@ const CW_PLACE = { redshift: ['cluster', 'database', 'table'], athena: ['databas
   postgres: ['host', 'database', 'table'], mysql: ['host', 'database', 'table'], sqlserver: ['host', 'database', 'table'],
   progress: ['host', 'database', 'table'], synapse: ['host', 'database', 'table'], fabric: ['host', 'database', 'table'],
   bigquery: ['project', 'dataset', 'table'], sharepoint: ['url'], gcs: ['bucket', 'object'], azureblob: ['container', 'blob'],
-  agentfile: ['path'] };
+  qlikcloud: ['space_id', 'file'], agentfile: ['path'] };
 const CW_PLACE_W = { cluster: 'the cluster', database: 'the database', table: 'the table', uri: 'the file\u2019s S3 address',
   account: 'the account', host: 'the host', service_name: 'the service', project: 'the project', dataset: 'the dataset',
-  url: 'the file\u2019s address', bucket: 'the bucket', object: 'the file', container: 'the container', blob: 'the file', path: 'the file' };
+  url: 'the file\u2019s address', bucket: 'the bucket', object: 'the file', container: 'the container', blob: 'the file', path: 'the file',
+  space_id: 'the space', file: 'the file', qlik_tenant: 'the tenant' };
+// A saved connection is told apart by its sign-in's place too, where that is not the form's host: a Qlik Cloud key signs in
+// to one tenant only, so connections to two tenants differ by it.
+const CW_SAVED_PLACE = { qlikcloud: ['qlik_tenant', 'space_id', 'file'] };
 const cwAnd = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const cwWhere = key => (CW_PLACE[key] || []).map(f => CW_PLACE_W[f]);
 /** What a saved connection keeps of a source's sign-in, in words (its own password, keys or token, never the value). */
@@ -27213,7 +27248,7 @@ function cwSays(key, kind, p, g) {
   if (kind === 'org') return `${gcSays(g)} Only <b>where the data is</b> is typed below${where.length ? `: ${esc(cwAnd(where))}` : ''}.`;
   if (kind === 'saved') {
     const cfg = p.config || {}, sec = p.hasSecrets ? cwSecretW(key) : '';
-    const has = (CW_PLACE[key] || []).filter(f => cfg[f]).map(f => CW_PLACE_W[f]).filter((w, i, a) => a.indexOf(w) === i);
+    const has = (CW_SAVED_PLACE[key] || CW_PLACE[key] || []).filter(f => cfg[f]).map(f => CW_PLACE_W[f]).filter((w, i, a) => a.indexOf(w) === i);
     const parts = (has.length ? has : ['the connection']).concat(sec ? [`its own ${sec}`] : []);
     return `Filled in from <b>${esc(p.name)}</b>: ${esc(cwAnd(parts))}, saved in this ${esc(SCOPE_NOUN)}. Change anything before running` +
       (sec ? `; the ${esc(sec)} is applied on our side and never shown` : '') + `. To keep a change for next time, press <b>Save changes</b>.`;
@@ -27225,7 +27260,7 @@ function cwSays(key, kind, p, g) {
 /** One saved connection in the menu: what it fills in, by the values that tell it apart. */
 function cwFills(key, x) {
   const c = x.config || {}, sec = x.hasSecrets ? cwSecretW(key) : '';
-  const vals = (CW_PLACE[key] || []).map(f => String(c[f] == null ? '' : c[f]).trim()).filter(Boolean)
+  const vals = (CW_SAVED_PLACE[key] || CW_PLACE[key] || []).map(f => String(c[f] == null ? '' : c[f]).trim()).filter(Boolean)
     .map(v => v.length > 48 ? v.slice(0, 47) + '\u2026' : v);
   return `Fills everything${vals.length ? ': ' + esc(vals.join(', ')) : ' it was saved with'}${sec ? `, and its own ${esc(sec)}` : ''}`;
 }
@@ -27711,6 +27746,7 @@ function runSource(key) {
   if (key === 'sharepoint') { runSharePoint(cfg, statusEl); return; } // wired end-to-end (Preview)
   if (key === 'gcs') { runGCS(cfg, statusEl); return; }              // wired end-to-end
   if (key === 'azureblob') { runAzureBlob(cfg, statusEl); return; }  // wired end-to-end
+  if (key === 'qlikcloud') { runQlikCloud(cfg, statusEl); return; }  // wired end-to-end
   // Remaining connectors are being built source by source; capture + validate for now.
   statusEl.className = 'src-status dev';
   statusEl.innerHTML = `<strong>${esc(SOURCE_LABEL[key] || key)} connector - in development.</strong> ` +
@@ -28125,6 +28161,23 @@ async function runAzureBlob(cfg, statusEl) {
     started: 'Downloading the blob from Azure, then assessing it.' });
 }
 
+// Read a data file in a Qlik Cloud space through a session app, then poll + render its result.
+async function runQlikCloud(cfg, statusEl) {
+  const body = {
+    app_id: APP_ID || undefined,
+    qlik_tenant: cfg.qlik_tenant || undefined, space_id: cfg.space_id, file: cfg.file,
+    api_key: cfg.api_key || undefined,
+    sheet: cfg.sheet || undefined, dataset: cfg.dataset || undefined,
+    sample_rows: cfg.sample_rows ? Number(cfg.sample_rows) : undefined,
+    notify_email: EMAIL || undefined,
+    ruleset_augment: collectSourceRefsAugment() || undefined,
+    credential_profile: cfg._credProfile || undefined,
+  };
+  return srcLaunch('qlikcloud', statusEl, 'qlikcloud-assessment', body, {
+    launch: 'Opening the file in Qlik Cloud',
+    started: 'Loading the file in a session app in your tenant, then assessing it.' });
+}
+
 document.querySelectorAll('.src-ico[data-ico]').forEach(el => el.innerHTML = srcIcon(el.dataset.ico));   // brand marks on the source cards
 document.querySelectorAll('.source-card:not(.soon)').forEach(c => c.addEventListener('click', () => selectSource(c.dataset.source)));
 // The page opens on the file upload without anything being picked, so its Accuracy and referential
@@ -28148,7 +28201,8 @@ const SRC_WORDS = { athena: 'iceberg glue athena aws', redshift: 'aws', databric
   postgres: 'postgresql pg', sqlserver: 'mssql azure sql t-sql microsoft', mysql: 'mariadb',
   progress: 'openedge abl 4gl on premise agent',
   s3: 'aws bucket object', sharepoint: 'microsoft office graph excel', gcs: 'google gcp bucket object',
-  azureblob: 'adls microsoft container', agentfile: 'on premise agent network share parquet csv',
+  azureblob: 'adls microsoft container', qlikcloud: 'qlik cloud qvd space data files saas tenant',
+  agentfile: 'on premise agent network share parquet csv',
   file: 'upload csv tsv parquet json ndjson qvd computer', excel: 'xlsx xlsm spreadsheet workbook upload' };
 (function wireSourceMenu() {
   const btn = $('#srcSwitch'), pop = $('#sourcePicker'), q = $('#srcSearch'), empty = $('#srcPopEmpty');
@@ -28313,6 +28367,13 @@ const SOURCE_FIELD_HELP = {
     object: 'The object path within the bucket, e.g. folder/data.parquet. The file format is auto-detected from the extension.',
     credentials_json: 'A service-account key JSON with read access to the bucket (Storage Object Viewer). Applied server-side, never returned.',
   },
+  qlikcloud: {
+    qlik_tenant: 'Your Qlik Cloud tenant\u2019s address, e.g. acme.eu.qlikcloud.com, as it shows in the browser.',
+    space_id: 'The ID of the space the file is in: the letters and digits after /spaces/ in the space\u2019s address.',
+    api_key: 'An API key made in Qlik Cloud (your profile, Settings, API keys) by a user who can consume data in the space. Applied server-side, never returned.',
+    file: 'The file\u2019s name in the space, with any folder before it: sales.qvd, or exports/sales.qvd. QVD, CSV, parquet or Excel (.xlsx).',
+    sheet: 'Excel only: the worksheet\u2019s name. Blank reads the first sheet.',
+  },
   azureblob: {
     container: 'The blob container name.',
     blob: 'The blob path within the container, e.g. folder/data.parquet. The file format is auto-detected from the extension.',
@@ -28371,7 +28432,7 @@ function rcxDatasets() {
 const rcxUploads = () => (dashDatasetsAll || []).filter(d => d && d.isUpload).length;
 const rcxIsQlik = key => String((rcxDs(key) || {}).sourceFormat || '').toLowerCase() === 'qlik';
 /** A file in an object store: fetched onto the worker and read there, like a Qlik table and unlike a database. */
-const RCX_FILE = new Set(['s3', 'gcs', 'azureblob']);
+const RCX_FILE = new Set(['s3', 'gcs', 'azureblob', 'qlikcloud']);
 const rcxIsFile = key => RCX_FILE.has(String((rcxDs(key) || {}).sourceFormat || '').toLowerCase());
 /** The headers every reconcile call carries: the app's key rides along inside Qlik, so an app table can be a side. */
 function rcxHdr() { return BEARER ? { ...HEADERS, 'X-Qlik-Bearer': BEARER } : HEADERS; }
@@ -31652,12 +31713,13 @@ function buildGuides() {
     id: 'data-sources', cat: 'Data sources', icon: 'plug', tint: '#38bdf8',
     logos: ['snowflake', 'databricks', 'redshift', 'bigquery'],
     title: 'Connect a data source', sub: 'What each connector needs, and how your data is read',
-    keywords: 'snowflake databricks bigquery redshift synapse fabric oracle postgres postgresql sql server mysql s3 gcs google cloud storage azure blob adls sharepoint onedrive lakehouse iceberg athena excel csv parquet json qvd upload connector pushdown sample accuracy integrity weights',
+    keywords: 'snowflake databricks bigquery redshift synapse fabric oracle postgres postgresql sql server mysql s3 gcs google cloud storage azure blob adls sharepoint onedrive lakehouse iceberg athena excel csv parquet json qvd qlik cloud space upload connector pushdown sample accuracy integrity weights',
     open: { tab: 'upload', label: 'Open Data source' },
     sections: [
       { h: 'How your data is read', body: table(['Kind of source', 'How it is assessed', 'What comes back'], [
           ['Warehouses and databases', 'The checks run as SQL inside your engine. Whole tables, with no row cap.', 'Counts and scores, plus a capped sample of failing rows (up to 50 per check)'],
           ['Cloud storage and SharePoint', 'Our worker fetches the file with the key or role you give it, then assesses it.', 'Scores and a sample of failing rows. The file is not kept.'],
+          ['Qlik Cloud Files', 'Our worker opens the file in a session app in your tenant, with the API key you give it, reads what loads, then assesses it. Nothing is saved in your tenant.', 'Scores and a sample of failing rows. What was read is not kept.'],
           ['Local File and Excel', 'You upload the file, it is assessed, then discarded.', 'Scores and a sample of failing rows'],
           [pk('On-premises, through an agent', 'On-premises, through an agent'), 'An agent inside your network reads the database or file where it sits.', 'Scores and counts. The data never leaves your network.'],
         ]) + note(`How much of a failing row is kept follows your organisation's failing-record policy. The default keeps only the columns a check flagged, plus the key that locates the row.`) },
@@ -31679,6 +31741,7 @@ function buildGuides() {
           ['Google Cloud Storage', 'Bucket, object path and a service-account key JSON with Storage Object Viewer. A worksheet for Excel.'],
           ['Azure Blob and ADLS', 'Container, blob path and a storage connection string. A worksheet for Excel.'],
           ['SharePoint and OneDrive', 'The file URL, and an Entra app registration (tenant ID, client ID and secret) with Sites.Read.All and Files.Read.All, admin-consented.'],
+          ['Qlik Cloud Files', 'The tenant\u2019s address, an API key of a user who can consume data in the space, the space ID and the file (with any folder): QVD, CSV, parquet or Excel (.xlsx). A worksheet for Excel.'],
           (Q || ADMIN) ? ['Qlik On Premise Files', `An agent, and the file's path as that machine sees it. Parquet or CSV. ${see('agents', 'Agents guide')}`] : null,
           ['Local File and Excel', 'The file itself: CSV, TSV, Excel, parquet, JSON or NDJSON, or QVD. For Excel, optionally the worksheet.'],
         ]) },
@@ -31687,7 +31750,8 @@ function buildGuides() {
           `<b>Check it can be reached.</b> A database has to be reachable from our worker${Q || ADMIN ? ', unless it runs on an on-premises agent' : ''}.`,
           `<b>SQL Server, Azure Synapse and Microsoft Fabric</b> have no regular expressions before SQL Server 2025, so pattern and format checks are skipped rather than approximated, and are never scored as passing. Every other dimension is assessed in full.`,
           `<b>Oracle</b> stores an empty string as NULL, so a blank cell counts as missing. Unquoted names are upper case, so <code>hr.employees</code> and <code>HR.EMPLOYEES</code> both work.`,
-          `<b>Iceberg tables</b> in a Glue-catalogued lakehouse are assessed in place with <b>Qlik Open Lakehouse</b>. An engine that already reads them, such as Redshift, Snowflake, Databricks or BigQuery, can assess them directly too.`) },
+          `<b>Iceberg tables</b> in a Glue-catalogued lakehouse are assessed in place with <b>Qlik Open Lakehouse</b>. An engine that already reads them, such as Redshift, Snowflake, Databricks or BigQuery, can assess them directly too.`,
+          `<b>Qlik Cloud Files</b> are read by Qlik\u2019s own engine, because Qlik has no download for a data file: a QVD keeps its numbers, dates and text as Qlik holds them, and a CSV is read as the text the file has, exactly as an uploaded CSV is. API keys have to be switched on for the tenant (Administration, Settings, API keys) before anyone can make one.`) },
       { h: 'Optional settings', body: list(
           `<b>Sample rows</b> takes a random sample. Empty assesses every row.`,
           `<b>Accuracy and referential integrity</b> adds rules for this run on top of the inferred ones: a column whose values must exist in a master list, a list of correct values, or a system of record to agree with. Each says where its master data is: a table in the same database, a file in your <b>reference library</b> (upload it once, and any rule can use it), or a file in your own S3, read with one of your saved S3 connections. A list of correct values can be typed too. They light up the Accuracy and Integrity dimensions, and a dataset's Rules tab sets them for every run.`,
@@ -32081,7 +32145,7 @@ function buildGuides() {
       { h: 'What can be a side', body:
           list(
             `<b>A database or warehouse table</b> with a saved connection: Snowflake, Databricks, Redshift, BigQuery, Postgres, MySQL, SQL Server, Synapse, Fabric, Oracle, Qlik Open Lakehouse. Compared where it lives.`,
-            `<b>A file in Amazon S3, Google Cloud Storage or Azure Blob</b> with a saved connection: parquet, csv, json, Excel or QVD. A file has no engine to ask, so it is fetched onto the worker, as its assessment fetched it, and read there.`,
+            `<b>A file in Amazon S3, Google Cloud Storage or Azure Blob</b> with a saved connection: parquet, csv, json, Excel or QVD. A file has no engine to ask, so it is fetched onto the worker, as its assessment fetched it, and read there. A <b>file in a Qlik Cloud space</b> too: it is read through a session app, as its assessment read it.`,
             `<b>A Qlik app table</b>, inside the app: the picker lists the app's own tables with the source datasets. The engine cannot hash the way the databases do, so the table is read out of the app into the worker, as an assessment reads it, and compared from there; a million rows take a few minutes. From the portal the picker leaves app tables out: it holds no key that opens an app.`) +
           note(`Not a side: an <b>uploaded file</b>, because its file is not kept once it has been assessed (put it in S3 or a database and assess it from there); a <b>SharePoint file</b>, which Reconcile does not read yet; a file on an <b>on-premises agent</b>. A watch on a pair with an app table keeps the Qlik key you had when you set it; when that key expires, the watch fails and says so.`) },
     ],
@@ -32143,7 +32207,7 @@ function buildGuides() {
           note(`A group of fewer than ten rows is never named or counted anywhere: it is merged into one line that says how many such groups there are. The evidence says what it measured; it is evidence for a judgement such as the EU AI Act's Article 10, not the judgement itself.`) },
       { h: 'Who prepares it, and which datasets can have one', body:
           p(`Anyone who can see a dataset can read its passport. Choosing the columns and preparing the evidence is for an admin or the dataset's owner; in the Qlik extension, which has no roles, anyone who can open the dataset.`) +
-          p(`The same datasets as ${see('reconcile', 'Reconcile')}: a database or warehouse table with a saved connection, a file in S3, Google Cloud Storage or Azure Blob, and a Qlik app table from inside the app. Not an uploaded file, whose file is not kept once assessed, a SharePoint file or a file on an on-premises agent.`) },
+          p(`The same datasets as ${see('reconcile', 'Reconcile')}: a database or warehouse table with a saved connection, a file in S3, Google Cloud Storage, Azure Blob or a Qlik Cloud space, and a Qlik app table from inside the app. Not an uploaded file, whose file is not kept once assessed, a SharePoint file or a file on an on-premises agent.`) },
     ],
   });
 
@@ -37777,7 +37841,7 @@ const QX_I = {
   table: QX_SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9 9.5v10"/>'),
   file: QX_SVG('<path d="M6.5 3.5h7.2l4.8 4.8V20.5h-12z"/><path d="M13.5 3.5v5h5"/>'),
 };
-const QX_FILES = ['csv', 'tsv', 'parquet', 'json', 'excel', 'xlsx', 'qvd', 'upload', 's3', 'agentfile', 'sharepoint', 'gcs', 'azureblob'];
+const QX_FILES = ['csv', 'tsv', 'parquet', 'json', 'excel', 'xlsx', 'qvd', 'upload', 's3', 'agentfile', 'sharepoint', 'gcs', 'azureblob', 'qlikcloud'];
 // Why a write did not happen, in a few words for a row. The API's whole sentence is the tip beside it.
 const QX_WHY = { no_right: 'the key\u2019s owner cannot edit in that space', key_refused: 'the tenant refused the key', no_key: 'no key is saved',
   not_found: 'it is no longer in the catalogue', busy: 'the tenant was limiting requests', unreachable: 'the tenant could not be reached',
@@ -38615,7 +38679,7 @@ async function assessEntireApp() {
 // routed to its Data-from-Source card to re-enter details + run (pinned rules still apply).
 const _SRC_CARD_BY_FMT = { redshift: 'redshift', snowflake: 'snowflake', databricks: 'databricks',
   oracle: 'oracle', postgres: 'postgres', mysql: 'mysql', sqlserver: 'sqlserver', progress: 'progress', synapse: 'synapse', fabric: 'fabric', bigquery: 'bigquery',
-  gcs: 'gcs', azureblob: 'azureblob', sharepoint: 'sharepoint', s3: 's3' };
+  gcs: 'gcs', azureblob: 'azureblob', qlikcloud: 'qlikcloud', sharepoint: 'sharepoint', s3: 's3' };
 // Send the user to the upload form to re-assess an uploaded dataset, and tell them the one
 // thing that decides whether they get a NEW RUN of this dataset or a whole new dataset.
 function reUploadPrompt(datasetName) {
@@ -39318,6 +39382,13 @@ const SCHED_SOURCE_FIELDS = {
   azureblob: [
     { f: 'container', label: 'Container' }, { f: 'blob', label: 'Blob path', full: true },
     { f: 'connection_string', label: 'Connection string', type: 'password', full: true },
+    { f: 'sheet', label: 'Worksheet (Excel)' }, { f: 'dataset', label: 'Display name' },
+    { f: 'sample_rows', label: 'Sample rows', type: 'number' },
+  ],
+  qlikcloud: [
+    { f: 'qlik_tenant', label: 'Tenant' }, { f: 'space_id', label: 'Space ID' },
+    { f: 'api_key', label: 'API key', type: 'password', full: true },
+    { f: 'file', label: 'File', full: true },
     { f: 'sheet', label: 'Worksheet (Excel)' }, { f: 'dataset', label: 'Display name' },
     { f: 'sample_rows', label: 'Sample rows', type: 'number' },
   ],
@@ -41107,7 +41178,7 @@ function _schScopeOk(s, r) {
     return rest === r.slug || rest.slice(rest.indexOf('/') + 1) === r.slug;
   }
   if (fmt === k) return true;
-  return ['s3', 'gcs', 'azureblob', 'sharepoint', 'agentfile'].includes(k) && SCH_FILE_FMTS.has(fmt);
+  return ['s3', 'gcs', 'azureblob', 'qlikcloud', 'sharepoint', 'agentfile'].includes(k) && SCH_FILE_FMTS.has(fmt);
 }
 // What one firing did: the runs it started, from just before it until the schedule's next firing
 // (six hours at most), and the worst of how they went.
@@ -42973,7 +43044,7 @@ var CC = (function () {
     cube: '<path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.200V7.2z"/><path d="M4.5 7.2 12 11.5l7.5-4.300M12 11.5V21"/>',
   };
   const SRC_ICON = { redshift: 'db', postgres: 'db', mysql: 'db', oracle: 'db', progress: 'db', sqlserver: 'server', synapse: 'server', fabric: 'server', snowflake: 'flake', s3: 'bucket', gcs: 'bucket',
-    azureblob: 'bucket', bigquery: 'cube', databricks: 'cube', athena: 'cube', iceberg: 'cube', qvd: 'file', csv: 'file', parquet: 'file', sharepoint: 'file', agentfile: 'file', qlik: 'chart' };
+    azureblob: 'bucket', qlikcloud: 'file', bigquery: 'cube', databricks: 'cube', athena: 'cube', iceberg: 'cube', qvd: 'file', csv: 'file', parquet: 'file', sharepoint: 'file', agentfile: 'file', qlik: 'chart' };
   const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.db}</svg>`;
   /** A source's logo: the page's own mark for it (SOURCE_FMT_SVG, the one its chips carry); a QVD under Qlik's, whose format it is;
       and for a kind of file with no mark of its own, a plain file. */
@@ -43306,7 +43377,7 @@ var CC = (function () {
   }
   /** Add a dataset from this source: the Data source tab, with this source's own form picked, as the page's own Re-run goes there
       (switchTab + selectSource). A kind of file with no connector of its own goes to the file form. */
-  const CONNECTORS = ['athena', 'redshift', 'snowflake', 'databricks', 'bigquery', 'synapse', 'fabric', 'oracle', 'postgres', 'sqlserver', 'progress', 'mysql', 's3', 'sharepoint', 'gcs', 'azureblob', 'agentfile', 'excel'];
+  const CONNECTORS = ['athena', 'redshift', 'snowflake', 'databricks', 'bigquery', 'synapse', 'fabric', 'oracle', 'postgres', 'sqlserver', 'progress', 'mysql', 's3', 'sharepoint', 'gcs', 'azureblob', 'qlikcloud', 'agentfile', 'excel'];
   function addFrom(src) {
     tip();
     if (typeof switchTab !== 'function') return;

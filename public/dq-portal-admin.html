@@ -1625,7 +1625,8 @@
      again, here or anywhere: it can only be replaced. What each source's sign-in is made of comes from the API. */
   const GC_SRC = { redshift: 'Amazon Redshift', athena: 'Qlik Open Lakehouse', s3: 'Amazon S3', snowflake: 'Snowflake', databricks: 'Databricks',
     oracle: 'Oracle', postgres: 'PostgreSQL', mysql: 'MySQL', sqlserver: 'SQL Server', synapse: 'Azure Synapse', fabric: 'Microsoft Fabric',
-    bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', sharepoint: 'SharePoint / OneDrive', azureblob: 'Azure Blob / ADLS' };
+    bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', sharepoint: 'SharePoint / OneDrive', azureblob: 'Azure Blob / ADLS',
+    qlikcloud: 'Qlik Cloud Files' };
   const GC_FIELD = {        // [label, placeholder]
     user: ['User', 'e.g. dq_reader'], password: ['Password', ''], role: ['Role', 'optional, e.g. DQ_READER'],
     role_arn: ['IAM role ARN', 'arn:aws:iam::<account>:role/dq-reader'], db_user: ['Database user', 'for temporary credentials, e.g. dq_reader'],
@@ -1633,7 +1634,8 @@
     access_key: ['Access key ID', ''], secret_key: ['Secret access key', ''], token: ['Access token', ''], auth: ['Signs in with', ''],
     tenant: ['Entra tenant', 'GUID or domain'], client_id: ['Client (application) ID', ''], client_secret: ['Client secret', ''],
     credentials_json: ['Service account key', 'Paste the key file Google gave you, or load it'],
-    connection_string: ['Connection string', 'DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...'] };
+    connection_string: ['Connection string', 'DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...'],
+    qlik_tenant: ['Qlik Cloud tenant', 'acme.eu.qlikcloud.com'], api_key: ['API key', 'made in Qlik Cloud: profile, Settings, API keys'] };
   const GC_LONG = new Set(['credentials_json', 'connection_string']);
   const GC_WIDE = new Set(['role_arn', 'secret_arn']);
   // Fabric signs in one of two ways, and only that way's fields are asked for.
@@ -1696,6 +1698,7 @@
     if (f.role_arn) return ['Role', String(f.role_arn).split('/').pop()];
     if (f.client_id) return ['Client', f.client_id];
     if (f.secret_arn) return ['Secret', String(f.secret_arn).split(':').pop()];
+    if (f.qlik_tenant) return ['Tenant', f.qlik_tenant];
     return null;
   }
   function renderCreds() {
