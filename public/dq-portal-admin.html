@@ -398,6 +398,18 @@
   .kv > div:nth-last-child(-n+2) { border-bottom: 0; }
   .kv > div:nth-child(odd) { color: var(--muted); background: var(--thead); font-size: .893rem; }
   /* The organisation's logo: as the Overview's centre wears it, on a dark theme and on a light one. */
+  /* Global credentials: the form asks for the chosen source's sign-in, and the list says who each signs in as */
+  .gc-fields:not(:empty) { margin-top: 14px; }
+  .f.full { grid-column: 1 / -1; }
+  .f textarea { width: 100%; min-height: 104px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line2); background: var(--field);
+    color: var(--ink); outline: none; font: inherit; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .821rem; resize: vertical; }
+  .f textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+  .f .gc-lab { display: flex; align-items: baseline; gap: 8px; }
+  .f .gc-lab small { margin-left: auto; color: var(--dim); font-size: .786rem; }
+  .gc-acts { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+  .gc-held { display: inline-flex; align-items: center; gap: 6px; } .gc-held svg { width: 14px; height: 14px; color: var(--ok); }
+  .gc-as { color: var(--muted); font-size: .857rem; } .gc-as b { color: var(--ink); font-weight: 600; }
+  .gc-none { margin: 0; color: var(--muted); }
   .lg-row { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
   .lg-prevs { display: flex; gap: 18px; flex: none; }
   .lg-prev { margin: 0; display: grid; justify-items: center; gap: 8px; color: var(--muted); font-size: .821rem; }
@@ -681,6 +693,8 @@
         <!-- A platform super-admin's alone, and only where this environment manages them: hidden until both are known. -->
         <button type="button" data-view="extkeys" id="navExtKeys" hidden><svg class="i" data-i="key"></svg>Extension Keys</button>
         <!-- An admin of the organisation's (the API decides): hidden until it answers. -->
+        <button type="button" data-view="creds" id="navCreds" hidden><svg class="i" data-i="lock"></svg>Global Credentials</button>
+        <!-- An admin of the organisation's (the API decides): hidden until it answers. -->
         <button type="button" data-view="storage" id="navStorage" hidden><svg class="i" data-i="db"></svg>Storage</button>
         <button type="button" data-view="activity"><svg class="i" data-i="clock"></svg>Activity</button>
       </nav>
@@ -909,6 +923,35 @@
           </div>
         </section>
 
+        <!-- ======================================================== GLOBAL CREDENTIALS -->
+        <!-- Sign-ins for the organisation's data sources (the API's /data-quality/global-credentials), offered on that
+             source's form in the platform to everyone in it. Its admins only: the API checks that on every call. -->
+        <section class="view" data-view="creds" hidden>
+          <div class="banner"><span class="bico"><svg class="i" data-i="lock"></svg></span>
+            <div><h2>Global Credentials</h2><p id="gcSub">Sign-ins for your data sources, set once here.</p></div></div>
+          <div class="card gc-form" id="gcCard">
+            <div class="card-h"><span class="cico"><svg class="i" data-i="plus" id="gcIco"></svg></span>
+              <div><h2 id="gcFormTitle">Add a credential</h2><p id="gcFormSub">Choose the data source, name it, and give its sign-in. Only the sign-in: where the data is (the host, database, bucket or table) is still chosen on the form, dataset by dataset.</p></div></div>
+            <div class="fgrid">
+              <div class="f"><label for="gcSrc">Data source <em>*</em></label><select id="gcSrc"></select></div>
+              <div class="f"><label for="gcName">Name <em>*</em></label><input id="gcName" maxlength="80" placeholder="e.g. Finance warehouse reader" autocomplete="off"></div>
+            </div>
+            <div class="fgrid gc-fields" id="gcFields"></div>
+            <input type="file" id="gcFile" accept=".json,application/json" hidden>
+            <div class="gc-acts">
+              <button type="button" class="btn" id="gcSave"><svg class="i" data-i="lock"></svg><span id="gcSaveText">Save credential</span></button>
+              <button type="button" class="btn-ghost" id="gcCancel" hidden>Cancel</button>
+            </div>
+            <div class="msg" id="gcMsg" role="status"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="cico"><svg class="i" data-i="key"></svg></span>
+              <div><h2 id="gcListTitle">Your organisation's credentials</h2><p id="gcListSub"></p></div></div>
+            <div id="gcList"></div>
+            <div class="msg" id="gcListMsg" role="status"></div>
+          </div>
+        </section>
+
         <!-- ======================================================== EXTENSION KEYS -->
         <!-- The key a Qlik extension is given. Only a platform super-admin has this section, and only
              where the environment manages them (UAT's admin portal). The API checks both on every call. -->
@@ -1072,6 +1115,7 @@
   let KEYS = null;                  // the organisation's API keys, for the attention list
   let XK = null;                    // extension keys: {environments, keys}, or null where this page has no such section
   let STORE = null;                 // where the organisation's files are kept (results-store), or null where it has no such section
+  let GC = null, GC_EDIT = null, GC_AUTH = 'sql';      // the organisation's global credentials (null: not this reader's), the one being changed
   let BRAND = null;                 // the organisation's logo as the API gives it (branding), or null where it has no such section
   let LOGO_NEW = null;              // a picture chosen and not yet saved: {uri, kind, bytes, name}
   let XK_ENV = '', XK_SHOW = '';    // the environment the next key is for, and the one the list is showing ('' = all)
@@ -1096,12 +1140,13 @@
   }
 
   // ------------------------------------------------------------------ views
-  const VIEWS = ['overview', 'orgs', 'users', 'tags', 'agents', 'extkeys', 'storage', 'activity'];
+  const VIEWS = ['overview', 'orgs', 'users', 'tags', 'agents', 'creds', 'extkeys', 'storage', 'activity'];
   function go(view, opts) {
     opts = opts || {};
     if (!VIEWS.includes(view)) view = 'overview';
     if (view === 'extkeys' && !XK) view = 'overview';   // not this reader's, or not this environment's
     if (view === 'storage' && !STORE) view = 'overview';
+    if (view === 'creds' && !GC) view = 'overview';      // an admin of the organisation's, once the API has said so
     $$('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
     $$('.nav [data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
@@ -1195,7 +1240,7 @@
   // ------------------------------------------------------------------ rendering: overview
   function renderAll() {
     renderStats(); renderHealth(); renderOverviewTags(); renderOverviewActivity(); renderOverviewAgents();
-    renderUserOrgField(); renderOrgs(); renderBrand(); renderUsers(); renderTagEditor(); renderAgents(); renderExtKeys(); renderStore(); renderActivity(); renderBell();
+    renderUserOrgField(); renderOrgs(); renderBrand(); renderUsers(); renderTagEditor(); renderAgents(); renderCreds(); renderExtKeys(); renderStore(); renderActivity(); renderBell();
   }
 
   function statTile(icon, label, value, view, cls) {
@@ -1325,6 +1370,11 @@
       case 'records.downloaded': return (d.run ? 'Run ' + d.run : '') + (d.rows != null ? ' · ' + Number(d.rows).toLocaleString() + ' rows' : '');
       case 'org.logo': return d.replaced ? 'In place of the one before' : 'Worn at the centre of the Overview';
       case 'org.logo_removed': return 'Back to the VISEON mark';
+      case 'credential.global_added':
+      case 'credential.global_removed':
+      case 'credential.global_used': return GC_SRC[d.source] || d.source || '';
+      case 'credential.global_changed': return [GC_SRC[d.source] || d.source || '',
+        (d.secrets || []).length ? (d.secrets || []).map(f => (GC_FIELD[f] || [f])[0]).join(' and ') + ' replaced' : ''].filter(Boolean).join(' · ');
       default: return d.id ? 'ID: ' + d.id : '';
     }
   }
@@ -1566,6 +1616,204 @@
   $('#logoRemove').addEventListener('click', e => {
     if (!confirm('Remove the logo?\n\nThe Overview goes back to the VISEON mark for everyone in ' + (ME.org_name || 'your organisation') + '.')) return;
     logoAct('clear', e.currentTarget);
+  });
+
+  // ------------------------------------------------------------------ global credentials
+  /* Sign-ins for the organisation's data sources (the API's /data-quality/global-credentials). Set here once, by its admins,
+     and offered on that source's form in the platform to everyone in the organisation, so the same password or key is not
+     typed for every dataset. Only the sign-in: where the data is stays the form's. A secret is sent once and never shown
+     again, here or anywhere: it can only be replaced. What each source's sign-in is made of comes from the API. */
+  const GC_SRC = { redshift: 'Amazon Redshift', athena: 'Qlik Open Lakehouse', s3: 'Amazon S3', snowflake: 'Snowflake', databricks: 'Databricks',
+    oracle: 'Oracle', postgres: 'PostgreSQL', mysql: 'MySQL', sqlserver: 'SQL Server', synapse: 'Azure Synapse', fabric: 'Microsoft Fabric',
+    bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', sharepoint: 'SharePoint / OneDrive', azureblob: 'Azure Blob / ADLS' };
+  const GC_FIELD = {        // [label, placeholder]
+    user: ['User', 'e.g. dq_reader'], password: ['Password', ''], role: ['Role', 'optional, e.g. DQ_READER'],
+    role_arn: ['IAM role ARN', 'arn:aws:iam::<account>:role/dq-reader'], db_user: ['Database user', 'for temporary credentials, e.g. dq_reader'],
+    secret_arn: ['Or a Secrets Manager secret ARN', 'arn:aws:secretsmanager:<region>:<account>:secret:...'],
+    access_key: ['Access key ID', ''], secret_key: ['Secret access key', ''], token: ['Access token', ''], auth: ['Signs in with', ''],
+    tenant: ['Entra tenant', 'GUID or domain'], client_id: ['Client (application) ID', ''], client_secret: ['Client secret', ''],
+    credentials_json: ['Service account key', 'Paste the key file Google gave you, or load it'],
+    connection_string: ['Connection string', 'DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...'] };
+  const GC_LONG = new Set(['credentials_json', 'connection_string']);
+  const GC_WIDE = new Set(['role_arn', 'secret_arn']);
+  // Fabric signs in one of two ways, and only that way's fields are asked for.
+  function gcShown(src, auth) {
+    const fs = ((GC && GC.sources[src]) || { fields: [] }).fields;
+    return src !== 'fabric' ? fs : fs.filter(f => f === 'auth' || (auth === 'entra' ? ['tenant', 'client_id', 'client_secret'] : ['user', 'password']).includes(f));
+  }
+  const gcSecret = (src, f) => (((GC && GC.sources[src]) || {}).secret || []).includes(f);
+  async function loadCreds() {
+    try {
+      const r = await api('/data-quality/global-credentials', { method: 'POST', body: JSON.stringify({ action: 'list' }) });
+      GC = r && r.canManage ? { list: r.credentials || [], sources: r.sources || {} } : null;
+    } catch (e) { if (e.status === 403 || e.status === 404) { GC = null; return; } throw e; }
+  }
+  /** The form's sign-in fields for the source chosen: kept as typed when only Fabric's way of signing in changes. */
+  function gcFieldsRender() {
+    const box = $('#gcFields'), src = $('#gcSrc').value, kept = {};
+    box.querySelectorAll('[data-gf]').forEach(i => { kept[i.dataset.gf] = i.value; });
+    box.textContent = '';
+    if (!src) return;
+    gcShown(src, GC_AUTH).forEach(f => {
+      const [label, hint] = GC_FIELD[f] || [f, ''], secret = gcSecret(src, f), wrap = el('div', 'f' + (GC_LONG.has(f) || GC_WIDE.has(f) ? ' full' : ''));
+      const lab = el('label', 'gc-lab'); lab.htmlFor = 'gcF-' + f;
+      lab.appendChild(el('span', null, label));
+      if (secret) lab.appendChild(document.createTextNode(' '));      // read as two words, not run together
+      if (secret) lab.appendChild(el('small', null, GC_EDIT && GC_EDIT.secrets.includes(f) ? 'Stored. Leave it blank to keep it' : 'Never shown again once saved'));
+      wrap.appendChild(lab);
+      let input;
+      if (f === 'auth') {
+        input = el('select');
+        [['sql', 'A SQL login (user and password)'], ['entra', 'An Entra service principal']].forEach(([v, s]) => {
+          const o = el('option', null, s); o.value = v; input.appendChild(o); });
+        input.value = GC_AUTH;
+        input.addEventListener('change', () => { GC_AUTH = input.value; gcFieldsRender(); });
+      } else if (GC_LONG.has(f)) {
+        input = el('textarea'); input.spellcheck = false; input.autocomplete = 'off';
+      } else {
+        input = el('input'); input.type = secret ? 'password' : 'text';
+        input.autocomplete = secret ? 'new-password' : 'off'; input.spellcheck = false;
+      }
+      input.id = 'gcF-' + f; input.dataset.gf = f;
+      if (f !== 'auth') {
+        input.placeholder = secret && GC_EDIT && GC_EDIT.secrets.includes(f) ? '••••••••  (stored)' : hint;
+        input.value = kept[f] != null ? kept[f] : (!secret && GC_EDIT && GC_EDIT.fields[f]) || '';
+      }
+      wrap.appendChild(input);
+      if (f === 'credentials_json') {
+        const ld = el('button', 'btn-ghost', 'Load the key file'); ld.type = 'button'; ld.style.marginTop = '8px';
+        ld.addEventListener('click', () => $('#gcFile').click());
+        wrap.appendChild(ld);
+      }
+      box.appendChild(wrap);
+    });
+  }
+  /** Who a credential signs in as, in a few words: its user, its role or its client, never a secret. */
+  function gcAs(c) {
+    const f = c.fields || {};
+    if (f.user) return ['As', f.user];
+    if (f.db_user) return ['As', f.db_user];
+    if (f.role_arn) return ['Role', String(f.role_arn).split('/').pop()];
+    if (f.client_id) return ['Client', f.client_id];
+    if (f.secret_arn) return ['Secret', String(f.secret_arn).split(':').pop()];
+    return null;
+  }
+  function renderCreds() {
+    $('#navCreds').hidden = !GC;
+    if (!GC) return;
+    const org = ME.org_name || 'your organisation';
+    $('#gcSub').textContent = 'Sign-ins for ' + org + "'s data sources, set once here. Everyone in " + org + ' can pick one on that data source\u2019s form instead of '
+      + 'typing the same password or key for every dataset. A secret is never shown again once it is saved, here or anywhere: it can only be replaced.';
+    // the form: the sources the API offers them for, in the platform's order
+    const sel = $('#gcSrc'), keep = GC_EDIT ? GC_EDIT.source : sel.value;
+    sel.textContent = '';
+    const none = el('option', null, 'Choose a data source'); none.value = ''; sel.appendChild(none);
+    Object.keys(GC_SRC).filter(s => GC.sources[s]).forEach(s => { const o = el('option', null, GC_SRC[s]); o.value = s; sel.appendChild(o); });
+    sel.value = keep && GC.sources[keep] ? keep : '';
+    sel.disabled = !!GC_EDIT;                               // a credential's source is what it is
+    $('#gcFormTitle').textContent = GC_EDIT ? 'Change \u201c' + GC_EDIT.name + '\u201d' : 'Add a credential';
+    const ico = $('#gcIco'), want = GC_EDIT ? 'edit' : 'plus'; if (ico.dataset.i !== want) { ico.dataset.i = want; delete ico.dataset.done; paintIcons($('#gcCard')); }
+    $('#gcSaveText').textContent = GC_EDIT ? 'Save changes' : 'Save credential';
+    $('#gcCancel').hidden = !GC_EDIT;
+    gcFieldsRender();
+    // the list
+    const box = $('#gcList'); box.textContent = '';
+    $('#gcListSub').textContent = GC.list.length
+      ? 'Offered on each data source\u2019s form to everyone in ' + org + '. Changing one changes it for every dataset that uses it, the next time each runs.'
+      : '';
+    if (!GC.list.length) { box.appendChild(el('p', 'gc-none', 'None yet. Add one above, and it is offered on that data source\u2019s form to everyone in ' + org + '.')); return; }
+    const wrap = el('div', 'tbl-wrap'), tbl = el('table', 't'), hr = el('tr'), th = el('thead'), tb = el('tbody');
+    ['Name', 'Data source', 'Signs in', 'Holds', 'Saved', ''].forEach(h => hr.appendChild(el('th', null, h)));
+    th.appendChild(hr); tbl.appendChild(th); tbl.appendChild(tb); wrap.appendChild(tbl);
+    GC.list.forEach(c => {
+      const tr = el('tr'); tr.dataset.gc = c.id;
+      tr.appendChild(el('td', null, c.name));
+      tr.appendChild(el('td', null, GC_SRC[c.source] || c.source));
+      const as = gcAs(c), asTd = el('td', 'gc-as');
+      if (as) { asTd.appendChild(document.createTextNode(as[0] + ' ')); asTd.appendChild(el('b', null, as[1])); } else asTd.textContent = 'With its key';
+      tr.appendChild(asTd);
+      const held = el('td');
+      if ((c.secrets || []).length) {
+        const s = el('span', 'gc-held'); s.innerHTML = '<svg class="i" data-i="check"></svg>';
+        s.appendChild(document.createTextNode((c.secrets || []).map(f => (GC_FIELD[f] || [f])[0]).join(', ')));
+        held.appendChild(s);
+      } else held.textContent = 'No secret';
+      tr.appendChild(held);
+      tr.appendChild(el('td', 'gc-as', [c.savedAt ? sgDate(c.savedAt) : '', c.savedBy ? 'by ' + c.savedBy : ''].filter(Boolean).join(' ')));
+      const act = el('td'); act.style.textAlign = 'right'; act.style.whiteSpace = 'nowrap';
+      const ed = el('button', 'btn-ghost', 'Change'); ed.type = 'button'; ed.dataset.gcEdit = c.id;
+      ed.setAttribute('aria-label', 'Change ' + c.name);
+      const rm = el('button', 'btn-ghost btn-x', 'Remove'); rm.type = 'button'; rm.dataset.gcRemove = c.id; rm.style.marginLeft = '8px';
+      rm.setAttribute('aria-label', 'Remove ' + c.name);
+      act.appendChild(ed); act.appendChild(rm); tr.appendChild(act);
+      tb.appendChild(tr);
+    });
+    box.appendChild(wrap);
+    paintIcons(box);
+  }
+  function gcReset() {
+    GC_EDIT = null; GC_AUTH = 'sql';
+    $('#gcName').value = ''; $('#gcSrc').value = ''; $('#gcFields').textContent = '';
+  }
+  async function gcSave(btn) {
+    const m = $('#gcMsg'); m.className = 'msg';
+    const src = $('#gcSrc').value, name = $('#gcName').value.trim();
+    if (!src) return show(m, 'err', 'Choose the data source it signs in to.');
+    if (!name) return show(m, 'err', 'Give it a name, so people can tell it apart on the form.');
+    const fields = {};
+    $$('#gcFields [data-gf]').forEach(i => { const v = i.value.trim(); if (v) fields[i.dataset.gf] = v; });
+    const secrets = gcShown(src, GC_AUTH).filter(f => gcSecret(src, f));
+    if (!GC_EDIT && secrets.length && !secrets.some(f => fields[f]))
+      return show(m, 'err', 'Give its ' + secrets.map(f => (GC_FIELD[f] || [f])[0].toLowerCase()).join(' or ') + '.');
+    if (!GC_EDIT && !secrets.length && !Object.keys(fields).length) return show(m, 'err', 'Give its sign-in.');
+    btn.disabled = true;
+    try {
+      const r = await api('/data-quality/global-credentials', { method: 'POST',
+        body: JSON.stringify({ action: 'save', source: src, id: GC_EDIT ? GC_EDIT.id : undefined, name, fields }) });
+      const was = GC_EDIT;
+      gcReset();
+      await loadCreds(); renderCreds();
+      show(m, 'ok', (was ? 'Saved the changes to \u201c' : 'Saved \u201c') + r.credential.name + '\u201d. It is offered on the ' + (GC_SRC[src] || src)
+        + ' form to everyone in ' + (ME.org_name || 'your organisation') + '.');
+      await refreshActivity(); renderBell();
+    } catch (e) { show(m, 'err', e.message); } finally { btn.disabled = false; }
+  }
+  async function gcRemove(c, btn) {
+    const m = $('#gcListMsg'); m.className = 'msg';
+    if (!confirm('Remove \u201c' + c.name + '\u201d?\n\nIt is no longer offered on the ' + (GC_SRC[c.source] || c.source) + ' form, and a dataset last run with it '
+      + 'asks for a sign-in the next time it is run. Its secrets are deleted, and this cannot be undone.')) return;
+    btn.disabled = true;
+    try {
+      await api('/data-quality/global-credentials', { method: 'POST', body: JSON.stringify({ action: 'delete', source: c.source, id: c.id }) });
+      if (GC_EDIT && GC_EDIT.id === c.id) gcReset();
+      await loadCreds(); renderCreds();
+      show(m, 'ok', 'Removed \u201c' + c.name + '\u201d.');
+      await refreshActivity(); renderBell();
+    } catch (e) { show(m, 'err', e.message); btn.disabled = false; }
+  }
+  $('#gcSrc').addEventListener('change', () => { GC_AUTH = 'sql'; $('#gcFields').textContent = ''; gcFieldsRender(); });
+  $('#gcSave').addEventListener('click', e => gcSave(e.currentTarget));
+  $('#gcCancel').addEventListener('click', () => { gcReset(); $('#gcMsg').className = 'msg'; renderCreds(); });
+  $('#gcFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { const ta = $('#gcF-credentials_json'); if (ta) ta.value = String(rd.result || '').trim(); };
+    rd.onerror = () => show($('#gcMsg'), 'err', 'That file could not be read.');
+    rd.readAsText(f);
+  });
+  $('#gcList').addEventListener('click', e => {
+    const ed = e.target.closest('[data-gc-edit]'), rm = e.target.closest('[data-gc-remove]');
+    const c = GC && GC.list.find(x => x.id === ((ed || rm) || {}).dataset?.[ed ? 'gcEdit' : 'gcRemove']);
+    if (!c) return;
+    if (rm) { gcRemove(c, rm); return; }
+    GC_EDIT = { id: c.id, source: c.source, name: c.name, fields: Object.assign({}, c.fields || {}), secrets: (c.secrets || []).slice() };
+    GC_AUTH = (c.fields || {}).auth || 'sql';
+    $('#gcFields').textContent = '';
+    $('#gcName').value = c.name;
+    $('#gcMsg').className = 'msg';
+    renderCreds();
+    flash('#gcCard'); $('#gcName').focus({ preventScroll: true });
   });
 
   // ------------------------------------------------------------------ users
@@ -3009,11 +3257,13 @@
     await attempt('organisations', loadOrgs);
     await Promise.all([attempt('users', loadAllUsers), attempt('tags', loadTags), attempt('agents', loadAgents),
                        attempt('activity', () => loadActivity('')), attempt('keys', loadKeys),
-                       attempt('extension keys', loadExtKeys), attempt('storage', loadStore), attempt('logo', loadBrand)]);
+                       attempt('extension keys', loadExtKeys), attempt('storage', loadStore), attempt('logo', loadBrand),
+                       attempt('global credentials', loadCreds)]);
     await attempt('tag counts', loadCounts);
     renderAll();
     if (asked === 'extkeys' && XK) go('extkeys');
-    if (asked === 'storage' && STORE) go('storage');   // a link straight to it: only once it is known to be this reader's
+    if (asked === 'storage' && STORE) go('storage');
+    if (asked === 'creds' && GC) go('creds');           // the same, for Global Credentials   // a link straight to it: only once it is known to be this reader's
   })();
 </script>
 </body>

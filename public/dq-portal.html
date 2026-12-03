@@ -1532,6 +1532,14 @@
   .src-sweep-t { font-weight: 600; color: var(--text); }
   .src-sweep-h { font-size: 12px; color: var(--muted); }
   .src-status { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+  /* Sign in with a global credential: one line, under the saved-connection note; the boxes it fills are locked */
+  .src-gc { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--card-2); font-size: 13px; }
+  .src-gc[hidden] { display: none; }
+  .src-gc-l { font-weight: 600; }
+  .src-gc select { min-width: 230px; }
+  .src-gc-hint { color: var(--muted); line-height: 1.45; } .src-gc-hint b { color: var(--text); font-weight: 600; }
+  .src-field.src-gc-on input, .src-field.src-gc-on select, .src-field.src-gc-on textarea { opacity: .72; cursor: not-allowed; }
   .src-status.dev { padding: 10px 12px; border-left: 4px solid var(--run); background: var(--run-bg); border-radius: 4px; color: var(--text); }
   .src-status.err { color: var(--err); }
   .src-hidden { display: none !important; }
@@ -9271,6 +9279,9 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
     <!-- Saved-credentials note (goes to the TOP of the active card) + save checkbox (stays
          just above the Run button). selectSource() relocates each into the active source card. -->
     <div id="srcCredsNote" style="display:none;margin:14px 0;"></div>
+    <!-- Sign in with one of the organisation's global credentials (set in the admin portal): portal only, and only for a
+         source that has some. selectSource() moves it in under the saved-connection note. -->
+    <div id="srcGcNote" class="src-gc" hidden></div>
     <div id="srcSaveWrap" style="display:none;margin:14px 0;">
       <label class="ar-flag"><input type="checkbox" id="srcSaveCreds"> 💾 Save these credentials for this <span class="scope-n">app</span> (stored encrypted)</label>
     </div>
@@ -25767,7 +25778,8 @@ function srcFieldProblems(key, cfg) {
 // and never for a source the reader said not to ask about on this browser (localStorage dq.credask.<source>).
 const _credAskedThisVisit = new Set();
 function credAskWanted(key) {
-  if (!APP_ID || !(key in SRC_SECRET_FIELDS) || activeProfile[key] || _credAskedThisVisit.has(key)) return false;
+  // Nothing to ask with a global credential picked: its runs are run again with it, and nothing of the form's is secret.
+  if (!APP_ID || !(key in SRC_SECRET_FIELDS) || activeProfile[key] || activeGlobal[key] || _credAskedThisVisit.has(key)) return false;
   try { if (localStorage.getItem('dq.credask.' + key) === 'no') return false; } catch (e) {}
   return true;
 }
@@ -26988,6 +27000,11 @@ function selectSource(key) {
       loadSavedCredsNote(key);                             // manages its own show/hide + styling
     } else note.style.display = 'none';
   }
+  const gcBox = document.getElementById('srcGcNote');
+  if (gcBox) {
+    if (show && note) { note.insertAdjacentElement('afterend', gcBox); renderGlobalCreds(key); }
+    else gcBox.hidden = true;
+  }
   const refs = document.getElementById('srcRefs');
   if (refs) {
     // A file upload has the same section, above its Upload button.
@@ -27020,6 +27037,84 @@ const SRC_SECRET_FIELDS = { redshift: [], s3: ['access_key', 'secret_key'], snow
   // form offers a saved profile only for a source in this map, so leaving one out hid the picker for
   // that source alone. An empty list is the existing shape for that (Redshift, above).
   athena: [], agentfile: [] };
+// ---- Global credentials: sign-ins an organisation's admins set once (the admin portal), picked on any form here --------
+// What each source's sign-in is made of, in the form's names (the API's _DQ_GLOBAL_SIGNIN). With one picked, the form
+// keeps only where the data is: the run is given the credential's sign-in on the server (credential_profile
+// "global:<id>"), whole, and its secret never comes to the browser. The portal's alone: the Qlik extension has none.
+const GC_SIGNIN = { redshift: ['role_arn', 'db_user', 'secret_arn'], athena: ['role_arn'], s3: ['role_arn', 'access_key', 'secret_key'],
+  snowflake: ['user', 'password', 'role'], databricks: ['token'], oracle: ['user', 'password'], postgres: ['user', 'password'],
+  mysql: ['user', 'password'], sqlserver: ['user', 'password'], synapse: ['user', 'password'],
+  fabric: ['auth', 'user', 'password', 'tenant', 'client_id', 'client_secret'], bigquery: ['credentials_json'], gcs: ['credentials_json'],
+  sharepoint: ['tenant', 'client_id', 'client_secret'], azureblob: ['connection_string'] };
+const GC_WORD = { password: 'password', secret_key: 'secret access key', access_key: 'access key', token: 'token',
+  client_secret: 'client secret', credentials_json: 'service account key', connection_string: 'connection string' };
+let gcList = null, gcAsked = 0;   // the organisation's global credentials, as the API lists them (null: not asked yet)
+const activeGlobal = {};          // key -> the id of the global credential picked on that source's form
+async function gcLoad(force) {
+  if (!PORTAL) return [];
+  if (gcList && !force && Date.now() - gcAsked < 30000) return gcList;
+  try { const r = await postJSON(`${API_BASE}/data-quality/global-credentials`, HEADERS, { action: 'list' }); gcList = (r && r.credentials) || []; }
+  catch (e) { gcList = gcList || []; }
+  gcAsked = Date.now();
+  return gcList;
+}
+const gcFor = key => (gcList || []).filter(c => c.source === key);
+const gcPicked = key => (activeGlobal[key] && gcFor(key).find(c => c.id === activeGlobal[key])) || null;
+const gcOn = (key, f) => !!activeGlobal[key] && (GC_SIGNIN[key] || []).includes(f);
+/** Put a source's form in step with the global credential picked on it: each sign-in box shows who it signs in as, or
+ *  where its secret comes from, and is locked. With none picked, every box is put back as it was typed. */
+function gcApply(key) {
+  const body = document.getElementById('src-' + key), c = gcPicked(key);
+  if (!body) return;
+  (GC_SIGNIN[key] || []).forEach(f => {
+    const el = body.querySelector(`[data-f="${f}"]`); if (!el) return;
+    const field = el.closest('.src-field'), sel = el.tagName === 'SELECT', secret = (SRC_SECRET_FIELDS[key] || []).includes(f);
+    if (c) {
+      if (el.dataset.gcKeep == null) { el.dataset.gcKeep = el.value; el.dataset.gcPh = el.placeholder || ''; }
+      el.value = secret ? '' : ((c.fields || {})[f] || (sel ? el.value : ''));
+      if (!sel) el.placeholder = secret ? `From \u201c${c.name}\u201d` : (el.value ? '' : `Not used by \u201c${c.name}\u201d`);
+      el.disabled = true;
+      if (field) field.classList.add('src-gc-on');
+    } else if (el.dataset.gcKeep != null) {
+      el.value = el.dataset.gcKeep; el.placeholder = el.dataset.gcPh || '';
+      delete el.dataset.gcKeep; delete el.dataset.gcPh;
+      el.disabled = false;
+      if (field) field.classList.remove('src-gc-on');
+    }
+    if (sel) el.dispatchEvent(new Event('change'));        // Fabric shows the fields of the way it signs in
+  });
+  updateSourceRunState(key);
+}
+/** Who a global credential signs in as, and with what, in words (never a secret). */
+function gcSays(c) {
+  const f = c.fields || {}, who = f.user || f.db_user || f.client_id || (f.role_arn ? String(f.role_arn).split('/').pop() : '');
+  const held = (c.secrets || []).map(s => GC_WORD[s] || s);
+  return `Signs in${who ? ` as <b>${esc(who)}</b>` : ''}${held.length ? ` with the ${esc(held.join(' and '))} your admins saved` : ''}. Only where the data is is typed below.`;
+}
+/** The "Sign in with" line on a source's form: shown in the portal when its organisation has a global credential for the
+ *  source, and offering each by name beside "The details typed below". */
+async function renderGlobalCreds(key) {
+  const box = document.getElementById('srcGcNote');
+  if (!box) return;
+  if (!PORTAL || !GC_SIGNIN[key]) { box.hidden = true; return; }
+  await gcLoad();
+  const list = gcFor(key);
+  if (activeGlobal[key] && !list.some(c => c.id === activeGlobal[key])) activeGlobal[key] = null;   // removed since it was picked
+  gcApply(key);
+  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const c = gcPicked(key);
+  box.hidden = false;
+  box.innerHTML = `<label class="src-gc-l" for="srcGcSel">Sign in with</label>` +
+    `<select id="srcGcSel" class="rule-edit-in" data-gc-source="${esc(key)}"><option value="">The details typed below</option>` +
+    list.map(x => `<option value="${esc(x.id)}"${c && c.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('') + `</select>` +
+    `<span class="src-gc-hint" id="srcGcHint">${c ? gcSays(c) : `Or a sign-in your admins have set up for ${esc(SOURCE_LABEL[key] || key)}.`}</span>`;
+  box.querySelector('#srcGcSel').addEventListener('change', e => {
+    activeGlobal[key] = e.target.value || null;
+    gcApply(key);
+    renderGlobalCreds(key);
+  });
+}
+
 const credProfiles = {};      // key -> [{id,name,config,hasSecrets,savedAt}] from the last list
 const activeProfile = {};     // key -> id of the profile currently applied (sent on the run)
 
@@ -27091,6 +27186,8 @@ function applyCredProfile(key) {
   const p = (credProfiles[key] || []).find(x => x.id === pid);
   const body = document.getElementById('src-' + key);
   if (!p || !body) return;
+  // A saved connection brings its own sign-in, in place of a global credential picked on the form.
+  if (activeGlobal[key]) { activeGlobal[key] = null; gcApply(key); renderGlobalCreds(key); }
   // Profiles carry the connection AND (optionally) the schema/table - fill everything except
   // the secrets, which stay server-side. Every field stays editable before running.
   const secretF = new Set(SRC_SECRET_FIELDS[key] || []);
@@ -27137,6 +27234,11 @@ function srcRefsLoad(aug) {
 }
 
 async function saveCredProfileAs(key) {
+  if (activeGlobal[key]) {          // its sign-in is the organisation's, not the form's: there is nothing of its own to save
+    setCredMsg(key, `This form signs in with \u201c${(gcPicked(key) || {}).name || 'a global credential'}\u201d, so there is no sign-in of its own to save. `
+      + 'Its runs can be run again, scheduled and run by tag as they are. To save a connection of its own, choose The details typed below first.', true);
+    return;
+  }
   const cur = (credProfiles[key] || []).find(x => x.id === activeProfile[key]);
   const name = (await dqPrompt('Name this credential profile (e.g. “Prod Redshift – orders”):', cur ? cur.name : '', { title: 'Save credential profile' }) || '').trim();
   if (!name) return;
@@ -27323,7 +27425,7 @@ function updateSourceRunState(key) {
   const bodyEl = document.getElementById('src-' + key);
   const cfg = collectSourceFields(key);
   const secretF = SRC_SECRET_FIELDS[key] || [];
-  const required = requiredFields(key, cfg).filter(f => !(activeProfile[key] && secretF.includes(f)));
+  const required = requiredFields(key, cfg).filter(f => !(activeProfile[key] && secretF.includes(f)) && !gcOn(key, f));
   const missing = required.filter(f => !cfg[f]);
   if (missing.length) {
     btn.classList.add('run-off');
@@ -27342,6 +27444,9 @@ function updateSourceRunState(key) {
 // that reads "Held on the agent". Returns what is wrong, or '' to go ahead.
 function agentRunProblem(key, cfg) {
   if (!AGENT_DB_SOURCES.has(key)) return '';
+  // A global credential is used by the cloud worker: on an agent the password stays on that machine.
+  if (activeGlobal[key] && cfg.agent) return `\u201c${(gcPicked(key) || {}).name || 'That global credential'}\u201d signs in from the cloud worker. `
+    + 'Choose the cloud under Runs on to use it, or choose The details typed below to run on the agent with its own saved connection.';
   const chosen = cfg.agent || '';
   const prof = (credProfiles[key] || []).find(p => p.id === cfg._credProfile);
   const saved = (prof && prof.config && prof.config.agent) || '';
@@ -27366,9 +27471,9 @@ function runSource(key) {
   // When saved credentials are applied, the (blank) secret fields are supplied server-side,
   // so don't flag them as missing.
   const secretF = SRC_SECRET_FIELDS[key] || [];
-  const required = requiredFields(key, cfg).filter(f => !(activeProfile[key] && secretF.includes(f)));
+  const required = requiredFields(key, cfg).filter(f => !(activeProfile[key] && secretF.includes(f)) && !gcOn(key, f));
   const missing = required.filter(f => !cfg[f]);
-  const wrong = srcFieldProblems(key, cfg).filter(p => !missing.includes(p.f));
+  const wrong = srcFieldProblems(key, cfg).filter(p => !missing.includes(p.f) && !gcOn(key, p.f));
   if (body) body.querySelectorAll('.src-missing').forEach(el => el.classList.remove('src-missing'));
   if (missing.length || wrong.length) {
     missing.concat(wrong.map(p => p.f)).forEach(f => {
@@ -27388,8 +27493,9 @@ function runSource(key) {
     if (first) first.focus();
     return;
   }
-  // The applied credential profile (if any) supplies the secrets server-side at run time.
-  cfg._credProfile = activeProfile[key] || null;
+  // The applied credential profile (if any) supplies the secrets server-side at run time; a global credential picked on
+  // the form, the whole sign-in.
+  cfg._credProfile = activeGlobal[key] ? 'global:' + activeGlobal[key] : (activeProfile[key] || null);
   const onAgent = agentRunProblem(key, cfg);
   if (onAgent) {
     srcWhy(key, { kind: 'agent', title: 'This cannot run on the agent yet', what: onAgent, raw: '',
@@ -31407,7 +31513,7 @@ function buildGuides() {
   G.push({
     id: 'credential-profiles', cat: 'Data sources', icon: 'key', tint: '#fbbf24',
     title: 'Save and reuse credential profiles', sub: 'Type a connection once, then run, schedule and monitor it',
-    keywords: 'credential profile password secret save apply rename delete connection reuse default saved credentials',
+    keywords: 'credential profile password secret save apply rename delete connection reuse default saved credentials global credentials sign in with',
     open: { tab: 'upload', label: 'Open Data source' },
     sections: [
       { h: 'What a profile is', body:
@@ -31426,13 +31532,19 @@ function buildGuides() {
           shot('source-form', `${n(1)} The profile bar, with a profile applied. ${n(2)} Its secret reads ${ui('Using saved profile')} instead of showing the value.`) },
       { h: 'Rename or delete', body:
           p(`Choose the profile, then ${ui('Rename')} or ${ui('Delete')}. The ${ui('Default')} profile holds credentials saved before named profiles existed: it can be applied and saved over, but not renamed.`) },
+      P ? { h: 'Global credentials', body:
+          p(`Your organisation's admins can set up a sign-in for a data source once, in the admin portal, under ${ui('Global Credentials')}: a user and password, a key, a service account key file or a client secret, with a name. Where your organisation has one for a source, its form shows ${ui('Sign in with')}.`) +
+          steps(`Open the source in ${go('upload', 'Data source')} and choose the credential under ${ui('Sign in with')}.`,
+                `Its sign-in boxes are filled in and locked: they say who it signs in as, and its secret reads ${ui('From')} the credential. The secret itself never reaches your browser.`,
+                `Type only where the data is (the host, database, bucket, table or file), and run it.`) +
+          note(`A dataset run with a global credential can be run again, scheduled, run by tag and monitored with nothing saved of its own. When an admin changes the credential, every dataset that uses it signs in the new way the next time it runs. ${ui('The details typed below')} goes back to typing a sign-in by hand.`) } : null,
       { h: 'Why it matters', body:
           p(`A dataset whose last run used a saved profile can be reconnected with nobody present, which is what all of these need:`) +
           list(`Re-running it from ${go('history', 'Run history')}, ${NEWOV ? 'the open dataset' : 'the dataset list'} or the AI assistant`,
                `Running it by tag, with every other dataset that carries the tag`,
                `Scheduling it: choose the source, pick the profile and press ${ui('Apply')}`,
                `Source monitoring, which only covers datasets whose last run used a saved profile`) +
-          tip(`If a dataset is skipped with "no saved credentials" when you run it by tag or monitor it, run it once more with a saved profile applied.`) },
+          tip(`If a dataset is skipped with "no saved credentials" when you run it by tag or monitor it, run it once more with a saved profile applied${P ? ', or with a global credential' : ''}.`) },
       (Q || ADMIN) ? { h: 'Databases behind an agent', body:
           p(`For PostgreSQL, SQL Server, Oracle, MySQL or Progress OpenEdge reached through an on-premises agent, choose the machine under ${ui('Runs on')} and save the connection with ${ui('Save current as…')}: a run on an agent always uses a saved connection. The password box greys out and reads ${ui('Held on the agent')}: the password lives in a file on that machine, and the profile only points at it. See ${see('agents', 'Set up an on-premises agent')}.`) +
           note(`A connection saved on an agent runs on its own, from ${go('history', 'Run history')} or on a schedule. Tag runs, source monitoring and Reconcile all run in the cloud, so they skip it and say why.`) +
@@ -32725,8 +32837,8 @@ dq-agent-service.cmd RESTART`) +
   // ================================================================ Administration
   if (ADMIN) G.push({
     id: 'admin-portal', cat: 'Administration', icon: 'cog', tint: '#f59e0b', only: 'admin',
-    title: 'Run your organisation in the admin portal', sub: 'Users and roles, tag access, your logo, on-premises agents and the activity log',
-    keywords: 'admin portal users invite role member admin delete revoke pending tag access restrict grant colour description organisation logo brand picture overview agents activity log audit search bell attention',
+    title: 'Run your organisation in the admin portal', sub: 'Users and roles, tag access, your logo, global credentials, on-premises agents and the activity log',
+    keywords: 'admin portal users invite role member admin delete revoke pending tag access restrict grant colour description organisation logo brand picture global credentials sign-in password key secret service account overview agents activity log audit search bell attention',
     open: { href: location.origin + '/dq-portal-admin', label: 'Open the admin portal' },
     sections: [
       { h: 'Getting there', body:
@@ -32760,6 +32872,13 @@ dq-agent-service.cmd RESTART`) +
                 `${ui('Choose another')} replaces it, and ${ui('Remove')} goes back to the VISEON mark. It asks first.`) +
           shot('admin-logo', `${n(1)} The logo as the Overview wears it, on a dark theme and a light one, ${n(2)} ${ui('Choose another')}, and ${n(3)} ${ui('Remove')}.`) +
           note(`Setting, replacing and removing the logo are each recorded in the activity log.`) },
+      { h: 'Global credentials', body:
+          p(`A sign-in for one of your data sources, set once here and offered on that source's form to everyone in your organisation, so nobody types the same password or key for every dataset. Only the sign-in: where the data is (the host, database, bucket or table) is still typed on the form.`) +
+          steps(`Open ${ui('Global Credentials')}, choose the data source and give the credential a name people will recognise, such as "Finance warehouse reader".`,
+                `Give its sign-in: a user and password, an access token, a key, a service account key file or a client secret, as the source signs in. ${ui('Load the key file')} reads a Google service account key from your computer.`,
+                `Press ${ui('Save credential')}. It is offered under ${ui('Sign in with')} on that source's form from then on. ${see('credential-profiles', 'Save and reuse credential profiles')}`,
+                `${ui('Change')} renames it or gives it a new sign-in. A secret left blank keeps the one stored. ${ui('Remove')} deletes it, and its secrets, for good: it asks first.`) +
+          note(`A secret is never shown again once it is saved, here or anywhere: it can only be replaced. A dataset run with a credential signs in the way it is set now each time it runs, so changing one changes it for every dataset that uses it. Adding, changing and removing one, and every run made with one, are recorded in the activity log.`) },
       { h: 'On-premises agents', body:
           p(`Register and manage your organisation's agents in ${ui('On-premises Agents')}, as well as in the Agents tab. ${see('agents', 'Set up an on-premises agent')}`) },
       { h: 'The activity log', body:
