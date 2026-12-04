@@ -31867,6 +31867,7 @@ function buildGuides() {
           `<b>SQL Server, Azure Synapse and Microsoft Fabric</b> have no regular expressions before SQL Server 2025, so pattern and format checks are skipped rather than approximated, and are never scored as passing. Every other dimension is assessed in full.`,
           `<b>Oracle</b> stores an empty string as NULL, so a blank cell counts as missing. Unquoted names are upper case, so <code>hr.employees</code> and <code>HR.EMPLOYEES</code> both work.`,
           `<b>Iceberg tables</b> in a Glue-catalogued lakehouse are assessed in place with <b>Qlik Open Lakehouse</b>. An engine that already reads them, such as Redshift, Snowflake, Databricks or BigQuery, can assess them directly too.`,
+          `<b>Files in Amazon S3</b> are read where they lie: a CSV, TSV, parquet or JSON file, or a folder of parquet or JSON files, is swept and assessed without being copied to our worker first. Excel and QVD are copied first, because their readers take in the whole file.`,
           `<b>Qlik Cloud Files</b> are read by Qlik\u2019s own engine, because Qlik has no download for a data file: a QVD keeps its numbers, dates and text as Qlik holds them, and a CSV is read as the text the file has, exactly as an uploaded CSV is. API keys have to be switched on for the tenant (Administration, Settings, API keys) before anyone can make one.`) },
       { h: 'Optional settings', body: list(
           `<b>Sample rows</b> takes a random sample. Empty assesses every row.`,
@@ -32529,7 +32530,7 @@ function buildGuides() {
           list(`A key is still checked against <b>every earlier row</b>, so a new row reusing an old key is a duplicate. Row-count limits and the freshness of the newest record are the whole table's.`,
                `A full run reads every row: when you ask for one (${ui('Full run…')}), and by itself a week after the last, or the days you set. The PII sweep reads the rows the run reads and adds them to the sweep of every row a full run made. A deleted row leaves the score at a full run.`,
                `A run with nothing new or changed is not scored. The run's page says how many rows were new or changed, of how many in the table.`,
-               `Parquet in S3 is read where it lies on a run of new rows: only the parts of the files past where the last run stopped are fetched, and nothing is downloaded first.`,
+               `On a run of new rows over parquet in S3, only the parts of the files past where the last run stopped are fetched.`,
                `Each run checks it can find again the newest value it read. A column it cannot (a time a session would shift, an old SQL Server DATETIME) keeps no mark, and every run reads every row, as the dialog then says.`) },
       { h: 'Manage your schedules', body: table(['Action', 'What it does'], [
           ['Its switch', 'Pauses or resumes it. Pausing asks first, because nothing announces a run that did not happen. Resumed, it runs from its next due time.'],
