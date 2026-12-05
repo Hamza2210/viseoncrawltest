@@ -286,6 +286,22 @@
     const n = s.findings != null ? ` (${s.findings} finding${s.findings === 1 ? '' : 's'}${s.hidden_in_text ? `, ${s.hidden_in_text} in free text` : ''})` : '';
     return `${what}${n}, ${day(s.swept_at)}${s.complete === false ? ', a sample of rows' : ', every row read'}`;
   }
+  // Its critical data elements (the glossary's): how many, how many were below the bar on the run it was made from, and
+  // with details each one, with its term and its weakest check's share.
+  const pct2 = v => {
+    if (typeof v !== 'number' || !isFinite(v)) return '-';
+    const s = Math.round(v * 100) / 100, t = s >= 100 && v < 100 ? 99.99 : s;
+    return (t >= 100 ? '100' : t.toFixed(2).replace(/\.?0+$/, '')) + '%';
+  };
+  function critText(c) {
+    const bar = c.bar || 99, b = c.below || 0;
+    return `${c.count || 0}, ${b ? `${b} below the ${bar}% bar${c.held_at_amber ? ' (held at amber)' : ''}` : `all clearing the ${bar}% bar`}`;
+  }
+  function critList(c) {
+    if (!c || !(c.columns || []).length) return '';
+    return `<h3>Critical data elements</h3><ul class="find crit">${c.columns.map(x => `<li><code>${esc(x.name)}</code>${(x.terms || []).length ? ` (${esc(x.terms.join(', '))})` : ''}: ` +
+      `its weakest check passes ${esc(pct2(x.score))} of records, ${x.below ? `below the ${esc(c.bar || 99)}% bar` : 'clearing the bar'}</li>`).join('')}</ul>`;
+  }
   function render(doc, sig) {
     const st = doc.status || {}, jws = doc.jws || '';
     let pay = {};
@@ -296,9 +312,10 @@
       `<div><dt>Dataset</dt><dd>${esc(ds.name)}</dd></div><div><dt>Organisation</dt><dd>${esc(pay.org)}</dd></div>` +
       `<div><dt>Source</dt><dd>${esc(SOURCE[ds.source] || ds.source || '-')}</dd></div><div><dt>Rows</dt><dd>${num(ds.rows)}</dd></div>` +
       `<div><dt>Columns</dt><dd>${num(ds.columns)}</dd></div><div><dt>Quality score</dt><dd>${as.score == null ? '-' : esc(as.score)}${as.gate_passed === false ? ' (gate failed)' : ''}</dd></div>` +
+      (as.critical_elements ? `<div><dt>Critical data elements</dt><dd>${esc(critText(as.critical_elements))}</dd></div>` : '') +
       `<div><dt>Personal data</dt><dd>${esc(((pay.personal_data || {}).grade || 'not assessed').replace(/_/g, ' ').toLowerCase())}</dd></div>` +
       `<div><dt>PII sweep</dt><dd>${esc(sweepText((pay.personal_data || {}).pii_sweep))}</dd></div>` +
-      `<div><dt>Issued</dt><dd>${esc(day(pay.issued_at))}${pay.issued_by ? ` by ${esc(pay.issued_by)}` : ''}</dd></div></dl>${sigHtml(sig)}</section>`;
+      `<div><dt>Issued</dt><dd>${esc(day(pay.issued_at))}${pay.issued_by ? ` by ${esc(pay.issued_by)}` : ''}</dd></div></dl>${critList(as.critical_elements)}${sigHtml(sig)}</section>`;
     html += readinessHtml(pay.readiness || {});
     if (f) {
       const list = (title, items) => items && items.length ? `<h3>${title}</h3><ul class="find">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
