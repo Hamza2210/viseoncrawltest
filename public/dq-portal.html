@@ -7670,6 +7670,17 @@ body.portal-admin #portalAdminBtn { display: flex; }
 .wrap, .wrap.wide { max-width: 1560px; margin: 0 auto; }
 .blocker-bar { top: calc(var(--tb-h) + 8px); border-radius: 8px; }
 body.portal-admin .blocker-bar { margin-right: 0; }
+/* The portal sign-in has run out (dqSignedOutShow): pinned above everything, until signed in again. Tokens only. */
+.dq-signout { position: sticky; top: calc(var(--tb-h, 0px) + 8px); z-index: 60; display: flex; align-items: center; gap: 12px;
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--run); border-left-width: 4px;
+  background: color-mix(in srgb, var(--run) 12%, var(--card)); color: var(--text); font-size: 13.5px; line-height: 1.45;
+  box-shadow: var(--lift); }
+.dq-signout[hidden] { display: none; }
+.dq-signout .ic { flex: none; width: 18px; height: 18px; color: var(--run); }
+.dq-signout .so-t { flex: 1; min-width: 0; }
+.dq-signout .so-go { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 650; cursor: pointer;
+  background: var(--accent); color: var(--accent-fg); }
+.dq-signout .so-go:hover { filter: brightness(1.08); }
 .tab-intro { display: block; margin: 0 0 20px; }
 .tab-intro > .tab-ico { display: none; }
 .tab-intro h2 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin: 0 0 4px; }
@@ -8983,6 +8994,8 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
   </div>
 </div>
 <div class="wrap">
+  <!-- Said when the portal sign-in has run out (dqSignedOutShow), on every view, above everything else. -->
+  <div id="dqSignedOut" class="dq-signout" role="alert" hidden></div>
   <!-- Slim strip pinned at the top of the content, on every view: open blockers/incidents. -->
   <div id="blockerBar" class="blocker-bar" style="display:none;"></div>
 
@@ -11150,6 +11163,9 @@ function collectWeights() {
 
 async function postJSON(url, headers, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), credentials: PORTAL ? 'include' : 'same-origin' });
+  // A portal sign-in that has run out shows first as a refused call (dqSessionCheck); one answered again ends it.
+  if (PORTAL && (res.status === 401 || res.status === 422)) dqSessionCheck();
+  else if (res.ok && DQ_SIGNED_OUT) dqSignedOutShow(false);
   const text = await res.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }
   // Lead with the server's own `detail` when there is one. FastAPI puts a written, user-facing
@@ -11165,6 +11181,51 @@ async function postJSON(url, headers, body) {
     throw err;
   }
   return json;
+}
+
+/**
+ * Portal: a sign-in lasts so long (8 hours from signing in), and once it has run out every call the page makes is
+ * refused, because the API can no longer tell who is asking (a 422 for the missing key, or a 401). A page following a
+ * run kept waiting on answers that never came, with nothing said (6 Dec 2026: a run finished at 21:15 while its page
+ * still showed its PII sweep). So a refused call asks /portal/auth/me, at most every 20 seconds, and once it says the
+ * session is gone the page says so everywhere (dqSignedOutShow) and on any run it follows (dqRunSignedOut). A call
+ * answered again (signed in again in another tab) takes it all away. A failed /me says nothing: a blip is not a sign-out.
+ */
+let DQ_SIGNED_OUT = false, _dqSessionAt = 0;
+async function dqSessionCheck() {
+  if (!PORTAL) return false;
+  if (DQ_SIGNED_OUT || Date.now() - _dqSessionAt < 20000) return DQ_SIGNED_OUT;
+  _dqSessionAt = Date.now();
+  let me = null;
+  try { me = await (await fetch(`${API_BASE}/portal/auth/me`, { credentials: 'include' })).json(); }
+  catch (e) { return DQ_SIGNED_OUT; }
+  if (me && me.ok === false) dqSignedOutShow(true);
+  return DQ_SIGNED_OUT;
+}
+function dqSignedOutShow(on) {
+  DQ_SIGNED_OUT = !!on;
+  if (!on) _dqSessionAt = 0;
+  const bar = document.getElementById('dqSignedOut');
+  if (!bar) return;
+  if (on && !bar.firstChild) {
+    bar.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>' +
+      '<span class="so-t"><b>Your sign-in has run out.</b> This page cannot reach Data Assurance until you sign in again. ' +
+      'Anything already running carries on, and its result is saved to History.</span>' +
+      '<button type="button" class="so-go">Sign in again</button>';
+    bar.querySelector('.so-go').addEventListener('click', () => { location.href = `${API_BASE}/portal/auth/login`; });
+  }
+  bar.hidden = !on;
+}
+/** A run face whose page has lost its sign-in says what that means for the run (and takes it back once answered). */
+function dqRunSignedOut(f, on) {
+  if (!f) return;
+  if (on) {
+    f._signedOut = true;
+    dqRunNote(f, 'Your sign-in has run out, so this page cannot follow the run. It carries on, and its result is saved to History: sign in again to see it.');
+  } else if (f._signedOut) {
+    f._signedOut = false;
+    dqRunNote(f, '');
+  }
 }
 
 // Step 2 uses XMLHttpRequest so we get an upload progress bar.
@@ -11829,6 +11890,13 @@ function assessAdjTxt(r) {
     adj.slice(0, 6).map(a => esc(a)).join('; ') + (adj.length > 6 ? `; and ${adj.length - 6} more` : '') + '.' : '';
   return adjTxt;
 }
+/** Said when the rules learnt from a sample could not be checked against every row on a run ('' when they were):
+ *  plain text, escaped where it is shown. The reason is the kind of failure, never a value. */
+function assessUncheckedTxt(r) {
+  const why = r && r.rulesUnchecked;
+  return why ? `These rules were worked out from a sample and could not be checked against every row this time (${why}), ` +
+    `so some failures may come from the sample rather than the data. The next run checks them first.` : '';
+}
 /** Why a dimension was not scored on a run: what it measures, why not here, and how to score it. */
 function dimNotScoredWhy(c, isApp) {
   const INTEGRITY_MSG = `Referential integrity checks that a column's values all exist in a separate ` +
@@ -12002,7 +12070,7 @@ function renderAssessment(r, bodyEl, opts) {
   // How much was read, and how it was weighted: under the headline when tabbed, inline otherwise.
   const adjTxt = assessAdjTxt(r);
   const metaHtml = [rowsTxt, wd ? `Custom weights: ${wd}.` : '', adjTxt].filter(Boolean).map(t => `<p class="hint">${t}</p>`).join('') +
-    [r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
+    [assessUncheckedTxt(r), r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
   if (!tabbed) html += metaHtml;
   const crit = sum.criteria || [];
   // Referential integrity gets a friendlier, fuller explanation; every other
@@ -13685,8 +13753,11 @@ const DQ_SWEEP_STEP = 'PII sweep';
  * line under the loader counts the rows read so far; once it is over, Assess takes over with the run's own words, and
  * a note says what it read and found (or that it failed, and the assessment went on without it). A dataset whose
  * sweeping is switched off skips the step, as does a run started with the form's Sweep PII box unticked. Never throws: a sweep that cannot be asked about leaves the steps as they are.
+ * `r` is the run's own poll: the sweep writes its count down only now and then, while the run's progress (its phase
+ * `sweep`) says how far its workers have got, so the line counts whichever is further on (a billion-row file's line
+ * sat at 567,834,624 for minutes while its workers were past 820 million).
  */
-async function dqRunSweep(f, resultPrefix) {
+async function dqRunSweep(f, resultPrefix, r) {
   if (!f || f._sweep === 'over' || !APP_ID || typeof pisApi !== 'function') return;
   const i = [...f.querySelectorAll('.dq-run-step')].findIndex(li => li.dataset.step === 'sweep');
   const m = /^s3:\/\/[^/]+\/(.+)\/([^/]+)\/?$/.exec(String(resultPrefix || ''));
@@ -13713,7 +13784,9 @@ async function dqRunSweep(f, resultPrefix) {
   const st = String((s && s.state) || '').toUpperCase();
   if (st === 'RUNNING') {
     dqRunStep(f, i, 'running');
-    dqRunSay(f, null, s.rowsScanned ? `Sweeping it for personal data: ${pisN(s.rowsScanned)} rows read so far.` : 'Sweeping it for personal data first.');
+    const p = r && r.state === 'RUNNING' && r.progress && r.progress.phase === 'sweep' ? r.progress : null;
+    const read = Math.max(Number(s.rowsScanned) || 0, (p && Number(p.rows)) || 0);
+    dqRunSay(f, null, read ? `Sweeping it for personal data: ${pisN(read)} rows read so far.` : 'Sweeping it for personal data first.');
   } else if (['SUCCEEDED', 'FAILED', 'ERROR', 'CANCELLED'].includes(st)) {
     f._sweep = 'over';
     const ok = st === 'SUCCEEDED';
@@ -13744,13 +13817,14 @@ async function pollResults(resultPrefix, onRulesReady) {
     try { r = await postJSON(`${API_BASE}/data-quality/result`, HEADERS, { result_prefix: resultPrefix }); }
     catch (e) { /* transient poll error - keep waiting quietly */ }
     if (!srcRunCurrent('file', seq)) return;             // a newer upload has the stage now
+    dqRunSignedOut(srcFace('file', 'run'), !r && await dqSessionCheck());   // as pollInto
     if (r && r.state === 'RULES_READY' && onRulesReady) { onRulesReady(r); return; }   // Infer ruleset: its rules open
     if (r && TERMINAL.includes(r.state)) {
       renderAssessment(r, body, { tabbed: true });
       srcRunDone('file', r);
       return;                              // history reloads fresh whenever the tab is opened
     }
-    await dqRunSweep(srcFace('file', 'run'), resultPrefix);
+    await dqRunSweep(srcFace('file', 'run'), resultPrefix, r);
     dqRunMoved(srcFace('file', 'run'), r);
     dqRunMachine(srcFace('file', 'run'), r);
     dqRunRows(srcFace('file', 'run'), r);
@@ -17294,7 +17368,7 @@ function dsxSummaryHtmlLegacy(key, d, r) {
   // What the run says about itself: a sample, new rows only, custom weights, rules it adjusted, values withheld.
   const wd = weightsDesc(st.dimension_weights), adj = assessAdjTxt(r);
   const notes = [(nrw || st.sampled || st.unchanged) ? assessRowsTxt(st) : '', wd ? `Custom weights: ${wd}.` : '', adj].filter(Boolean).map(t => `<p class="hint">${t}</p>`).join('') +
-    [r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
+    [assessUncheckedTxt(r), r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
   // The dimensions as tiles: its symbol, its name and score, tinted by how it stands; how far it has moved, and how many checks it rests on.
   const win = esc(dsWindowLabel());
   const tile = c => {
@@ -17417,7 +17491,7 @@ function dsxSummaryHtml(key, d, r) {
   // What the run says about itself: a sample, new rows only, custom weights, rules it adjusted, values withheld.
   const wd = weightsDesc(st.dimension_weights), adj = assessAdjTxt(r);
   const notes = [(nrw || st.sampled || st.unchanged) ? assessRowsTxt(st) : '', wd ? `Custom weights: ${wd}.` : '', adj].filter(Boolean).map(t => `<p class="hint">${t}</p>`).join('') +
-    [r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
+    [assessUncheckedTxt(r), r.valuesWithheld, r.complianceError].filter(Boolean).map(t => `<p class="hint ra-warn">${esc(t)}</p>`).join('');
   // The dimensions, standing all the way round the score from the top, the worst first: its symbol, its name and score,
   // tinted by how it stands; how far it has moved, and (in its tip) how many checks it rests on. One that was scored is
   // a button: it opens the records that fail it.
@@ -40504,6 +40578,8 @@ async function pollInto(resultPrefix, bodyEl, opts) {
     try { r = await postJSON(`${API_BASE}/data-quality/result`, HEADERS, { result_prefix: resultPrefix }); }
     catch (e) { /* transient poll error - keep waiting */ }
     if (stage && !srcRunCurrent(stage, seq)) return;     // a newer run has this connector's stage now
+    // Signed out: said on the run, which carries on; asked again every round, so signing in again picks it back up.
+    if (stage) dqRunSignedOut(srcFace(stage, 'run'), !r && await dqSessionCheck());
     // A new dataset's Infer ruleset: its rules are settled and nothing was assessed. Its form opens them.
     if (r && r.state === 'RULES_READY' && opts && opts.onRulesReady) { opts.onRulesReady(r); return; }
     if (r && TERMINAL.includes(r.state)) {
@@ -40527,7 +40603,7 @@ async function pollInto(resultPrefix, bodyEl, opts) {
       if (stage) srcRunDone(stage, null, bad);
       return;
     }
-    if (stage) await dqRunSweep(srcFace(stage, 'run'), resultPrefix);
+    if (stage) await dqRunSweep(srcFace(stage, 'run'), resultPrefix, r);
     if (stage) dqRunMoved(srcFace(stage, 'run'), r);
     if (stage) dqRunMachine(srcFace(stage, 'run'), r);
     if (stage) dqRunRows(srcFace(stage, 'run'), r);
