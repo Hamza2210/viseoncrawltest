@@ -10820,6 +10820,8 @@ function setOverviewUi(which) {
 // Trust + approvals are admin-governed in the portal. Qlik (non-portal) keeps the full
 // trust UI as before; a portal member sees neither trust nor the approvals queue.
 let IS_PORTAL_ADMIN = !PORTAL;   // set true for portal admins/super-admins in bootPortal
+let IS_PORTAL_SUPER = false;     // a VISEON super admin (bootPortal): the one who may choose a dataset's machine
+let DQ_BIG_WORKER = false;       // runs here may go to the big machines (the dataset tags say so: loadDashEntries)
 let PORTAL_ORG_NAME = '';        // set in bootPortal - used in the policy-rejection email
 let PORTAL_WS_NAME = '';         // active org name; the portal shows this, never a raw workspace id
 // Qlik scopes everything to an "app"; the portal scopes to a workspace, and "app" there means
@@ -13519,6 +13521,7 @@ function dqRunStop(f) {
 function dqRunCancelable(f, prefix, o) {
   if (!f || !prefix) return;
   f._cancelPrefix = prefix;
+  f._machine = ''; f._machineSaid = false;          // dqRunMachine: this run's own machine, if it has one
   f._cancelCount = (o && o.count) || 1;
   f._cancelNoun = (o && o.noun) || 'dataset';
   const c = f.querySelector('.dq-run-cancel');
@@ -13552,6 +13555,20 @@ function dqRunMoved(f, r) {
   if (!f || f._moved || !st.moved_at) return;
   f._moved = true;
   dqRunNote(f, st.detail || 'Moved to a full worker, which carries on from where it got to.');
+}
+/** A run sent to a big machine (the API's _dq_big_start) says so while its machine starts, a few minutes in which
+ *  it would otherwise look stuck: said again on each poll, so a one-off nudge does not hide it. Once the worker
+ *  has begun, the note keeps only which machine it is on. */
+function dqRunMachine(f, r) {
+  const st = (r && r.status) || {};
+  if (!f) return;
+  if (st.machine && String(st.state || '').toUpperCase() === 'PENDING') {
+    f._machine = String(st.machine);
+    dqRunNote(f, st.detail || `On a machine of ${f._machine} vCPU. It takes a few minutes to start.`);
+  } else if (f._machine && !f._machineSaid && st.state) {
+    f._machineSaid = true;
+    dqRunNote(f, `On a machine of ${f._machine} vCPU.`);
+  }
 }
 
 /**
@@ -13734,6 +13751,7 @@ async function pollResults(resultPrefix, onRulesReady) {
     }
     await dqRunSweep(srcFace('file', 'run'), resultPrefix);
     dqRunMoved(srcFace('file', 'run'), r);
+    dqRunMachine(srcFace('file', 'run'), r);
     dqRunRows(srcFace('file', 'run'), r);
     if (!nudged && Date.now() - start > NUDGE_MS) {
       nudged = true;
@@ -16202,6 +16220,7 @@ async function loadDashEntries() {
     const r = await postJSON(`${API_BASE}/data-quality/dataset-tags`, HEADERS, { app_id: APP_ID, action: 'get' });
     if (r && r.entries) dashEntries = r.entries;
     else if (r && r.tags) for (const k in r.tags) dashEntries[k] = { stage: r.tags[k], tags: [] };  // legacy
+    DQ_BIG_WORKER = !!(r && r.bigWorker);
   } catch (e) { /* non-fatal */ }
   dashEntriesSaved = _dsClone(dashEntries);
 }
@@ -17630,6 +17649,7 @@ function dsxMenuHtml(key, ds) {
     dsxMi('fullrun', '⟳', 'Full run…', dsxFullRunPlan(d)) +
     dsxMi('schedule', '⏰', 'Schedule…', sch.why ? { off: true, sub: sch.why } : { sub: 'Fills in the Schedules form for it' }) +
     dsxMi('newrows', '⏩', 'New rows only…', dsxNewRowsPlan(d)) +
+    (DQ_BIG_WORKER && IS_PORTAL_SUPER ? dsxMi('machine', DS_MACHINE_ICON, 'Machine…', dsxMachinePlan(d)) : '') +
     dsxMi('monitor', '📡', 'Monitor at source', mon ? { off: true, sub: mon } : { sub: 'Row counts and freshness, between runs' }) +
     sep + h('Explore') +
     dsxMi('lineage', '🔗', 'Lineage', lin.why ? { off: true, sub: lin.why } : { side: lin.side }) +
@@ -17776,6 +17796,64 @@ async function dsxNewRows(d) {
   if (v) ent.newRows = { column: v }; else delete ent.newRows;
   dsxFlash(v ? `Its runs now read only the rows added or changed, by ${v}` : 'Every run counts every row again');
 }
+// ---- Machine: whether a dataset's runs use the standard worker or a big machine of their own (the API's
+// _dq_big_choice, /data-quality/run-machine). Offered only where the machines are connected, and only to a VISEON
+// super admin: a machine's bill is the platform's.
+const DS_MACHINE_ICON =
+  '<svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>' +
+  '<path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
+const DS_MACHINE_LABEL = { auto: 'Automatic', standard: 'Standard worker', 64: '64 vCPU', 192: '192 vCPU' };
+function dsxMachinePlan(d) {
+  if (dsxIsUpload(d)) return { off: true, sub: 'An uploaded file is assessed once' };
+  if (!isSourceDataset(d)) return { off: true, sub: 'App tables run on the standard worker' };
+  const m = ((dashEntries[d.key] || {}).machine || {}).size;
+  return { sub: m ? 'Its runs always use this' : 'A machine of its own when a run reads a lot', side: DS_MACHINE_LABEL[m || 'auto'] };
+}
+/** A count of values in words: 1.5 billion, 450 million. */
+function mcWords(v) {
+  v = Number(v) || 0;
+  return v >= 1e9 ? `${+(v / 1e9).toFixed(1)} billion` : v >= 1e6 ? `${Math.round(v / 1e6)} million` : v.toLocaleString();
+}
+function machineBodyHtml(d, r) {
+  const from = r.from || {}, on = r.switchedOn || [], n = v => Number(v).toLocaleString();
+  const measured = r.values != null
+    ? `Its last measure: ${n(r.rows)} rows of ${n(r.columns)} columns, about ${mcWords(r.values)} values.`
+    : 'It has not been measured yet, so Automatic sends its next run to the standard worker.';
+  const state = !r.connected ? 'The machines are not connected in this environment: every run uses the standard worker.'
+    : on.length ? `Switched on now: ${on.map(s => `${s} vCPU`).join(' and ')}.`
+    : 'Both sizes are switched off now, so every run uses the standard worker.';
+  return `<div class="nr-dlg mc-dlg"><p>A run of <b>${esc(d.name || '')}</b> normally goes to a standard worker of 2 vCPU. A run that reads a lot onto the worker can have a machine of its own instead, which starts for it and stops about 15 minutes after it ends.</p>
+    <ul><li><b>Automatic</b> takes a machine of 64 vCPU from about ${mcWords(from['64'] || 1e9)} values read onto the worker, and one of 192 vCPU from about ${mcWords(from['192'] || 2e10)}. A file counts on every run, as it is read whole. A table counts only when its PII sweep reads every row: its first sweep, a full run, or once the last sweep of every row is older than its days. Otherwise its database does the work.</li>
+    <li>A machine takes a few minutes to start. It costs about $3.10 an hour for 64 vCPU and $9.20 for 192, from its start until about 15 minutes after the run.</li>
+    <li>A size that is switched off is never used: a run that wants 192 takes 64, and one that wants 64 takes the standard worker.</li></ul>
+    ${r.internal ? '<p class="hint">This organisation\'s runs use its own network, which only the standard worker joins, so they always run there.</p>' : ''}
+    <p class="hint nr-state">${measured} ${state}</p></div>`;
+}
+async function dsxMachine(d) {
+  let r = null;
+  try { r = await postJSON(`${API_BASE}/data-quality/run-machine`, HEADERS, { app_id: APP_ID, dataset_key: d.key, action: 'get' }); }
+  catch (e) { dqAlert(`The machine ${d.name}'s runs use could not be loaded: ${e.message || e}`, { title: 'Machine' }); return; }
+  const html = machineBodyHtml(d, r);
+  if (!r.canSet) {
+    await dqModal({ kind: 'alert', title: 'Machine', html: html + `<p class="hint">Its runs use: <b>${esc(DS_MACHINE_LABEL[r.machine] || 'Automatic')}</b>. Only a VISEON super admin can change it.</p>` });
+    return;
+  }
+  const off = s => (r.switchedOn || []).includes(s) ? '' : ' (switched off now)';
+  const opts = [{ value: 'auto', label: 'Automatic: by what each run reads' },
+    { value: 'standard', label: 'The standard worker, always' },
+    { value: '64', label: `A machine of 64 vCPU, always${off('64')}` },
+    { value: '192', label: `A machine of 192 vCPU, always${off('192')}` }];
+  const v = await dqSelect('', opts, r.machine || 'auto', { title: 'Machine', html, okLabel: 'Save' });
+  if (v == null || v === (r.machine || 'auto')) return;
+  try { await postJSON(`${API_BASE}/data-quality/run-machine`, HEADERS, { app_id: APP_ID, dataset_key: d.key, action: 'set', machine: v }); }
+  catch (e) { dqAlert(`It could not be saved: ${e.message || e}`, { title: 'Machine' }); return; }
+  const ent = dashEntries[d.key] || (dashEntries[d.key] = { stage: '', tags: [] });
+  if (v === 'auto') delete ent.machine; else ent.machine = { size: v };
+  dsxFlash(v === 'auto' ? 'Its runs choose a machine by what each one reads' : v === 'standard'
+    ? 'Its runs always use the standard worker' : `Its runs always use a machine of ${v} vCPU`);
+}
 function dsxMonitor(d) {
   Object.assign(swView, { want: d.key, q: '', src: '', health: '' });
   const q = $('#swxQ'); if (q) q.value = '';
@@ -17870,6 +17948,7 @@ async function dsxClick(e) {
       case 'fullrun': dsxFullRun(d); break;
       case 'schedule': dsxSchedule(d); break;
       case 'newrows': dsxNewRows(d); break;
+      case 'machine': dsxMachine(d); break;
       case 'monitor': dsxMonitor(d); break;
       case 'lineage': dsxLineage(d); break;
       case 'incidents': dsxIncidents(d); break;
@@ -32412,7 +32491,7 @@ function buildGuides() {
       { h: 'Everything you can do to it', body:
           p(`${ui('Re-run')} assesses it again now. Everything else is under ${ui('Actions')}, which lands on the right tab with this dataset already chosen there. ${showme('ds-actions')}`) +
           table(['Group', 'What is in it'], [
-            ['Run', `${ui('Re-run now')}, ${ui('Schedule…')} (opens the Schedules form with this dataset chosen: you choose when it runs), ${ui('Full run…')} (reads and sweeps every row again, which takes longer: it asks first), ${ui('New rows only…')} (for a very large table: its runs read just the rows added or changed since the last) and ${ui('Monitor at source')}.`],
+            ['Run', `${ui('Re-run now')}, ${ui('Schedule…')} (opens the Schedules form with this dataset chosen: you choose when it runs), ${ui('Full run…')} (reads and sweeps every row again, which takes longer: it asks first), ${ui('New rows only…')} (for a very large table: its runs read just the rows added or changed since the last) and ${ui('Monitor at source')}.${P ? ` Where big machines are connected, a VISEON super admin also sees ${ui('Machine…')}: whether its runs choose a machine of 64 or 192 vCPU by what each reads, or always use one size or the standard worker.` : ''}`],
             ['Explore', `Its ${ui('Lineage')}, its ${ui('Incidents')}, and its latest run in ${ui('History')}.`],
             ['Share', `${ui('Export summary (parquet)')} downloads its scores run by run, ready to load into Qlik or any BI tool.${P ? ` ${ui('Copy a link to this dataset')} for anyone in your workspace.` : ''}`],
             ['Describe', `Edit its description, or add a note.${P && !ADMIN ? ` ${ui('Submit for approval')} puts your latest run forward to an admin.` : ''}`],
@@ -39919,6 +39998,7 @@ async function bootPortal() {
   APP_ID = me.user.workspace_id || '';
   applyMode();
   IS_PORTAL_ADMIN = (me.user.role || '').toLowerCase() === 'admin' || !!me.user.is_super;
+  IS_PORTAL_SUPER = !!me.user.is_super;
   akProbe();   // Accountability: everyone signed in has it, where the API says this environment does
   PORTAL_ORG_NAME = me.user.home_org_name || me.user.org_name || '';
   PORTAL_WS_NAME = me.user.org_name || me.user.home_org_name || '';   // the org being VIEWED
@@ -40449,6 +40529,7 @@ async function pollInto(resultPrefix, bodyEl, opts) {
     }
     if (stage) await dqRunSweep(srcFace(stage, 'run'), resultPrefix);
     if (stage) dqRunMoved(srcFace(stage, 'run'), r);
+    if (stage) dqRunMachine(srcFace(stage, 'run'), r);
     if (stage) dqRunRows(srcFace(stage, 'run'), r);
     if (!nudged && Date.now() - start > NUDGE_MS) {
       nudged = true;
