@@ -11183,7 +11183,7 @@ async function postJSON(url, headers, body) {
 }
 
 /**
- * Portal: a sign-in lasts so long (8 hours from signing in), and once it has run out every call the page makes is
+ * Portal: a sign-in lasts 8 hours from the last thing its person did (dqSeenActive), and once it has run out every call the page makes is
  * refused, because the API can no longer tell who is asking (a 422 for the missing key, or a 401). A page following a
  * run kept waiting on answers that never came, with nothing said (6 Dec 2026: a run finished at 21:15 while its page
  * still showed its PII sweep). So a refused call asks /portal/auth/me, at most every 20 seconds, and once it says the
@@ -11214,6 +11214,36 @@ function dqSignedOutShow(on) {
     bar.querySelector('.so-go').addEventListener('click', () => { location.href = `${API_BASE}/portal/auth/login`; });
   }
   bar.hidden = !on;
+}
+/**
+ * A portal sign-in lasts 8 hours from the last thing its person did on a page, not from when they signed in. The API
+ * renews it when told (POST /portal/auth/touch), and this tells it, at most every DQ_TOUCH_GAP_MS, of what a person
+ * does: a click, a key, the mouse wheel or a touch (not a scroll, which the page can make itself). Never of what the page does by itself (its polls and refreshes), so a page
+ * left open still signs out 8 hours after it was last used. Activity within the gap is told when the gap ends, so the
+ * last thing done is always counted. Opening the page counts too (bootPortal). An answer that the session has gone
+ * asks /me, which says so (dqSessionCheck).
+ */
+let DQ_TOUCH_GAP_MS = 5 * 60 * 1000, _dqTouchedAt = 0, _dqTouchTimer = 0;
+function dqSeenActive() {
+  if (!PORTAL || DQ_SIGNED_OUT) return;
+  const wait = DQ_TOUCH_GAP_MS - (Date.now() - _dqTouchedAt);
+  if (wait <= 0) dqSessionTouch();
+  else if (!_dqTouchTimer) _dqTouchTimer = setTimeout(() => { _dqTouchTimer = 0; dqSessionTouch(); }, wait);
+}
+async function dqSessionTouch() {
+  if (!PORTAL || DQ_SIGNED_OUT) return;
+  _dqTouchedAt = Date.now();
+  let r = null;
+  try { r = await (await fetch(`${API_BASE}/portal/auth/touch`, { method: 'POST', credentials: 'include' })).json(); }
+  catch (e) { return; }
+  if (r && r.ok === false) { _dqSessionAt = 0; dqSessionCheck(); }
+}
+function dqWatchActivity() {
+  if (!PORTAL || dqWatchActivity.on) return;
+  dqWatchActivity.on = true;
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
+    addEventListener(ev, dqSeenActive, { capture: true, passive: true });
+  dqSeenActive();
 }
 /** A run face whose page has lost its sign-in says what that means for the run (and takes it back once answered). */
 function dqRunSignedOut(f, on) {
@@ -18639,7 +18669,12 @@ function fixFor(exp, badVal, populatedExample) {
     // ---- Distributional checks: no single "correct" value exists, so we show a ----
     // ---- requirement to normalise toward, never a fabricated per-row "fix to". ----
     case 'format_stability': {
-      const shape = d.dominant_shape;
+      const shape = d.dominant_shape, usual = (d.accepted_shapes || []).filter(Boolean);
+      // A column written in several formats on purpose (each with a real share of its values) is held to all of them.
+      if (usual.length > 1) return { valueFix: false, after: null,
+        req: `Values in this column are written in ${usual.length} usual formats: ${usual.map(s => `"${s}"`).join(', ')} ` +
+          `(9=digit, A=UPPER-case letter, a=lower-case letter, other characters literal). These rows match none of them: ` +
+          `reformat each to one of the usual formats. There's no single correct value, so no per-row example is shown.` };
       return { valueFix: false, after: null,
         req: shape
           ? `Values in this column don't all share one format. Most match the shape "${shape}" (9=digit, A=UPPER-case letter, a=lower-case letter, other characters literal) - reformat the odd rows to match it. There's no single correct value, so no per-row example is shown.`
@@ -40067,6 +40102,7 @@ async function bootPortal() {
     if (signinStopped(q.get('auth'), API_BASE)) return;
     location.href = `${API_BASE}/portal/auth/login`; return;
   }
+  dqWatchActivity();   // signed in: what its person does keeps it so, for 8 hours from the last thing
   EMAIL  = me.user.email || '';
   APP_ID = me.user.workspace_id || '';
   applyMode();

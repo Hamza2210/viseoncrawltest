@@ -1035,6 +1035,29 @@
     }
     return body;
   }
+  // A sign-in lasts 8 hours from the last thing its person did, not from signing in: the API renews it when told
+  // (POST /portal/auth/touch), and this tells it of a click, a key, the mouse wheel or a touch (not a scroll, which the page can make itself), at most every 5 minutes, with
+  // activity inside the gap told when it ends. Never of the page's own calls, so a page left open still signs out.
+  const TOUCH_GAP_MS = 5 * 60 * 1000;
+  let touchedAt = 0, touchTimer = 0, touchGone = false;
+  async function touchSession() {
+    touchedAt = Date.now();
+    try {
+      const r = await (await fetch(API_BASE + '/portal/auth/touch', { method: 'POST', credentials: 'include' })).json();
+      if (r && r.ok === false) touchGone = true;   // signed out: nothing left to renew
+    } catch { /* a blip: the next activity tries again */ }
+  }
+  function seenActive() {
+    if (touchGone) return;
+    const wait = TOUCH_GAP_MS - (Date.now() - touchedAt);
+    if (wait <= 0) touchSession();
+    else if (!touchTimer) touchTimer = setTimeout(() => { touchTimer = 0; touchSession(); }, wait);
+  }
+  function watchActivity() {
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
+      addEventListener(ev, seenActive, { capture: true, passive: true });
+    seenActive();
+  }
   function show(elm, kind, text) { elm.className = 'msg show ' + kind; elm.textContent = text; }
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -3209,6 +3232,7 @@
       location.href = API_BASE + '/portal/auth/login'; return;
     }
     ME = me.user; IS_SUPER = !!ME.is_super; MY_ORG_ID = activeOrg();
+    watchActivity();   // signed in: what its person does keeps it so, for 8 hours from the last thing
     $('#loading').hidden = true;
     const isAdmin = IS_SUPER || String(ME.role || '').toLowerCase() === 'admin';
     if (!isAdmin) {
