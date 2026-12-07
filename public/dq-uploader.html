@@ -6165,6 +6165,8 @@
   .nr-dlg li { margin: 4px 0; line-height: 1.45; color: var(--muted, color-mix(in srgb, var(--muted) 60%, var(--border))); }
   :where(html.a11y) .nr-dlg li { color: var(--muted, var(--muted)); }
   .nr-dlg .nr-state { margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: rgba(129, 140, 248, .10); }
+  /* Machine says what each size does, costs and when it is taken: prose, so it opens wide, as other such dialogs do. */
+  .dq-dialog:has(.mc-dlg) { width: min(640px, 92vw); }
   /* ---- Evidence packs: the runway above the register on Regulator, its signed versions, and the pack itself (the binder) */
   .pis-epcard { padding: 18px 20px; scroll-margin-top: 76px; }
   .ep-h { display: flex; align-items: center; gap: 14px; }
@@ -13654,18 +13656,19 @@ function dqRunMoved(f, r) {
   f._moved = true;
   dqRunNote(f, st.detail || 'Moved to a full worker, which carries on from where it got to.');
 }
-/** A run sent to a big machine (the API's _dq_big_start) says so while its machine starts, a few minutes in which
- *  it would otherwise look stuck: said again on each poll, so a one-off nudge does not hide it. Once the worker
- *  has begun, the note keeps only which machine it is on. */
+/** A run sent to a big machine or the 16 vCPU Fargate worker (the API's _dq_big_start) says so while it starts, a
+ *  few minutes (the 16: about one) in which it would otherwise look stuck: said again on each poll, so a one-off
+ *  nudge does not hide it. Once the worker has begun, the note keeps only which worker it is on. */
 function dqRunMachine(f, r) {
   const st = (r && r.status) || {};
   if (!f) return;
   if (st.machine && String(st.state || '').toUpperCase() === 'PENDING') {
     f._machine = String(st.machine);
-    dqRunNote(f, st.detail || `On a machine of ${f._machine} vCPU. It takes a few minutes to start.`);
+    dqRunNote(f, st.detail || (f._machine === '16' ? 'On a larger worker of 16 vCPU. It starts in about a minute.'
+      : `On a machine of ${f._machine} vCPU. It takes a few minutes to start.`));
   } else if (f._machine && !f._machineSaid && st.state) {
     f._machineSaid = true;
-    dqRunNote(f, `On a machine of ${f._machine} vCPU.`);
+    dqRunNote(f, f._machine === '16' ? 'On a larger worker of 16 vCPU.' : `On a machine of ${f._machine} vCPU.`);
   }
 }
 
@@ -17900,21 +17903,25 @@ async function dsxNewRows(d) {
   if (v) ent.newRows = { column: v }; else delete ent.newRows;
   dsxFlash(v ? `Its runs now read only the rows added or changed, by ${v}` : 'Every run counts every row again');
 }
-// ---- Machine: whether a dataset's runs use the standard worker or a big machine of their own (the API's
-// _dq_big_choice, /data-quality/run-machine). Offered only where the machines are connected, and only to a VISEON
-// super admin: a machine's bill is the platform's.
+// ---- Machine: whether a dataset's runs use the standard worker, the 16 vCPU Fargate worker or a big machine of
+// their own (the API's _dq_big_choice, /data-quality/run-machine). Offered only where the machines are connected or
+// the 16 is switched on, and only to a VISEON super admin: the bill is the platform's.
 const DS_MACHINE_ICON =
   '<svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>' +
   '<path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
-const DS_MACHINE_LABEL = { auto: 'Automatic', standard: 'Standard worker', 64: '64 vCPU', 192: '192 vCPU' };
+const DS_MACHINE_LABEL = { auto: 'Automatic', standard: 'Standard worker', 16: '16 vCPU', 64: '64 vCPU', 192: '192 vCPU' };
 function dsxMachinePlan(d) {
   if (dsxIsUpload(d)) return { off: true, sub: 'An uploaded file is assessed once' };
   if (!isSourceDataset(d)) return { off: true, sub: 'App tables run on the standard worker' };
   const m = ((dashEntries[d.key] || {}).machine || {}).size;
-  return { sub: m ? 'Its runs always use this' : 'A machine of its own when a run reads a lot', side: DS_MACHINE_LABEL[m || 'auto'] };
+  return { sub: m ? 'Its runs always use this' : 'A bigger worker when a run reads a lot', side: DS_MACHINE_LABEL[m || 'auto'] };
 }
+/** A size in the dialog's words: the 16 vCPU worker is Fargate's, the others machines of their own. */
+function mcSizeName(s) { return String(s) === '16' ? '16 vCPU (Fargate)' : `${s} vCPU`; }
+/** Words joined as a list is said: a, b and c. */
+function mcAnd(xs) { return xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`; }
 /** A count of values in words: 1.5 billion, 450 million. */
 function mcWords(v) {
   v = Number(v) || 0;
@@ -17922,16 +17929,24 @@ function mcWords(v) {
 }
 function machineBodyHtml(d, r) {
   const from = r.from || {}, on = r.switchedOn || [], n = v => Number(v).toLocaleString();
+  const f16 = on.includes('16'), machines = r.machines !== false;
+  const at64 = mcWords(from['64'] || 1e9), at192 = mcWords(from['192'] || 2e10);
   const measured = r.values != null
     ? `Its last measure: ${n(r.rows)} rows of ${n(r.columns)} columns, about ${mcWords(r.values)} values.`
-    : 'It has not been measured yet, so its next run is measured as it starts, and takes a machine if it is that big.';
-  const state = !r.connected ? 'The machines are not connected in this environment: every run uses the standard worker.'
-    : on.length ? `Switched on now: ${on.map(s => `${s} vCPU`).join(' and ')}.`
-    : 'Both sizes are switched off now, so every run uses the standard worker.';
-  return `<div class="nr-dlg mc-dlg"><p>A run of <b>${esc(d.name || '')}</b> normally goes to a standard worker of 2 vCPU. A run that reads a lot onto the worker can have a machine of its own instead, which starts for it and stops about 2 minutes after it ends.</p>
-    <ul><li><b>Automatic</b> takes a machine of 64 vCPU from about ${mcWords(from['64'] || 1e9)} values read onto the worker, and one of 192 vCPU from about ${mcWords(from['192'] || 2e10)}. A file counts on every run, as it is read whole. A table counts only when its PII sweep reads every row: its first sweep, a full run, or once the last sweep of every row is older than its days. Otherwise its database does the work.</li>
-    <li>A machine takes a few minutes to start. It costs about $3.10 an hour for 64 vCPU and $9.20 for 192, from its start until about 2 minutes after the run.</li>
-    <li>A size that is switched off is never used: a run that wants 192 takes 64, and one that wants 64 takes the standard worker.</li></ul>
+    : 'It has not been measured yet, so its next run is measured as it starts, and takes a bigger worker if it is that big.';
+  const state = !r.connected ? 'Neither the machines nor the 16 vCPU worker is switched on in this environment: every run uses the standard worker.'
+    : on.length ? `Switched on now: ${mcAnd(on.map(mcSizeName))}.`
+    : 'Every size is switched off now, so every run uses the standard worker.';
+  const auto = f16
+    ? `<b>Automatic</b> takes the 16 vCPU worker from about ${mcWords(from['16'] || 2.5e8)} values read onto the worker` + (machines
+      ? `, a machine of 64 vCPU from about ${mcWords(Math.max(r.to16 || 3e9, from['64'] || 1e9))} (from about ${at64} while the 16 vCPU worker has no room), and one of 192 vCPU from about ${at192}.`
+      : '.')
+    : `<b>Automatic</b> takes a machine of 64 vCPU from about ${at64} values read onto the worker, and one of 192 vCPU from about ${at192}.`;
+  const room = f16 && r.max16 ? ` The 16 vCPU worker takes up to ${r.max16} run${r.max16 === 1 ? '' : 's'} at once; past that, a run goes as if it were switched off.` : '';
+  return `<div class="nr-dlg mc-dlg"><p>A run of <b>${esc(d.name || '')}</b> normally goes to a standard worker of 2 vCPU. A run that reads a lot onto the worker can have a bigger one instead: the 16 vCPU worker, Fargate's largest with 120 GB, or a machine of its own of 64 or 192 vCPU, which starts for it and stops about 2 minutes after it ends.</p>
+    <ul><li>${auto} A file counts on every run, as it is read whole. A table counts only when its PII sweep reads every row: its first sweep, a full run, or once the last sweep of every row is older than its days. Otherwise its database does the work.</li>
+    <li>The 16 vCPU worker starts in about a minute and costs about $1.20 an hour while the run lasts. A machine takes a few minutes to start. It costs about $3.10 an hour for 64 vCPU and $9.20 for 192, from its start until about 2 minutes after the run.</li>
+    <li>A size that is switched off is never used: a run that wants 192 takes 64, one that wants 64 takes the 16 vCPU worker, and one that wants that takes the standard worker.${room}</li></ul>
     <p class="hint nr-state">${measured} ${state}</p></div>`;
 }
 async function dsxMachine(d) {
@@ -17946,6 +17961,7 @@ async function dsxMachine(d) {
   const off = s => (r.switchedOn || []).includes(s) ? '' : ' (switched off now)';
   const opts = [{ value: 'auto', label: 'Automatic: by what each run reads' },
     { value: 'standard', label: 'The standard worker, always' },
+    { value: '16', label: `The 16 vCPU worker, always${off('16')}` },
     { value: '64', label: `A machine of 64 vCPU, always${off('64')}` },
     { value: '192', label: `A machine of 192 vCPU, always${off('192')}` }];
   const v = await dqSelect('', opts, r.machine || 'auto', { title: 'Machine', html, okLabel: 'Save' });
@@ -17954,8 +17970,9 @@ async function dsxMachine(d) {
   catch (e) { dqAlert(`It could not be saved: ${e.message || e}`, { title: 'Machine' }); return; }
   const ent = dashEntries[d.key] || (dashEntries[d.key] = { stage: '', tags: [] });
   if (v === 'auto') delete ent.machine; else ent.machine = { size: v };
-  dsxFlash(v === 'auto' ? 'Its runs choose a machine by what each one reads' : v === 'standard'
-    ? 'Its runs always use the standard worker' : `Its runs always use a machine of ${v} vCPU`);
+  dsxFlash(v === 'auto' ? 'Its runs choose a worker by what each one reads' : v === 'standard'
+    ? 'Its runs always use the standard worker' : v === '16' ? 'Its runs always use the 16 vCPU worker'
+    : `Its runs always use a machine of ${v} vCPU`);
 }
 function dsxMonitor(d) {
   Object.assign(swView, { want: d.key, q: '', src: '', health: '' });
@@ -32599,7 +32616,7 @@ function buildGuides() {
       { h: 'Everything you can do to it', body:
           p(`${ui('Re-run')} assesses it again now. Everything else is under ${ui('Actions')}, which lands on the right tab with this dataset already chosen there. ${showme('ds-actions')}`) +
           table(['Group', 'What is in it'], [
-            ['Run', `${ui('Re-run now')}, ${ui('Schedule…')} (opens the Schedules form with this dataset chosen: you choose when it runs), ${ui('Full run…')} (reads and sweeps every row again, which takes longer: it asks first), ${ui('New rows only…')} (for a very large table: its runs read just the rows added or changed since the last) and ${ui('Monitor at source')}.${P ? ` Where big machines are connected, a VISEON super admin also sees ${ui('Machine…')}: whether its runs choose a machine of 64 or 192 vCPU by what each reads, or always use one size or the standard worker.` : ''}`],
+            ['Run', `${ui('Re-run now')}, ${ui('Schedule…')} (opens the Schedules form with this dataset chosen: you choose when it runs), ${ui('Full run…')} (reads and sweeps every row again, which takes longer: it asks first), ${ui('New rows only…')} (for a very large table: its runs read just the rows added or changed since the last) and ${ui('Monitor at source')}.${P ? ` Where big machines are connected or the 16 vCPU worker is switched on, a VISEON super admin also sees ${ui('Machine…')}: whether its runs choose the 16 vCPU worker or a machine of 64 or 192 vCPU by what each reads, or always use one size or the standard worker.` : ''}`],
             ['Explore', `Its ${ui('Lineage')}, its ${ui('Incidents')}, and its latest run in ${ui('History')}.`],
             ['Share', `${ui('Export summary (parquet)')} downloads its scores run by run, ready to load into Qlik or any BI tool.${P ? ` ${ui('Copy a link to this dataset')} for anyone in your workspace.` : ''}`],
             ['Describe', `Edit its description, or add a note.${P && !ADMIN ? ` ${ui('Submit for approval')} puts your latest run forward to an admin.` : ''}`],
