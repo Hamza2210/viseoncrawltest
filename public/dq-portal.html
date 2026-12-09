@@ -33890,7 +33890,7 @@ ${HDRS}
       ADMIN ? { h: 'Outgoing email', body:
           p(`The same finder can read what your organisation <b>sends</b>: every email that left an Outlook mailbox in a period, or each one as it is sent. An email that carried personal data is listed, and can be opened: it is shown back with every piece of personal data cut out, and a labelled block in its place. Only admins see it.`) +
           steps(`Someone with admin rights in Microsoft Entra and Exchange Online registers an app with the ${ui('Mail.Read')} application permission, grants admin consent, limits the app to the mailboxes it may read, and makes a client secret. The app your SharePoint files are read with can be used.`,
-                `On ${go('piisweep', 'PII sweep')}, under ${ui('Outgoing email')}, press ${ui('Connect a mailbox')}. Give its address and the app (or a Microsoft connection you saved), and press ${ui('Check it can be read')}.`,
+                `On ${go('piisweep', 'PII sweep')}, under ${ui('Outgoing email')}, press ${ui('Connect a mailbox')}. Give its address and the app, or choose a saved Microsoft connection (the organisation's own, saved once by an admin as a global credential in the admin portal, is offered first), and press ${ui('Check it can be read')}.`,
                 `Choose what to check: ${ui('Emails already sent')}, in the last 7, 30 or 90 days or between two dates, or ${ui('Each email as it is sent')}, checked within a couple of minutes of leaving. Attachments are read unless you untick them, and emails sent only to colleagues can be skipped.`) +
           table(['Kept', 'Never kept'], [
             ['Which email, and when it was sent', 'Any text of an email: its subject, its body, a file name'],
@@ -35335,7 +35335,7 @@ function mxConnect() {
     `<p>Its sent email is read for personal data. Nothing is sent, moved, changed or deleted.</p></div><button class="mx-ib" type="button" data-mxf="close" aria-label="Close">&times;</button></header>` +
     `<div class="mx-dlg-b"><div class="mx-form">` +
     `<section><h3>${mxIco('mail')}The mailbox</h3><label class="mx-fl">Its address<input type="email" id="mxAddr" placeholder="accounts@yourcompany.com" autocomplete="off" spellcheck="false"></label>` +
-    `<div class="mx-conn"><div class="mx-pick mx-segs" id="mxConnPick"${saved.length ? '' : ' hidden'}>${seg('conn', [['saved', 'A Microsoft connection you saved'], ['new', 'A new one']], saved.length ? 'saved' : 'new')}</div>` +
+    `<div class="mx-conn"><div class="mx-pick mx-segs" id="mxConnPick"${saved.length ? '' : ' hidden'}>${seg('conn', [['saved', 'A saved Microsoft connection'], ['new', 'A new one']], saved.length ? 'saved' : 'new')}</div>` +
     `<div id="mxConnSaved"${saved.length ? '' : ' hidden'}><label class="mx-fl">Read it with<select id="mxSaved">${saved.map((c, i) => `<option value="${i}">${esc(c.name)} (${esc(c.kind)})</option>`).join('')}</select></label></div>` +
     `<div id="mxConnNew"${saved.length ? ' hidden' : ''}><label class="mx-fl">Tenant ID, or your Microsoft 365 domain<input type="text" id="mxTenant" placeholder="contoso.onmicrosoft.com" autocomplete="off" spellcheck="false"></label>` +
     `<div class="mx-fgrid"><label class="mx-fl">Client ID of the app<input type="text" id="mxClient" autocomplete="off" spellcheck="false"></label>` +
@@ -35362,7 +35362,7 @@ function mxConnect() {
     `<div class="mx-sidec" id="mxHow"><h4>${mxIco('shield')}Setting up the Microsoft app</h4><ol><li>In <b>Microsoft Entra</b>, register an app, or use the one your SharePoint files are read with.</li>` +
     `<li>Give it the <b>application</b> permission <b>Mail.Read</b> (Microsoft Graph) and grant admin consent.</li>` +
     `<li>Limit it to this mailbox: in Exchange Online, an application access policy (or RBAC for Applications) that names it. Without one the app can read every mailbox.</li>` +
-    `<li>Make a client secret and paste the three values here.</li></ol></div></aside></div>` +
+    `<li>Make a client secret and paste the three values here, or save them once for the whole organisation as a global credential in the admin portal.</li></ol></div></aside></div>` +
     `<footer><span class="mx-foot-n" id="mxFootN">${mxIco('lock')}Read-only. You can disconnect it at any time, and everything kept goes with it.</span>` +
     `<button class="mx-gh big" type="button" data-mxf="close">Cancel</button><button class="mx-btn" type="button" id="mxGo" data-mxf="go">Check the emails</button></footer></div>`;
   document.body.appendChild(ov);
@@ -36008,12 +36008,12 @@ async function dcsConnect(kind, src) {
   const how = sp
     ? '<ol><li>In <b>Microsoft Entra</b>, register an app, or use the one your mailboxes or SharePoint files are read with.</li>' +
       '<li>Give it the <b>application</b> permissions <b>Sites.Read.All</b> and <b>Files.Read.All</b> (Microsoft Graph), and <b>SensitivityLabel.Read</b> for the labels. Grant admin consent.</li>' +
-      '<li>Make a client secret and paste the three values here.</li></ol>'
+      '<li>Make a client secret and paste the three values here, or save them once for the whole organisation as a global credential in the admin portal.</li></ol>'
     : '<ol><li>In the <b>Box Developer Console</b>, make a Platform App with <b>Server Authentication (Client Credentials Grant)</b>.</li>' +
       '<li>Set its access to <b>App + Enterprise Access</b>, and tick <b>Read all files and folders stored in Box</b> and <b>Make API calls using the as-user header</b>.</li>' +
       '<li>A Box admin authorises it in the <b>Admin Console</b>, under Integrations.</li><li>Paste its client ID, its secret and your enterprise ID here.</li></ol>';
   const connHtml = editing ? '' : `<section><h3>${mxIco('shield')}Your ${sp ? 'Microsoft' : 'Box'} app</h3><div class="mx-conn">` +
-    `<div class="mx-pick mx-segs"${saved.length ? '' : ' hidden'}>${seg('conn', [['saved', `A ${sp ? 'Microsoft' : 'Box'} connection you saved`], ['new', 'A new one']], f.conn)}</div>` +
+    `<div class="mx-pick mx-segs"${saved.length ? '' : ' hidden'}>${seg('conn', [['saved', `A saved ${sp ? 'Microsoft' : 'Box'} connection`], ['new', 'A new one']], f.conn)}</div>` +
     `<div id="dcsConnSaved"${saved.length ? '' : ' hidden'}><label class="mx-fl">Read it with<select id="dcsSaved">${saved.map((c, i) => `<option value="${i}">${esc(c.name)} (${esc(c.kind)})</option>`).join('')}</select></label></div>` +
     `<div id="dcsConnNew"${saved.length ? ' hidden' : ''}>` + (sp
       ? '<label class="mx-fl">Tenant ID, or your Microsoft 365 domain<input type="text" id="dcsTenant" placeholder="contoso.onmicrosoft.com" autocomplete="off" spellcheck="false"></label>' +
