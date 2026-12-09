@@ -11107,6 +11107,10 @@ const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
 // Portal mode: a source-first standalone build (?mode=portal or the baked window.__DQ_MODE__).
 // Every PORTAL branch below reduces to the original Qlik behaviour when this is false.
 const PORTAL = (q.get('mode') === 'portal') || (typeof window !== 'undefined' && window.__DQ_MODE__ === 'portal');
+// Back and Forward between the portal's screens (see navNow, below switchTab). Declared up here because code that runs
+// while the page is still being built may already ask whether to record a screen; until `ready` nothing is.
+const NAV = { on: PORTAL && !!(window.history && history.pushState), ready: false, tab: '', timer: 0, acts: 0, actAt: 0, mark: 0,
+  i: 0, hash: '', undo: false, first: /^#\/./.test(location.hash || '') ? location.hash : '' };
 // The Overview as a command centre (#ccJs) is the portal's. The extension keeps the dashboard by app and by source. A portal
 // reader chooses for themselves, in the Appearance menu (Overview: Current, or Legacy for the dashboard as it was); the choice is
 // theirs alone, kept on their computer in 'dq.overview' as the theme is.
@@ -14419,7 +14423,9 @@ function renderHistoryPage() {
   }
 }
 
+let historyRun = '';                                   // the run whose report is open, for Back ('' for the list)
 async function openHistoryRun(prefix) {
+  historyRun = prefix || ''; navPush();
   $('#historySubtabs').style.display = 'none';
   $('#historyAppCard').style.display = 'none';
   $('#historyListCard').style.display = 'none';
@@ -14436,13 +14442,14 @@ async function openHistoryRun(prefix) {
   }
 }
 
-$('#historyBack').addEventListener('click', e => {
-  e.preventDefault();
+function closeHistoryRun() {
+  historyRun = ''; navPush();
   $('#historyDetail').style.display = 'none';
   $('#historySubtabs').style.display = 'flex';
   $('#historyAppCard').style.display = historySub === 'app' ? 'block' : 'none';
   $('#historyListCard').style.display = historySub === 'dataset' ? 'block' : 'none';
-});
+}
+$('#historyBack').addEventListener('click', e => { e.preventDefault(); closeHistoryRun(); });
 $('#historyRefresh').addEventListener('click', e => { e.preventDefault(); loadHistory(); });
 
 // ---- Full app assessments subtab -----------------------------------------
@@ -14552,6 +14559,7 @@ function renderHistoryAppPage() {
 
 function setHistorySub(sub) {
   historySub = sub;
+  historyRun = ''; navPush();
   document.querySelectorAll('#historySubtabs .subtab').forEach(b =>
     b.classList.toggle('active', b.dataset.hsub === sub));
   $('#historyDetail').style.display = 'none';
@@ -16184,7 +16192,7 @@ function tagDatasetCard(r, tag) {
 // reload's applyDashScope clears the selection a moment later, and the panel opens and shuts. So
 // the request is parked and applied from INSIDE applyDashScope, after the rebuild - which is
 // exactly where the `?ds=` deep link already had to live, for the same reason.
-let pendingOpen = null;                                   // { key, name }
+let pendingOpen = null;                                   // { key, name, tab? (the sub-tab it opens on), nav? (Back asked) }
 
 function openPendingDataset() {
   if (!pendingOpen) return;
@@ -16203,7 +16211,7 @@ function openPendingDataset() {
     $('#dashTableWrap').querySelectorAll('.dash-row').forEach(x => x.classList.remove('sel'));
     tr.classList.add('sel');
   }
-  selectDataset(want.key, ds.name || want.name);
+  selectDataset(want.key, ds.name || want.name, want.tab);
 }
 
 // The arrow in a card's corner. Lands on the dashboard with the dataset open and its orb selected
@@ -16838,6 +16846,7 @@ function applyDashScope() {
   $('#dashCtx').textContent =
     `This ${SCOPE_NOUN} · ${dashDatasets.length} ${noun}${dashDatasets.length === 1 ? '' : 's'} · last ${dashWindowDays} days`;
   ccPing();
+  navPush();
 }
 
 document.querySelectorAll('#dashScopeToggle .scope-btn').forEach(b =>
@@ -18457,6 +18466,7 @@ async function selectDataset(key, name, initialTab) {
   // is part of History now, so anything still asking for it lands there.
   if (initialTab === 'trends') initialTab = 'history';
   dsTrends = null; dsTab = (initialTab && DS_TABS.some(([k]) => k === initialTab)) ? initialTab : 'scores';
+  navPush();
   dsxNotesOpen = false; dsFrWant = null; dsWantGate = false;
   dsxMenuHide();
   $('#dsxHead').innerHTML = dsxHeadHtml(key, name, ds);
@@ -18544,6 +18554,7 @@ function wireDsWindowToggle(panel) {
 
 function selectDsTab() {
   if (dsTab === 'trends') dsTab = 'history';         // Trends is the top of History now
+  navPush();
   const bar = $('#dsSubtabs');
   if (bar) bar.querySelectorAll('[data-dstab]').forEach(b => {
     const on = b.dataset.dstab === dsTab;
@@ -20263,7 +20274,7 @@ function renderComplianceEstate() {
   const sc = wrap.querySelector('.cmb-scroll');
   if (sc && !sc._tipOff) { sc._tipOff = true; sc.addEventListener('scroll', () => _cmpHideTip(sc.closest('.cmb-board')), { passive: true }); }
   const all = _cmpScoped();
-  if (cmpSelKey && !all.some(d => d.key === cmpSelKey)) cmpSelKey = '';
+  if (cmpSelKey && !all.some(d => d.key === cmpSelKey)) { cmpSelKey = ''; navPush(); }
   wrap.querySelector('.cmb').classList.toggle('open', !!cmpSelKey);
   _cmpPaintSummary();
   _cmpPaintBoard();
@@ -20366,6 +20377,7 @@ function cmpOpen(key, opts) {
   if (opts && opts.sec) cmpSecSel = opts.sec;
   const was = cmpSelKey;
   cmpSelKey = key;
+  navPush();
   const cmb = pane.closest('.cmb');
   if (cmb) { cmb.classList.add('open'); _cmpHideTip(cmb.querySelector('.cmb-board')); }
   _cmpPaintBoard();
@@ -20380,6 +20392,7 @@ function cmpOpen(key, opts) {
 }
 function cmpClose() {
   cmpSelKey = '';
+  navPush();
   const pane = $('#cmpDetailPane'); if (!pane) return;
   pane.hidden = true; pane.dataset.key = ''; pane.dataset.prefix = '';
   const cmb = pane.closest('.cmb'); if (cmb) cmb.classList.remove('open');
@@ -27869,6 +27882,7 @@ function selectSource(key) {
   // the 'file' body while keeping its own card highlighted.
   const bodyKey = key === 'excel' ? 'file' : key;
   document.querySelectorAll('.source-card').forEach(c => c.classList.toggle('active', c.dataset.source === key));
+  navPush();
   // Picked from the menu: the menu closes, and focus goes back to the button that opened it.
   const fromMenu = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#sourcePicker'));
   srcMenuClose(fromMenu);
@@ -31497,6 +31511,7 @@ function deselectDatasetNow() {
   // Dropping .split no longer removes the panel outright, it animates the column back to zero
   // while the panel fades and slides right, so there is nothing to wait for.
   setOverviewSplit(false);
+  navPush();
 }
 // Force-select a dataset (never toggles closed) - used by the orb click AND programmatic opens.
 function selectGalaxyDataset(key, name) {
@@ -34498,6 +34513,7 @@ function openGuide(id, opts) {
   const g = list[i];
   const box = $('#gdGuide'); if (!box || !g) return;
   _gdCurrent = id;
+  navPush();
   document.querySelectorAll('#gdTrack .gd-card').forEach(c => c.setAttribute('aria-selected', String(c.dataset.guide === id)));
   // Opening a guide that the search is hiding would leave the carousel pointing at nothing, so
   // the search steps aside rather than the reader wondering where the card went.
@@ -34654,6 +34670,7 @@ function gdSpyStart(box) {
 function closeGuide() {
   gdSpyStart(null);
   _gdCurrent = '';
+  navPush();
   document.querySelectorAll('#gdTrack .gd-card').forEach(c => c.setAttribute('aria-selected', 'false'));
   const box = $('#gdGuide'); if (box) box.innerHTML = gdPlaceholder();
 }
@@ -35035,11 +35052,12 @@ function mxShowView(open) {
   const p = $('#piiSweepPanel'), v = $('#mxView'); if (!p || !v) return;
   p.classList.toggle('mx-open', !!open); v.style.display = open ? '' : 'none';
 }
-function mxClose() { clearTimeout(mx.timer); mx.id = ''; mx.data = null; mx.email = null; mxShowView(false); mxLoad(); }
+function mxClose() { clearTimeout(mx.timer); mx.id = ''; mx.data = null; mx.email = null; mxShowView(false); mxLoad(); navPush(); }
 async function mxOpen(id) {
   if ($('#piiSweepPanel').style.display === 'none') switchTab('piisweep');
   Object.assign(mx, { id, data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40 });
   pdr.door = 'email';
+  navPush();
   mxShowView(true);
   $('#mxView').innerHTML = `<div class="card">${dqSkeleton('Opening the mailbox', 5)}</div>`;
   window.scrollTo(0, 0);
@@ -35525,7 +35543,7 @@ function pdrApply() {
   if (intro) intro.textContent = `Find and manage personal data in ${bits.length > 2 ? `${bits.slice(0, -1).join(', ')}, and ${bits[bits.length - 1]}` : bits.join(' and ')}.`;
   pdrPaint();
 }
-function pdrShow(door) { pdr.door = door || ''; pdrApply(); window.scrollTo(0, 0); }
+function pdrShow(door) { pdr.door = door || ''; pdrApply(); window.scrollTo(0, 0); navPush(); }
 /** The tour's steps on the datasets: their door open, whether or not the doors are on show yet. */
 async function pdrToDatasets() { pdr.door = 'datasets'; pdrApply(); }
 function pdrPaint() {
@@ -35629,10 +35647,11 @@ function dcsShowView(open) {
   const p = $('#piiSweepPanel'), v = $('#dcsView'); if (!p || !v) return;
   p.classList.toggle('dcs-open', !!open); v.style.display = open ? '' : 'none';
 }
-function dcsClose() { clearTimeout(dcs.timer); dcs.id = ''; dcs.data = null; dcs.doc = null; dcsShowView(false); pdr.door = ''; pdrApply(); dcsLoad(); }
+function dcsClose() { clearTimeout(dcs.timer); dcs.id = ''; dcs.data = null; dcs.doc = null; dcsShowView(false); pdr.door = ''; pdrApply(); dcsLoad(); navPush(); }
 async function dcsOpen(id) {
   if ($('#piiSweepPanel').style.display === 'none') switchTab('piisweep');
   Object.assign(dcs, { id, data: null, rows: {}, sel: '', doc: null, q: '', filter: 'all', place: '', aside: false, shown: 40 });
+  navPush();
   dcsShowView(true);
   $('#dcsView').innerHTML = `<div class="card">${dqSkeleton('Opening the documents', 5)}</div>`;
   window.scrollTo(0, 0);
@@ -36495,6 +36514,7 @@ async function pisFollow(run) {
 async function pisOpen(key, sweepId) {
   const st = $('#pisStage'); if (!st) return;
   if (pdr.door !== 'datasets') { pdr.door = 'datasets'; pdrApply(); }
+  pis.navKey = key; navPush();                               // the dataset whose sweep is on show, for Back (pis.sel waits for it)
   st.style.display = '';
   if (!pis.res || pis.res.dataset_key !== key) {
     st.innerHTML = dqSkeleton('Loading the sweep', 4);
@@ -38800,7 +38820,7 @@ async function pisDelete() {
                        { title: 'Delete sweeps', danger: true, okLabel: 'Delete' })) return;
   try {
     await pisApi({ action: 'delete', dataset_key: res.dataset_key });
-    pis.res = null; $('#pisStage').style.display = 'none';
+    pis.res = null; pis.navKey = ''; $('#pisStage').style.display = 'none'; navPush();
     await pisLoadList(); pisRulingMoves();
     dqDone('Sweeps deleted', `Every sweep of <strong>${esc(res.dataset)}</strong> is gone.`);
   } catch (e) { dqAlert(rcxErrText(e), { title: 'Not deleted' }); }
@@ -38810,7 +38830,8 @@ async function pisDelete() {
 function pisCloseSweep() {
   const key = (pis.res || {}).dataset_key || '', st = $('#pisStage'), card = $('#pisListCard');
   pisCloseMenu();
-  pis.res = null; pis.seen = ''; pis.sky = null; pis.sel = ''; pis.open = false; pis.q = '';
+  pis.res = null; pis.seen = ''; pis.sky = null; pis.sel = ''; pis.open = false; pis.q = ''; pis.navKey = '';
+  navPush();
   st.style.display = 'none'; st.innerHTML = '';
   pisHint(''); pisPaintPick();
   card.scrollIntoView({ block: 'nearest', behavior: dqReduced() ? 'auto' : 'smooth' });
@@ -39584,6 +39605,7 @@ async function glLoad(openId) {
 
 function glPaint() {
   if (!GL.doc) return;
+  navPush();
   if (GL.view === 'term' && GL.full) return glPaintTerm();
   if (GL.view === 'desk' && GL.desk) return glPaintDesk();
   glPaintIndex();
@@ -39591,6 +39613,7 @@ function glPaint() {
 
 async function glOpenTerm(id) {
   GL.view = 'term'; GL.open = id;
+  navPush();
   try {
     GL.full = await glCall({ action: 'term', term_id: id });
   } catch (e) {
@@ -39603,6 +39626,7 @@ async function glOpenTerm(id) {
 
 async function glOpenDesk() {
   GL.view = 'desk';
+  navPush();
   try {
     GL.desk = await glCall({ action: 'desk' });
   } catch (e) {
@@ -40409,14 +40433,15 @@ const akP = () => document.getElementById('accountabilityPanel');
 // yes (a 404 where it is off, an older API with no such route) leaves the tab hidden, and is no fault.
 function akProbe() {
   if (!PORTAL) return;
-  akCall({ action: 'available' }).then(r => {
+  // Kept, so an address that names Accountability (navStart) can wait for the answer before opening it.
+  return (AK.probe = akCall({ action: 'available' }).then(r => {
     if (!r || !r.available) return;
     AK.on = true; AK.meta = r;
     document.body.classList.add('ak-on');
     // The guides offer Accountability only while it is on: build them again, and redraw them if they are showing.
     _gdList = null;
     if ($('#guidesPanel') && $('#guidesPanel').style.display !== 'none' && $('#gdTrack')) { renderGuideCards(); if (_gdCurrent) openGuide(_gdCurrent, { noScroll: true }); }
-  }).catch(() => {});
+  }).catch(() => {}));
 }
 
 function akHead(right) {
@@ -40433,12 +40458,14 @@ async function akLoad() {
   if (!AK.on) return;
   if (AK.view === 'record' && AK.key) return akOpen(AK.key);
   AK.view = 'roster';
+  navPush();
   if (!AK.roster) akBusy('Reading who answers for what…');
   try { AK.roster = await akCall({ action: 'roster' }); akPaintRoster(); }
   catch (e) { akFail(e, 'reload'); }
 }
 async function akOpen(key) {
   AK.view = 'record'; AK.key = key;
+  navPush();
   if (!AK.rec || AK.rec.dataset.key !== key) { AK.rec = null; AK.sel = null; AK.day = null; akBusy('Reading its record…'); }
   try { AK.rec = await akCall({ action: 'record', dataset_key: key }); akPaintRecord(); }
   catch (e) { akFail(e, 'reopen'); }
@@ -41442,6 +41469,7 @@ function switchTab(name) {
   if (!PORTAL && name === 'apikeys') name = 'dashboard';
   // Accountability: only where the API said yes at sign-in (someone signed in to the portal, an environment with it on).
   if (name === 'accountability' && !AK.on) name = 'dashboard';
+  NAV.tab = name;
   document.querySelectorAll('.side-item').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   $('#uploadPanel').style.display = name === 'upload' ? 'block' : 'none';
   $('#historyPanel').style.display = name === 'history' ? 'block' : 'none';
@@ -41522,8 +41550,219 @@ function switchTab(name) {
       ? ('App: ' + APP_ID)
       : 'No app detected - open this from the Qlik extension (updated version) inside an app.';
   }
+  navPush();
 }
 document.querySelectorAll('.side-item').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// ---------------------------------------------------------------------------------------------------- Back and Forward
+// The portal is one page, so the browser's Back used to leave it altogether. Each screen now has an address after the #
+// (#/overview/dataset/<key>/view/failed, #/glossary/term/<id>, #/pii-sweep/mailbox/<id>): what a reader presses records a
+// new one, so Back and Forward step through the screens they saw, and a reload or a copied address opens the same screen.
+// A change the page makes by itself (a load finishing, a refresh) rewrites the address in place instead, so Back never
+// holds steps nobody took. Back with a dialog open closes the dialog and leaves the screen as it is. Portal only: the
+// extension's address carries its settings after the # (its key, its app), and is left alone.
+const NAV_SLUG = { dashboard: 'overview', incidents: 'incidents', sourcewatch: 'source-monitoring', upload: 'data-source',
+  appdata: 'this-app', tagrun: 'by-tag', medallion: 'reconcile', schedules: 'schedules', webhooks: 'webhooks', compliance: 'compliance',
+  accountability: 'accountability', piisweep: 'pii-sweep', lineage: 'lineage', glossary: 'glossary', model: 'data-model',
+  history: 'run-history', approvals: 'approvals', guides: 'guides', about: 'about', agents: 'agents', assistant: 'ai-assistant',
+  apikeys: 'api-keys', qlikcatalog: 'qlik-talend-cloud', profile: 'profile' };
+const NAV_TAB = Object.fromEntries(Object.entries(NAV_SLUG).map(([t, s]) => [s, t]));
+const NAV_DSV = v => (DS_TABS.some(([k]) => k === v) ? v : 'scores');
+/** What each tab keeps in its address beyond its name: `get` reads the screen on show as [key, value] pairs, `pre` sets
+ *  what the tab opens on before it is switched to (its loader honours it), `apply` brings the screen back. A tab with no
+ *  entry is recorded by its name alone. */
+const NAV_SCREENS = {
+  dashboard: {
+    // A load under way closes what is open and opens only what waits for it (applyDashScope), so that is what is on show.
+    get() {
+      const o = _dashLoadInFlight ? pendingOpen : dashSelected, key = o && o.key;
+      const view = _dashLoadInFlight ? (o && o.tab) : dsTab;
+      return key ? [['dataset', key]].concat(view && view !== 'scores' ? [['view', view]] : []) : [];
+    },
+    pre(v) { pendingOpen = v.dataset ? { key: v.dataset, name: '', tab: NAV_DSV(v.view), nav: true } : null; },
+    apply(v, entering) {
+      const key = v.dataset || '';
+      // Entered: switchTab began a load, whose applyDashScope opens what `pre` left waiting. One that is no longer
+      // there is not left waiting to open by surprise on a later load.
+      if (entering || _dashLoadInFlight) {
+        if (!entering) pendingOpen = key ? { key, name: '', tab: NAV_DSV(v.view), nav: true } : null;
+        if (key) Promise.resolve(loadDashboard()).catch(() => {}).then(() => { if (pendingOpen && pendingOpen.nav && pendingOpen.key === key) pendingOpen = null; });
+        return;
+      }
+      if (!key || !(dashDatasetsAll || []).some(d => d.key === key)) { if (dashSelected) deselectDataset(); return; }
+      if (!dashSelected || dashSelected.key !== key) { pendingOpen = { key, name: '', tab: NAV_DSV(v.view), nav: true }; openPendingDataset(); return; }
+      if (dsTab !== NAV_DSV(v.view)) { dsTab = NAV_DSV(v.view); selectDsTab(); }
+    },
+  },
+  piisweep: {
+    get: () => (mx.id ? [['mailbox', mx.id]] : dcs.id ? [['documents', dcs.id]] : pis.navKey ? [['sweep', pis.navKey]]
+      : pdr.door === 'email' || pdr.door === 'datasets' ? [['door', pdr.door]] : []),
+    apply(v) {
+      if (mx.id && mx.id !== v.mailbox) mxClose();
+      if (dcs.id && dcs.id !== v.documents) dcsClose();
+      if (pis.navKey && pis.navKey !== v.sweep) pisCloseSweep();
+      if (v.mailbox) { if (mx.id !== v.mailbox) mxOpen(v.mailbox); return; }
+      if (v.documents) { if (dcs.id !== v.documents) dcsOpen(v.documents); return; }
+      const door = v.sweep ? 'datasets' : (v.door === 'email' || v.door === 'datasets' ? v.door : '');
+      if (pdr.door !== door) pdrShow(door);
+      if (v.sweep && pis.navKey !== v.sweep) pisOpen(v.sweep);
+    },
+  },
+  glossary: {
+    get: () => (GL.view === 'term' && GL.open ? [['term', GL.open]] : GL.view === 'desk' ? [['view', 'to-review']] : []),
+    pre(v) {
+      if (v.term) { GL.view = 'term'; GL.open = v.term; }
+      else { GL.view = v.view === 'to-review' ? 'desk' : 'index'; GL.open = null; }
+    },
+    apply(v, entering) {
+      if (entering) return;                                      // glLoad opens what `pre` set
+      if (v.term) { if (GL.view !== 'term' || GL.open !== v.term) glOpenTerm(v.term); }
+      else if (v.view === 'to-review') { if (GL.view !== 'desk') glOpenDesk(); }
+      else if (GL.view !== 'index') { GL.view = 'index'; GL.msg = null; glPaint(); window.scrollTo(0, 0); }
+    },
+  },
+  accountability: {
+    get: () => (AK.view === 'record' && AK.key ? [['dataset', AK.key]] : []),
+    pre(v) { if (v.dataset) { AK.view = 'record'; AK.key = v.dataset; } else { AK.view = 'roster'; AK.key = null; } },
+    apply(v, entering) {
+      if (entering) return;                                      // akLoad opens what `pre` set
+      if (v.dataset) { if (AK.view !== 'record' || AK.key !== v.dataset) akOpen(v.dataset); }
+      else if (AK.view !== 'roster') akBack();
+    },
+  },
+  compliance: {
+    get: () => (cmpSelKey ? [['dataset', cmpSelKey]] : []),
+    pre(v) { cmpSelKey = v.dataset || ''; },
+    apply(v, entering) {
+      if (entering) return;                                      // the estate, once drawn, opens cmpSelKey
+      if (v.dataset) { if (cmpSelKey !== v.dataset) cmpOpen(v.dataset); }
+      else if (cmpSelKey) cmpClose();
+    },
+  },
+  guides: {
+    get: () => (_gdCurrent ? [['guide', _gdCurrent]] : []),
+    apply(v) {
+      if (v.guide) { if (_gdCurrent !== v.guide) openGuide(v.guide); }
+      else if (_gdCurrent) closeGuide();
+    },
+  },
+  history: {
+    get: () => (historyRun ? [['run', historyRun]] : []),
+    apply(v) {
+      if (v.run) { if (historyRun !== v.run) openHistoryRun(v.run); }
+      else if (historyRun) closeHistoryRun();
+    },
+  },
+  upload: {
+    get() { const c = document.querySelector('.source-card.active'), s = c && c.dataset.source; return s && s !== 'file' ? [['source', s]] : []; },
+    apply(v) {
+      const want = v.source || 'file', c = [...document.querySelectorAll('.source-card:not(.soon)')].find(x => x.dataset.source === want);
+      if (c && !c.classList.contains('active')) selectSource(want);
+    },
+  },
+};
+/** The address of the screen on show. */
+function navNow() {
+  const tab = NAV.tab || 'dashboard', s = NAV_SCREENS[tab];
+  let pairs = [];
+  try { pairs = (s && s.get()) || []; } catch (e) { pairs = []; }
+  return '#/' + (NAV_SLUG[tab] || tab) + pairs.filter(p => p[1]).map(([k, v]) => `/${k}/${encodeURIComponent(v)}`).join('');
+}
+function navParse(hash) {
+  const parts = String(hash || '').replace(/^#\/?/, '').split('/'), v = {};
+  for (let n = 1; n + 1 < parts.length; n += 2) { try { v[parts[n]] = decodeURIComponent(parts[n + 1]); } catch (e) { /* a mangled value: left out */ } }
+  return { tab: NAV_TAB[parts[0]] || '', v };
+}
+/** The screen changed, or may have: its address is recorded once whatever else changes with it has. */
+function navPush() {
+  if (!NAV.on || !NAV.ready) return;
+  clearTimeout(NAV.timer);
+  NAV.timer = setTimeout(navRecord, 0);
+}
+/** A new entry in the history when a reader's press led here (each press makes one at most), otherwise the current one
+ *  rewritten. Recent: a load that ends long after a press is the page's doing, not theirs. */
+function navRecord() {
+  if (!NAV.on || !NAV.ready || NAV.undo) return;
+  const hash = navNow();
+  if (hash === location.hash) { NAV.hash = hash; return; }
+  if (NAV.acts !== NAV.mark && Date.now() - NAV.actAt < 8000) {
+    NAV.mark = NAV.acts; NAV.i += 1;
+    history.pushState({ dqNav: 1, i: NAV.i }, '', hash);
+  } else history.replaceState({ dqNav: 1, i: NAV.i }, '', hash);
+  NAV.hash = hash;
+}
+/** A tab this reader has in their sidebar (Approvals and Agents are an admin's, Accountability where it is on). */
+function navTabOpen(tab) {
+  const b = [...document.querySelectorAll('.side-item')].find(x => x.dataset.tab === tab);
+  return !!b && getComputedStyle(b).display !== 'none';
+}
+/** Close the dialog on top, as its own close control would. True if one was open. */
+function navCloseDialog() {
+  const open = [...document.querySelectorAll('.modal-overlay.open, .ep-ov')].filter(o => getComputedStyle(o).display !== 'none');
+  const ov = open[open.length - 1]; if (!ov) return false;
+  const x = ov.querySelector('[data-dq="cancel"], [data-mxf="close"], [data-dcsf="close"], .x-close, [aria-label^="Close"]');
+  if (x) x.click(); else ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  return true;
+}
+/** Show the screen an address names. Anything that cannot be shown as it was (gone since, or not this reader's) is
+ *  left at the nearest screen that can. */
+function navRestore(hash) {
+  const p = navParse(hash);
+  const tab = p.tab && navTabOpen(p.tab) ? p.tab : 'dashboard', s = NAV_SCREENS[tab] || {}, entering = tab !== NAV.tab;
+  try {
+    if (entering) { if (s.pre) s.pre(p.v); switchTab(tab); }
+    if (s.apply) s.apply(p.v, entering);
+  } catch (e) { /* the tab as it is */ }
+  NAV.mark = NAV.acts;                                           // what it set off records in place, not as new steps
+  clearTimeout(NAV.timer);
+  if (NAV.ready) navRecord();
+}
+if (NAV.on) {
+  // What counts as a reader's press: the pointer, and the keys that press or move between things. Typing does not.
+  document.addEventListener('pointerdown', e => { if (e.isTrusted && e.button === 0) { NAV.acts += 1; NAV.actAt = Date.now(); } }, true);
+  document.addEventListener('keydown', e => {
+    if (!e.isTrusted || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target, typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+    if (e.key === 'Enter' || e.key === 'Escape' || (!typing && /^( |ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End)$/.test(e.key))) {
+      NAV.acts += 1; NAV.actAt = Date.now();
+    }
+  }, true);
+  // A link that goes nowhere ("#") would otherwise write an empty address over the screen's. Caught on the way down, so a
+  // handler that stops the click going further does not let it through.
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); }, true);
+  window.addEventListener('popstate', e => {
+    if (!NAV.ready) return;
+    const st = e.state && e.state.dqNav ? e.state : null, hash = location.hash || '';
+    if (NAV.undo) { NAV.undo = false; navPush(); return; }       // the step back to where a closed dialog was (below)
+    NAV.mark = NAV.acts;                                         // the press that went Back is not a step of its own
+    if (!st && !/^#\/./.test(hash)) {                            // an address that is not a screen's: the screen stays, and says where it is
+      NAV.i += 1; NAV.hash = navNow(); history.replaceState({ dqNav: 1, i: NAV.i }, '', NAV.hash);
+      return;
+    }
+    if (st && st.i !== NAV.i && navCloseDialog()) {             // a dialog open: Back closes it, and the screen stays
+      NAV.undo = true;
+      setTimeout(() => { if (NAV.undo) { NAV.undo = false; navPush(); } }, 1500);
+      history.go(NAV.i - st.i);
+      return;
+    }
+    NAV.i = st ? st.i : NAV.i + 1;                              // an address typed in is a step on from here
+    navRestore(hash);
+  });
+}
+/** At sign-in: the screen the address names (a reload, a link someone sent), and from then on every screen recorded. */
+async function navStart() {
+  if (!NAV.on) return;
+  const st = history.state;
+  NAV.i = st && st.dqNav ? (Number(st.i) || 0) : 0;
+  if (NAV.first) {
+    // Accountability is shown only once the API has said this environment has it, which it is still being asked.
+    if (navParse(NAV.first).tab === 'accountability' && AK.probe) await Promise.race([AK.probe, new Promise(r => setTimeout(r, 6000))]);
+    navRestore(NAV.first);
+  }
+  NAV.ready = true;
+  NAV.mark = NAV.acts;
+  navRecord();
+}
 
 // The light surfaces: .a11y on <html> is what the page's light rules key on. The Appearance menu (see #vdaShellJs)
 // sets it for the light themes and calls a11ySync and a11yRepaint below; the script at the top of <head> applies the
@@ -41584,7 +41823,8 @@ function applyMode() {
 }
 function startCommon() {
   switchTab('dashboard');                       // Dashboard is the landing tab; sync the panels + wide layout on load
-  refreshBlockerBar();                          // show open blockers immediately, on every tab
+  navStart();                                   // portal: or the screen its address names (a reload, a link), and Back from then on
+  refreshBlockerBar();                         // show open blockers immediately, on every tab
   setInterval(refreshBlockerBar, 60000);        // keep the always-visible bar current
   pisRefreshBadge();                            // and the PII sweep's badge, without opening its tab
   setInterval(pisRefreshBadge, 60000);
