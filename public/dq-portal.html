@@ -34975,14 +34975,23 @@ const mxRd = (k, small) => `<span class="mx-rd ${mxKind(k)[1]}${small ? ' sm' : 
 const mxPieces = (pieces, small) => (pieces || []).map(p => (p.k ? mxRd(p.k, small) : esc(p.t || ''))).join('');
 const mxSevChip = sev => `<span class="mx-sev ${esc(sev)}">${mxShape(sev)}${esc(MX_SEV_L[sev] || sev)}</span>`;
 const mxDate = iso => { const d = new Date(iso); return isNaN(d) ? null : d; };
-const mxDay = iso => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''; };
+/** A date says its year when that is not this one: "Tue, 23 Dec 2025", but "Mon, 2 Mar" this year. */
+const mxOld = d => d.getFullYear() !== new Date().getFullYear();
+const mxDay = iso => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, mxOld(d) ? { year: 'numeric' } : {})) : ''; };
 const mxTime = iso => { const d = mxDate(iso); return d ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
 const mxWhen = iso => { const d = mxDate(iso); return d ? `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${mxTime(iso)}` : ''; };
-const mxShort = iso => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; };
+const mxShort = (iso, year, utc) => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, Object.assign({ day: 'numeric', month: 'short' },
+  year || mxOld(d) ? { year: 'numeric' } : {}, utc ? { timeZone: 'UTC' } : {})) : ''; };
 const mxBusy = m => { const s = ((m || {}).sweep || {}).state; return s === 'queued' || s === 'running'; };
-/** A swept period in words: "1 Nov to 30 Nov" (its end is the first moment after it, so a second is taken off). */
+/** A swept period in words: "1 Nov to 30 Nov" (its end is the first moment after it, so a second is taken off).
+ *  Both ends say their year when either is not this year: "7 Dec 2025 to 7 Dec 2026", never "7 Dec to 7 Dec".
+ *  Two dates someone chose are whole days in UTC, so they are said in UTC: in summer time the last
+ *  day would otherwise read as the day after it. */
 const mxSpan = sw => { const a = mxDate((sw || {}).since), b = mxDate((sw || {}).until);
-  return a && b ? `${mxShort(a.toISOString())} to ${mxShort(new Date(b.getTime() - 1000).toISOString())}` : ''; };
+  if (!a || !b) return '';
+  const end = new Date(b.getTime() - 1000), year = mxOld(a) || mxOld(end);
+  const days = /T00:00:00(\.0+)?Z$/.test(a.toISOString()) && /T00:00:00(\.0+)?Z$/.test(b.toISOString());
+  return `${mxShort(a.toISOString(), year, days)} to ${mxShort(end.toISOString(), year, days)}`; };
 /** A notice's link (?mailbox=...) opens the PII sweep, which then opens that mailbox (mxLoad). Once. */
 function mxDeepLink() { if (mx.linked || mx.linking || !(q.get('mailbox') || '').trim()) return; mx.linking = true; switchTab('piisweep'); }
 
