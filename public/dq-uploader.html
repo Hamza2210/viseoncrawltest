@@ -5653,6 +5653,7 @@
   .mx .mx-choice[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); } .mx .mx-choice[aria-checked="true"] > .ic { color: var(--accent); }
   .mx .mx-radio { width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--card); box-sizing: border-box; }
   .mx .mx-choice[aria-checked="true"] .mx-radio { border: 5.5px solid var(--accent); }
+  .mx .mx-choice:disabled { cursor: not-allowed; opacity: .62; } .mx .mx-choice:disabled b { color: var(--muted); }      /* a choice this connection cannot make; its line says why */
   .mx .mx-opt { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; } .mx .mx-opt-l { width: 96px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
   .mx .mx-segs { display: flex; gap: 8px; flex-wrap: wrap; }
   .mx .mx-segs button { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); font-size: 13.5px; font-weight: 600; color: var(--text); }
@@ -36083,13 +36084,15 @@ async function dcsConnect(kind, src) {
     medium: 'Lists of people and how to reach them', low: 'A name or contact details alone' };
   const f = { conn: saved.length ? 'saved' : 'new', whole: editing ? !!(src.scope || {}).whole : true, groups: new Set(editing ? src.groups : kinds.map(k => k.key)),
     nightly: editing ? src.schedule === 'nightly' : true, labelsOn: editing ? src.labels !== false : true, labels: null, labelsSaid: '', mapping: null,
-    roots: null, rootsSaid: '', kids: {}, open: new Set(), chosen: new Map(), find: '', busy: false, scopeTouched: false };
+    roots: null, rootsSaid: '', kids: {}, open: new Set(), chosen: new Map(), find: '', busy: false, scopeTouched: false,
+    selected: false };      // the app was given only chosen sites (Sites.Selected): sites cannot be listed, so each is added by its link
   const ov = document.createElement('div');
   ov.className = 'modal-overlay dq-ov open mx-ov'; ov.id = 'dcsModal';
   const seg = (attr, vals, on) => vals.map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${String(v === on)}">${l}</button>`).join('');
   const how = sp
     ? '<ol><li>In <b>Microsoft Entra</b>, register an app, or use the one your mailboxes or SharePoint files are read with.</li>' +
       '<li>Give it the <b>application</b> permissions <b>Sites.Read.All</b> and <b>Files.Read.All</b> (Microsoft Graph), and <b>SensitivityLabel.Read</b> for the labels. Grant admin consent.</li>' +
+      '<li>Or, to let it read only some sites, give it <b>Sites.Selected</b> instead, and have an admin grant it each site (read is enough). Then add each site here by its link.</li>' +
       '<li>Make a client secret and paste the three values here, or save them once for the whole organisation as a global credential in the admin portal.</li></ol>'
     : '<ol><li>In the <b>Box Developer Console</b>, make a Platform App with <b>Server Authentication (Client Credentials Grant)</b>.</li>' +
       '<li>Set its access to <b>App + Enterprise Access</b>, and tick <b>Read all files and folders stored in Box</b> and <b>Make API calls using the as-user header</b>.</li>' +
@@ -36114,7 +36117,7 @@ async function dcsConnect(kind, src) {
     `<div class="mx-dlg-b"><div class="mx-form">${connHtml}` +
     `<section><h3>${mxIco('search')}What to sweep</h3><div class="mx-choices" role="radiogroup" aria-label="What to sweep">` +
     `<button type="button" class="mx-choice" role="radio" data-whole="1"><span class="mx-radio"></span>${sp ? dcsIco('site') : mxIco('users')}<span><b>${sp ? 'The whole organisation' : 'The whole enterprise'}</b>` +
-    `<small>${sp ? 'Every document library on every SharePoint site. A site made later is swept too. Personal OneDrives are left out.' : "Every managed user's files and the folders shared with them. A document shared with many is read once."}</small></span></button>` +
+    `<small id="dcsWholeN">${sp ? 'Every document library on every SharePoint site. A site made later is swept too. Personal OneDrives are left out.' : "Every managed user's files and the folders shared with them. A document shared with many is read once."}</small></span></button>` +
     `<button type="button" class="mx-choice" role="radio" data-whole="0"><span class="mx-radio"></span>${dcsIco('folder')}<span><b>${sp ? 'Chosen sites, folders or files' : 'Chosen folders or files'}</b>` +
     '<small>Pick them below, or paste a link to any of them.</small></span></button></div>' +
     `<div id="dcsPicker" hidden><div class="dcs-tree"><label class="mx-find">${mxIco('search')}<input id="dcsTreeFind" type="search" placeholder="Find among those listed" aria-label="Find a place" autocomplete="off"></label>` +
@@ -36165,7 +36168,23 @@ async function dcsConnect(kind, src) {
   const paintTree = () => {
     const box = g('dcsTree');
     if (!f.roots) { box.innerHTML = `<p class="dcs-tree-n">${esc(f.rootsSaid || (connReady() ? 'Reading' : `Give the connection first, then pick from what it can read.`))}</p>`; return; }
-    box.innerHTML = f.roots.map(it => node(it, 0)).join('') || `<p class="dcs-tree-n">${f.find ? 'Nothing listed matches.' : 'Nothing to pick from.'}</p>`;
+    const given = f.selected ? '<p class="dcs-tree-n">This app was given only chosen sites (Sites.Selected), so Microsoft will not list them. ' +
+      'Paste the link to each one below: the site\'s address, such as <b>https://yourcompany.sharepoint.com/sites/Name</b>, or a folder or a file in it. ' +
+      'A site added can then be opened here, to choose only a library or a folder in it.</p>' : '';
+    box.innerHTML = f.roots.map(it => node(it, 0)).join('') + (f.roots.length ? '' : given) ||
+      `<p class="dcs-tree-n">${f.find ? 'Nothing listed matches.' : 'Nothing to pick from.'}</p>`;
+  };
+  /** A site the app was given, added by its link (or already chosen): it stands in the list so it can be opened. */
+  const rootSite = c => {
+    if (!f.selected || c.t !== 'site' || !Array.isArray(f.roots) || f.roots.some(x => keyOf(x.ref) === keyOf(c.ref))) return;
+    const it = { ref: c.ref, name: c.name, t: 'site' }; f.roots.push(it); remember([it]);
+  };
+  /** Told that the app was given only chosen sites: the whole organisation cannot be swept, so the chosen places are. */
+  const learn = r => {
+    if (!sp || !r || !r.selected || f.selected) return;
+    f.selected = true;
+    if (f.whole) { f.whole = false; f.scopeTouched = true; }
+    sync(); loadRoots();
   };
   const paintChosen = () => {
     const items = [...f.chosen.values()];
@@ -36173,16 +36192,18 @@ async function dcsConnect(kind, src) {
       `<button type="button" data-dcsf="unpick" data-k="${esc(keyOf(it.ref))}" aria-label="Remove">&times;</button></span>`).join('') +
       (items.length ? `<p>Chosen: <b>${esc(pisPl(items.length, 'place'))}</b>. Everything under a site or a folder is read.</p>` : '<p>Nothing chosen yet.</p>');
   };
+  let rootsAsked = null;      // the ask under way: asked for again meanwhile (the test, then what it learnt), it is not asked twice
   const loadRoots = async () => {
-    if (f.roots || !connReady()) { paintTree(); return; }
+    if (f.roots || !connReady() || rootsAsked) { paintTree(); return; }
     f.rootsSaid = 'Reading'; paintTree();
     try {
-      const r = await dcsApi(Object.assign({ action: 'browse' }, conn()));
-      if (r.ok) { f.roots = r.items || []; remember(f.roots); f.rootsSaid = ''; } else f.rootsSaid = r.message || 'It could not be read.';
+      const r = await (rootsAsked = dcsApi(Object.assign({ action: 'browse' }, conn()))).finally(() => { rootsAsked = null; });
+      if (r.ok) { f.roots = r.items || []; remember(f.roots); f.rootsSaid = ''; if (r.selected) { learn(r); [...f.chosen.values()].forEach(rootSite); } }
+      else f.rootsSaid = r.message || 'It could not be read.';
     } catch (err) { f.rootsSaid = rcxErrText(err); }
     paintTree();
   };
-  const resetTree = () => { f.roots = null; f.rootsSaid = ''; f.kids = {}; f.open = new Set(); f.labels = null; f.labelsSaid = ''; };
+  const resetTree = () => { f.roots = null; f.rootsSaid = ''; f.kids = {}; f.open = new Set(); f.labels = null; f.labelsSaid = ''; f.selected = false; };
   // ---- the labels and the mapping
   const paintMap = () => {
     const box = g('dcsMap'); if (!box) return;
@@ -36204,11 +36225,16 @@ async function dcsConnect(kind, src) {
     try {
       const r = await dcsApi(Object.assign({ action: 'labels' }, conn()));
       if (r.ok) { f.labels = r.labels || []; f.mapping = f.mapping || r.mapping || {}; f.labelsSaid = ''; } else f.labelsSaid = r.message || 'The labels could not be read.';
+      learn(r);
     } catch (err) { f.labelsSaid = rcxErrText(err); }
     paintMap();
   };
   const sync = () => {
     ov.querySelectorAll('[data-whole]').forEach(x => x.setAttribute('aria-checked', String((x.dataset.whole === '1') === f.whole)));
+    const wb = ov.querySelector('[data-whole="1"]'), wn = g('dcsWholeN');      // the whole of it: not with an app given only chosen sites
+    if (!wn.dataset.said) wn.dataset.said = wn.textContent;
+    wb.disabled = f.selected;
+    wn.textContent = f.selected ? 'Not with this app: it was given only chosen sites (Sites.Selected), so it cannot see every site.' : wn.dataset.said;
     g('dcsPicker').hidden = f.whole;
     if (!editing) { g('dcsConnSaved').hidden = f.conn !== 'saved'; g('dcsConnNew').hidden = f.conn !== 'new'; g('dcsHow').hidden = f.conn !== 'new'; }
     ov.querySelectorAll('[data-grp]').forEach(x => x.setAttribute('aria-pressed', String(f.groups.has(x.dataset.grp))));
@@ -36256,7 +36282,8 @@ async function dcsConnect(kind, src) {
       t.disabled = true;
       try {
         const r = await dcsApi(Object.assign({ action: 'resolve', url }, conn()));
-        if (r.ok) { f.chosen.set(keyOf(r.ref), { ref: r.ref, name: r.name, t: r.t }); f.scopeTouched = true; g('dcsUrl').value = ''; paintChosen(); paintTree(); sync(); }
+        learn(r);
+        if (r.ok) { const c = { ref: r.ref, name: r.name, t: r.t }; f.chosen.set(keyOf(r.ref), c); rootSite(c); f.scopeTouched = true; g('dcsUrl').value = ''; paintChosen(); paintTree(); sync(); }
         else say(r.message || 'That link could not be read.', true);
       } catch (err) { say(rcxErrText(err), true); }
       t.disabled = false; return;
@@ -36268,15 +36295,16 @@ async function dcsConnect(kind, src) {
       out.className = 'mx-test-out'; out.textContent = `Asking ${sp ? 'Microsoft' : 'Box'}`; t.disabled = true;
       try {
         const r = await dcsApi(Object.assign({ action: 'test' }, conn()));
-        if (r.ok) { out.className = 'mx-test-out ok'; out.textContent = sp ? `It can read ${pisPl(r.sites || 0, 'site')}.` : `It can read the files of ${pisPl(r.users || 0, 'person', 'people')}, and the folders shared with them.`;
-          if (!f.whole) loadRoots(); loadLabels(); }
+        if (r.ok) { out.className = 'mx-test-out ok'; out.textContent = sp ? (r.selected ? 'It can read only the sites it was given (Sites.Selected): add each one below by its link.' : `It can read ${pisPl(r.sites || 0, 'site')}.`)
+            : `It can read the files of ${pisPl(r.users || 0, 'person', 'people')}, and the folders shared with them.`;
+          learn(r); if (!f.whole) loadRoots(); loadLabels(); }
         else { out.className = 'mx-test-out bad'; out.textContent = r.message || 'It could not be read.'; }
       } catch (err) { out.className = 'mx-test-out bad'; out.textContent = rcxErrText(err); }
       t.disabled = false; return;
     }
     if (act === 'go') {
       if (!connReady()) { say(`Give the ${sp ? 'tenant ID, the client ID and the secret' : 'client ID, the secret and the enterprise ID'}, or choose a saved connection.`, true); return; }
-      if (!f.whole && !f.chosen.size) { say('Choose at least one place, or the whole of it.', true); return; }
+      if (!f.whole && !f.chosen.size) { say(f.selected ? 'Add at least one site by its link: this app was given only chosen sites.' : 'Choose at least one place, or the whole of it.', true); return; }
       if (!f.groups.size) { say('Choose at least one kind of file.', true); return; }
       const body = Object.assign({ action: editing ? 'change' : 'connect' }, conn(), { groups: kinds.map(k => k.key).filter(k => f.groups.has(k)), schedule: f.nightly ? 'nightly' : 'off' });
       if (!editing || f.scopeTouched) body.scope = f.whole ? { whole: true } : { items: [...f.chosen.values()].map(c => c.ref) };
