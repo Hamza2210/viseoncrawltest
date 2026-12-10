@@ -5642,7 +5642,7 @@
   .mx .mx-segs { display: flex; gap: 8px; flex-wrap: wrap; }
   .mx .mx-segs button { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); font-size: 13.5px; font-weight: 600; color: var(--text); }
   .mx .mx-segs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
-  .mx .mx-dates { display: flex; align-items: center; gap: 10px; margin: 12px 0 0 110px; font-size: 13px; color: var(--muted); } .mx .mx-dates input { width: 160px; }
+  .mx .mx-dates { display: flex; align-items: center; gap: 10px; margin: 12px 0 0 110px; font-size: 13px; color: var(--muted); } .mx .mx-dates input { width: 160px; } .mx .mx-dates[hidden] { display: none; }
   .mx .mx-opt-n { margin: 10px 0 0 110px; font-size: 13px; color: var(--muted); line-height: 1.5; } .mx .mx-opt-n b { color: var(--text); }
   .mx .mx-ticks { display: grid; gap: 11px; }
   .mx .mx-tick { display: grid; grid-template-columns: auto 1fr; gap: 11px; align-items: start; cursor: pointer; }
@@ -5665,7 +5665,7 @@
   .mx-dq { display: grid; gap: 12px; padding: 6px 0 10px; font-size: 13.5px; color: var(--text); }
   .mx-dq p { margin: 0; color: var(--muted); line-height: 1.55; } .mx-dq h5 { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
   .mx-dq label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.45; } .mx-dq label input { margin-top: 2px; accent-color: var(--btn); }
-  .mx-dq .dqin { margin: 0; }
+  .mx-dq .dqin { margin: 0; } .mx-dq .mx-dates { margin: 0; }
   /* /mx:css */
   /* dcs:css */
   /* The PII sweep's four doors (datasets, outgoing email, SharePoint, Box) for a reader who may see more than
@@ -35306,15 +35306,31 @@ async function mxRestore() {
   catch (err) { await dqAlert(rcxErrText(err), { title: 'It could not be brought back' }); }
 }
 async function mxSweepAgain() {
-  const pick = { days: 30 };
+  // The last 7, 30 or 90 days, or any two dates (a year at most; the API says so if it is more).
+  // The dates start as the last 30 days, so choosing them is a change of one end, not two.
+  const pick = { days: 30, since: '', until: '' };
+  const day = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = day(new Date()), monthAgo = day(new Date(Date.now() - 30 * 86400000));
   const html = `<div class="mx-dq mx"><p>Every email sent from this mailbox in the period is read again. What you set aside stays set aside.</p>` +
-    `<div class="mx-segs" id="mxAgainSegs">${[7, 30, 90].map(n => `<button type="button" data-days="${n}" aria-pressed="${n === 30}">The last ${n} days</button>`).join('')}</div></div>`;
+    `<div class="mx-segs" id="mxAgainSegs">${[7, 30, 90].map(n => `<button type="button" data-days="${n}" aria-pressed="${n === 30}">The last ${n} days</button>`).join('')}` +
+    `<button type="button" data-days="dates" aria-pressed="false">Between two dates</button></div>` +
+    `<div class="mx-dates" id="mxAgainDates" hidden><input type="date" id="mxAgainSince" aria-label="From" value="${monthAgo}" max="${today}"><span>to</span>` +
+    `<input type="date" id="mxAgainUntil" aria-label="To" value="${today}" max="${today}"></div></div>`;
   const ok = await dqModal({ kind: 'confirm', title: 'Sweep a period', html, okLabel: 'Sweep', wire: ov => {
     ov.querySelector('#mxAgainSegs').addEventListener('click', ev => { const b = ev.target.closest('[data-days]'); if (!b) return; ev.stopPropagation();
-      pick.days = Number(b.dataset.days); ov.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+      pick.days = b.dataset.days === 'dates' ? 'dates' : Number(b.dataset.days);
+      ov.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      ov.querySelector('#mxAgainDates').hidden = pick.days !== 'dates'; });
+    const keep = () => { pick.since = ov.querySelector('#mxAgainSince').value; pick.until = ov.querySelector('#mxAgainUntil').value; };
+    ov.querySelectorAll('#mxAgainDates input').forEach(i => { i.addEventListener('input', keep); i.addEventListener('change', keep); }); keep();
   } });
   if (!ok) return;
-  try { const r = await mxApi({ action: 'sweep', mailbox_id: mx.id, days: pick.days }); mx.data.mailbox = r.mailbox; mxPaintHead(); mxPaintList(); mxFollow(); }
+  const body = { action: 'sweep', mailbox_id: mx.id };
+  if (pick.days === 'dates') {
+    if (!pick.since || !pick.until) { await dqAlert('Give both dates: the first day of the period and the last.', { title: 'The sweep could not be started' }); return; }
+    Object.assign(body, { since: pick.since, until: pick.until });
+  } else body.days = pick.days;
+  try { const r = await mxApi(body); mx.data.mailbox = r.mailbox; mxPaintHead(); mxPaintList(); mxFollow(); }
   catch (err) { await dqAlert(rcxErrText(err), { title: 'The sweep could not be started' }); }
 }
 async function mxWatch(on) {
