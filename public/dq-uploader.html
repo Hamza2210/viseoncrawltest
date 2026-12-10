@@ -5503,8 +5503,10 @@
   .mx .mx-tile.add small { font-size: 12.5px; color: var(--muted); max-width: 290px; line-height: 1.5; }
   .mx .mx-mb { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
   .mx .mx-mb .ic { width: 20px; height: 20px; }
-  .mx .mx-mb.ol, .mx .pdr-ico.ol { background: var(--idle-bg); }      /* Outlook's mark, on a plain square rather than the accent's */
+  .mx .mx-mb.ol, .mx .pdr-ico.ol { background: var(--idle-bg); }      /* a product's own mark (Outlook's, SharePoint's, Box's), on a plain square rather than the accent's */
   .mx .mx-ol { width: 26px; height: auto; display: block; } .mx .pdr-ico .mx-ol { width: 28px; }
+  .mx .dcs-logo { width: 24px; height: 24px; display: block; } .mx .pdr-ico .dcs-logo { width: 26px; height: 26px; }
+  .mx .dcs-logo.box { width: 28px; height: auto; } .mx .pdr-ico .dcs-logo.box { width: 30px; }    /* the wordmark is wider than tall */
   .mx .mx-state { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
     background: var(--idle-bg); color: var(--text); white-space: nowrap; border: 1px solid var(--border); }
   .mx .mx-state .ic { width: 13px; height: 13px; color: var(--ok); }
@@ -11284,6 +11286,17 @@ const SOURCE_FMT_ICON = {
 // official artwork instead, replace an entry below with that logo's <svg>…</svg> (or an
 // <img src="data:image/…"> pointing at a background-removed asset) - one line per source.
 const _svg = inner => `<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" aria-hidden="true">${inner}</svg>`;
+// SharePoint's mark: overlapping teal circles + a dark-teal "S" tile. One drawing, worn by the SharePoint source's chip
+// here and by the PII sweep's SharePoint documents (dcsLogo), so the two never drift apart.
+const SP_MARK = '<circle cx="15.4" cy="7" r="5" fill="#0B6A6E"/><circle cx="18" cy="14.4" r="5" fill="#1CA6AD"/>' +
+  '<circle cx="13.4" cy="18.6" r="4.3" fill="#37C6CE"/>' +
+  '<rect x="1.4" y="6" width="11" height="11" rx="2" fill="#036C70"/>' +
+  // the "S" is a drawn line, not text: text in an svg reads as a letter beside the name
+  '<path d="M9.45 8.85c-.5-.8-1.5-1.2-2.6-1.2-1.4 0-2.5.7-2.5 1.8 0 2.4 5.3 1.4 5.3 4 0 1.2-1.1 1.9-2.7 1.9-1.2 0-2.3-.5-2.8-1.4" ' +
+  'fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>';
+// Box's mark: its lower-case "box" in Box blue, drawn in strokes (a 34 by 18 box: wider than it is tall).
+const BOX_MARK = '<g fill="none" stroke="#0061D5" stroke-width="2.6" stroke-linecap="round">' +
+  '<path d="M3 2.5V15"/><circle cx="7" cy="11" r="4"/><circle cx="19" cy="11" r="4"/><path d="m27.1 7.5 5 7m0-7-5 7"/></g>';
 const SOURCE_FMT_SVG = {
   // Qlik Open Lakehouse: an iceberg - Qlik green above the waterline, a paler mass below, which
   // is the usual way the format is drawn. Reads at chip size as a solid shape rather than detail.
@@ -11359,12 +11372,8 @@ const SOURCE_FMT_SVG = {
   fabric: _svg('<path d="M9.2 2.6 H22.4 L19.3 8.2 H6.1 Z" fill="#8FE39A"/>' +
     '<path d="M6.6 9.5 H17.6 L14.5 15.1 H3.5 Z" fill="#40BE86"/>' +
     '<path d="M4.0 16.4 H11.6 L8.5 22.0 H0.9 Z" fill="#12857A"/>'),
-  // SharePoint: overlapping teal circles + a dark-teal "S" tile
-  sharepoint: _svg('<circle cx="15.4" cy="7" r="5" fill="#0B6A6E"/><circle cx="18" cy="14.4" r="5" fill="#1CA6AD"/>' +
-    '<circle cx="13.4" cy="18.6" r="4.3" fill="#37C6CE"/>' +
-    '<rect x="1.4" y="6" width="11" height="11" rx="2" fill="#036C70"/>' +
-    '<text x="6.9" y="14.7" font-size="9.2" font-weight="800" fill="#fff" text-anchor="middle" ' +
-    'font-family="Segoe UI,Arial,sans-serif">S</text>'),
+  // SharePoint: overlapping teal circles + a dark-teal "S" tile (SP_MARK)
+  sharepoint: _svg(SP_MARK),
 };
 // `agentfile` is the Qlik On Premise Files source, so it wears the Qlik mark.
 // An ALIAS rather than a second copy of the artwork: two drawings of one logo drift apart.
@@ -35540,8 +35549,6 @@ const dcs = { list: null, id: '', data: null, rows: {}, sel: '', doc: null, q: '
 const pdr = { door: '' };
 const DCS_NAME = { sharepoint: 'SharePoint', box: 'Box' };
 const DCS_ICONS = {
-  sharepoint: '<circle cx="9.5" cy="8.5" r="5"/><circle cx="16.5" cy="13.5" r="4"/><circle cx="10" cy="17.5" r="3"/>',
-  box: '<path d="M12 3.2 19.8 7.6v8.8L12 20.8l-7.8-4.4V7.6z"/><path d="M4.2 7.6 12 12l7.8-4.4M12 12v8.8"/>',
   tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.2 6.2a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.5"/>',
   folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v9.3A1.5 1.5 0 0 1 19 19.5H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
   site: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17"/>',
@@ -35552,6 +35559,10 @@ const DCS_ICONS = {
 const dcsIco = name => (DCS_ICONS[name]
   ? `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DCS_ICONS[name]}</svg>`
   : mxIco(name));
+/** SharePoint's or Box's own mark, worn where a document source is shown (its door, its head), as a mailbox wears Outlook's. */
+const dcsLogo = kind => (kind === 'box'
+  ? `<svg class="dcs-logo box" viewBox="0 0 34 18" aria-hidden="true">${BOX_MARK}</svg>`
+  : `<svg class="dcs-logo" viewBox="0 0 24 24" aria-hidden="true">${SP_MARK}</svg>`);
 /** ending -> [what the badge says, its colour, what a person calls it] */
 const DCS_FT = { docx: ['W', 'word', 'Word document'], docm: ['W', 'word', 'Word document'], pdf: ['PDF', 'pdf', 'PDF'],
   pptx: ['P', 'ppt', 'PowerPoint'], pptm: ['P', 'ppt', 'PowerPoint'], odt: ['OD', 'od', 'OpenDocument text'],
@@ -35648,7 +35659,7 @@ function pdrPaint() {
     ['sharepoint', 'box'].forEach(kind => {
       const s = dcsOf(kind), name = DCS_NAME[kind];
       if (!s) {
-        html += `<button class="pdr-door add" type="button" data-dcs-connect="${kind}"><span class="pdr-h"><span class="pdr-ico">${dcsIco(kind)}</span>` +
+        html += `<button class="pdr-door add" type="button" data-dcs-connect="${kind}"><span class="pdr-h"><span class="pdr-ico ol">${dcsLogo(kind)}</span>` +
           `<span><b>${name}</b><small>Not connected</small></span></span><span class="pdr-n none"><span>${kind === 'box'
             ? 'Every Word, PDF, PowerPoint, OpenDocument, Excel and text file in your Box, or in the folders you choose, read for personal data.'
             : 'Every Word, PDF, PowerPoint, OpenDocument, Excel and text file on your SharePoint sites, or in the ones you choose, read for personal data, with the sensitivity label each should carry.'}</span></span>` +
@@ -35661,7 +35672,7 @@ function pdrPaint() {
         : (sw.open_links ? `<span class="pdr-pill bad">${mxIco('link')}${pisN(sw.open_links)} open to anyone with the link</span>` : '');
       const unit = kind === 'box' ? ['folder', 'folders'] : ['site', 'sites'];
       const where = sw.places ? `<span>${pisN(sw.placesListed || 0)} of ${pisPl(sw.places, unit[0], unit[1])}</span>` : '';
-      html += `<button class="pdr-door" type="button" data-dcs-open="${esc(s.id)}"><span class="pdr-h"><span class="pdr-ico">${dcsIco(kind)}</span>` +
+      html += `<button class="pdr-door" type="button" data-dcs-open="${esc(s.id)}"><span class="pdr-h"><span class="pdr-ico ol">${dcsLogo(kind)}</span>` +
         `<span><b>${name}</b><small>${esc(dcsWhere(s))} · ${esc(dcsWhen(s))}</small></span>${dcsStateChip(s)}</span>` +
         (s.swept ? `<span class="pdr-n"><b>${pisN(sw.listed || 0)}</b><span>of ${pisPl(sw.found || 0, 'document')} carried personal data</span></span>${sevRow(sw.by_severity)}`
           : `<span class="pdr-n none"><span>${dcsBusy(s) ? 'Being swept now. What it finds will be here.' : 'Not swept yet.'}</span></span>`) +
@@ -35787,7 +35798,7 @@ function dcsPaintView() {
 function dcsPaintHead() {
   const s = (dcs.data || {}).source; if (!s) return;
   const st = s.sweep || {}, busy = dcsBusy(s), name = DCS_NAME[s.kind] || s.kindName;
-  $('#dcsHead').innerHTML = `<button class="mx-back" type="button" data-dcs="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb">${dcsIco(s.kind)}</span>` +
+  $('#dcsHead').innerHTML = `<button class="mx-back" type="button" data-dcs="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb ol">${dcsLogo(s.kind)}</span>` +
     `<div class="mx-id"><h3>${esc(name)}</h3><small>${esc(dcsWhere(s))} · ${esc(dcsWhen(s))}</small></div>${dcsStateChip(s)}<span class="mx-acts">` +
     (busy ? `<button class="mx-gh" type="button" data-dcs="cancel">${mxIco('slash')}Stop the sweep</button>`
       : `<button class="mx-gh" type="button" data-dcs="sweep">${mxIco('refresh')}Sweep now</button>`) +
