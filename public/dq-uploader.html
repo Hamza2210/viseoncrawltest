@@ -35064,6 +35064,7 @@ document.addEventListener('click', e => {
   else if (act === 'not-pii') mxNotPii();
   else if (act === 'restore') mxRestore();
   else if (act === 'sweep') mxSweepAgain();
+  else if (act === 'again') mxSweepSame();
   else if (act === 'cancel') mxApi({ action: 'cancel', mailbox_id: mx.id }).catch(() => {});
   else if (act === 'watch') mxWatch(t.dataset.on === '1');
   else if (act === 'disconnect') mxDisconnect();
@@ -35146,7 +35147,9 @@ function mxPaintHead() {
     m.externalOnly ? 'only emails that leave the organisation' : ''].filter(Boolean).join(' · ');
   $('#mxHead').innerHTML = `<button class="mx-back" type="button" data-mx="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb">${mxIco('mail')}</span>` +
     `<div class="mx-id"><h3>${esc(m.address)}</h3><small>${esc(sub)}</small></div>${mxStateChip(m)}<span class="mx-acts">` +
-    (busy ? `<button class="mx-gh" type="button" data-mx="cancel">${mxIco('slash')}Stop the sweep</button>` : `<button class="mx-gh" type="button" data-mx="sweep">${mxIco('refresh')}Sweep a period</button>`) +
+    (busy ? `<button class="mx-gh" type="button" data-mx="cancel">${mxIco('slash')}Stop the sweep</button>`
+      : (mxSameDays(sw) ? `<button class="mx-gh" type="button" data-mx="again">${mxIco('refresh')}Sweep these dates again</button>` : '') +
+        `<button class="mx-gh" type="button" data-mx="sweep">${mxIco('calendar')}Sweep a period</button>`) +
     (lv.on ? `<button class="mx-gh" type="button" data-mx="watch" data-on="0">${mxIco('slash')}Stop watching</button>` : `<button class="mx-gh" type="button" data-mx="watch" data-on="1">${mxIco('bolt')}Watch live</button>`) +
     `<button class="mx-gh danger" type="button" data-mx="disconnect">${mxIco('trash')}Disconnect</button></span>`;
   const b = [];
@@ -35329,6 +35332,20 @@ async function mxRestore() {
   const e = mx.email; if (!e || !e.key) return;
   try { const r = await mxApi({ action: 'restore', mailbox_id: mx.id, key: e.key }); mx.aside = false; await mxAfterChange(r.row); }
   catch (err) { await dqAlert(rcxErrText(err), { title: 'It could not be brought back' }); }
+}
+/** The last sweep's period as two dates the API takes (whole days in UTC): its first day and its last (its end
+ *  is the first moment after it). A sweep of the last 30 days reads again from the start of its first day. */
+const mxSameDays = sw => { const a = mxDate((sw || {}).since), b = mxDate((sw || {}).until);
+  return a && b && b > a ? { since: a.toISOString().slice(0, 10), until: new Date(b.getTime() - 1000).toISOString().slice(0, 10) } : null; };
+/** "Sweep these dates again": the period the head names, read again, without choosing it again. */
+async function mxSweepSame() {
+  const m = (mx.data || {}).mailbox || {}, d = mxSameDays(m.swept); if (!d) return;
+  const end = new Date(Date.parse(d.until + 'T00:00:00Z') + 86400000).toISOString();
+  const ok = await dqConfirm(`Every email sent from this mailbox from ${mxSpan({ since: d.since + 'T00:00:00Z', until: end })} is read again. What you set aside stays set aside.`,
+    { title: 'Sweep these dates again', okLabel: 'Sweep' });
+  if (!ok) return;
+  try { const r = await mxApi({ action: 'sweep', mailbox_id: mx.id, since: d.since, until: d.until }); mx.data.mailbox = r.mailbox; mxPaintHead(); mxPaintList(); mxFollow(); }
+  catch (err) { await dqAlert(rcxErrText(err), { title: 'The sweep could not be started' }); }
 }
 async function mxSweepAgain() {
   // The last 7, 30 or 90 days, or any two dates (a year at most; the API says so if it is more).
