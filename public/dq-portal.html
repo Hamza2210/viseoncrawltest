@@ -5526,6 +5526,20 @@
   .mx .mx-banner .mx-gh { margin-left: auto; height: 30px; }
   .mx .mx-bar { height: 6px; border-radius: 3px; background: var(--idle-bg); overflow: hidden; margin-top: 8px; width: min(420px, 100%); }
   .mx .mx-bar i { display: block; height: 100%; border-radius: 3px; background: var(--run); }
+  /* A sweep under way: a soft band of light crosses the banner and a brighter one runs along the bar,
+     together, every 2.8s (MX_SWEEP_MS). The banner is drawn again at each poll, so --mx-t (mxPhase) starts
+     each new one where the clock says the last one was: it carries on, never jumps back. */
+  .mx .mx-banner.run { position: relative; overflow: hidden; isolation: isolate; }
+  .mx .mx-banner.run::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: -1; pointer-events: none;
+    background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--run) 16%, transparent) 50%, transparent);
+    transform: translateX(-100%); animation: mxSweepBeam 2.8s cubic-bezier(.45, 0, .25, 1) infinite; animation-delay: var(--mx-t, 0ms); }
+  .mx .mx-banner.run .mx-bar { position: relative; }
+  .mx .mx-banner.run .mx-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--run) 75%, transparent) 50%, transparent);
+    transform: translateX(-100%); animation: mxSweepBar 2.8s cubic-bezier(.45, 0, .25, 1) infinite; animation-delay: var(--mx-t, 0ms); }
+  @keyframes mxSweepBeam { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(260%); } }
+  @keyframes mxSweepBar { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(340%); } }
+  @media (prefers-reduced-motion: reduce) { .mx .mx-banner.run::before, .mx .mx-banner.run .mx-bar::after { animation: none; display: none; } }
   .mx .mx-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
   .mx .mx-fact { padding: 15px 20px 14px; border-left: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; }
   .mx .mx-fact:first-child { border-left: 0; }
@@ -34983,6 +34997,9 @@ const mxWhen = iso => { const d = mxDate(iso); return d ? `${d.toLocaleDateStrin
 const mxShort = (iso, year, utc) => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, Object.assign({ day: 'numeric', month: 'short' },
   year || mxOld(d) ? { year: 'numeric' } : {}, utc ? { timeZone: 'UTC' } : {})) : ''; };
 const mxBusy = m => { const s = ((m || {}).sweep || {}).state; return s === 'queued' || s === 'running'; };
+/** Where a sweep's animation is now (its CSS: .mx-banner.run), as a delay to start a new banner at. */
+const MX_SWEEP_MS = 2800;
+const mxPhase = () => `--mx-t:-${Date.now() % MX_SWEEP_MS}ms`;
 /** A swept period in words: "1 Nov to 30 Nov" (its end is the first moment after it, so a second is taken off).
  *  Both ends say their year when either is not this year: "7 Dec 2025 to 7 Dec 2026", never "7 Dec to 7 Dec".
  *  Two dates someone chose are whole days in UTC, so they are said in UTC: in summer time the last
@@ -35137,7 +35154,7 @@ function mxPaintHead() {
   if (busy) {
     const n = s.phase === 'scanning' ? s.scanned : s.read, of = s.phase === 'scanning' ? s.read : s.of;
     const pct = n && of ? Math.max(3, Math.min(100, Math.round(100 * n / of))) : 3;
-    b.push(`<div class="mx-banner run">${mxIco('clock')}<div><b>${s.state === 'queued' ? 'Waiting for a worker' : s.phase === 'scanning' ? 'Looking for personal data' : 'Reading the emails'}</b>` +
+    b.push(`<div class="mx-banner run" style="${mxPhase()}">${mxIco('clock')}<div><b>${s.state === 'queued' ? 'Waiting for a worker' : s.phase === 'scanning' ? 'Looking for personal data' : 'Reading the emails'}</b>` +
       `${n != null ? `${pisN(n)}${of ? ` of ${pisN(of)}` : ''} so far. ` : ''}You can leave this page: it carries on.<div class="mx-bar"><i style="width:${pct}%"></i></div></div></div>`);
   } else if (s.state === 'failed') {
     b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The last sweep did not finish</b>${esc(s.detail || 'The worker did not say why.')}</div></div>`);
@@ -35760,7 +35777,7 @@ function dcsPaintHead() {
     const pct = n && of ? Math.max(3, Math.min(100, Math.round(100 * n / of))) : 3;
     const what = st.state === 'queued' ? 'Waiting for a worker' : { listing: 'Listing the documents', reading: 'Reading the documents',
       labels: "Reading the documents' labels" }[st.phase] || st.detail || 'Starting';
-    b.push(`<div class="mx-banner run">${mxIco('clock')}<div><b>${esc(what)}</b>${n != null ? `${pisN(n)}${of ? ` of ${pisN(of)}` : ' found'} so far. ` : ''}` +
+    b.push(`<div class="mx-banner run" style="${mxPhase()}">${mxIco('clock')}<div><b>${esc(what)}</b>${n != null ? `${pisN(n)}${of ? ` of ${pisN(of)}` : ' found'} so far. ` : ''}` +
       `You can leave this page: it carries on.<div class="mx-bar"><i style="width:${pct}%"></i></div></div></div>`);
   } else if (st.state === 'failed') {
     b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The last sweep did not finish</b>${esc(st.detail || 'The worker did not say why.')}</div></div>`);
