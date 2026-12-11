@@ -5456,7 +5456,7 @@
   #piiSweepPanel { --pii-crit: var(--err); --pii-high: #fb923c; --pii-med: var(--run); --pii-low: var(--accent); }
   .pis-card { padding: 18px 22px 20px; }
   /* mx:css */
-  /* Outgoing email (PII sweep): a mailbox's sent email read for personal data --------------------
+  /* Email (PII sweep): what a mailbox sent, and what arrived in its Inbox, read for personal data ---
      The card of mailboxes under the swept datasets, the form that connects one, and an opened
      mailbox: a list of the emails that carried personal data beside the email picked, shown back
      with every find cut out and a labelled block in its place. Everything sits under .mx, whose
@@ -5571,6 +5571,15 @@
   .mx .mx-c { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); padding: 0; overflow: hidden; align-items: start; }
   .mx .mx-list { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; align-self: stretch; }
   .mx .mx-list-h { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  /* Inbox or Sent: which of the mailbox's email the list and the numbers are of */
+  .mx .mx-fold { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); }
+  .mx .mx-fold button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 0; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+  .mx .mx-fold button .ic { width: 16px; height: 16px; flex: none; }
+  .mx .mx-fold button b { min-width: 22px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700;
+    background: var(--border); color: var(--text); }
+  .mx .mx-fold button:hover { color: var(--text); }
+  .mx .mx-fold button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+  .mx .mx-fold button[aria-pressed="true"] .ic { color: var(--accent); }
   .mx .mx-find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); color: var(--muted); }
   .mx .mx-find input { flex: 1; min-width: 0; height: 32px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; font-size: 13px; color: var(--text); }
   .mx .mx-find:focus-within { border-color: var(--accent); }
@@ -5588,6 +5597,11 @@
   .mx .mx-li-k { display: flex; gap: 3px; color: var(--muted); } .mx .mx-li-k .ic { width: 13px; height: 13px; }
   .mx .mx-list-f { margin-top: auto; padding: 10px 16px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .mx .mx-list-f .mx-link { margin-left: auto; }
+  .mx .mx-list-fa { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .mx .mx-list-fa .mx-link { margin-left: 0; }
+  .mx .mx-link.quiet { color: var(--muted); font-weight: 500; }
+  .mx .mx-empty .mx-gh { margin-top: 14px; }
+  .mx .mx-segs.ico button { display: inline-flex; align-items: center; gap: 7px; } .mx .mx-segs.ico button .ic { width: 16px; height: 16px; color: var(--muted); }
+  .mx .mx-segs.ico button[aria-pressed="true"] .ic { color: var(--accent); }
   .mx .mx-empty { padding: 34px 22px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.6; } .mx .mx-empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
   .mx .mx-c-r { min-width: 0; }
   .mx .mx-read { display: flex; flex-direction: column; min-width: 0; }
@@ -5687,10 +5701,10 @@
   .mx-dq .dqin { margin: 0; } .mx-dq .mx-dates { margin: 0; }
   /* /mx:css */
   /* dcs:css */
-  /* The PII sweep's four doors (datasets, outgoing email, SharePoint, Box) for a reader who may see more than
+  /* The PII sweep's four doors (datasets, email, SharePoint, Box) for a reader who may see more than
      datasets, and documents in SharePoint and Box: an opened source lists the documents that carried personal
      data beside the one picked, shown back with every find cut out, and the sensitivity label it should carry.
-     Everything sits under .mx (the outgoing email's rules), with only what documents add here. */
+     Everything sits under .mx (the email sweep's rules), with only what documents add here. */
   #piiSweepPanel.pdr-on:not(.pdr-datasets) > #pisPick, #piiSweepPanel.pdr-on:not(.pdr-datasets) > #pisStage,
   #piiSweepPanel.pdr-on:not(.pdr-datasets) > #pisListCard, #piiSweepPanel.pdr-on:not(.pdr-email) > #mxCard { display: none !important; }
   #piiSweepPanel.dcs-open > :not(#dcsView) { display: none !important; }
@@ -10621,7 +10635,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
       <h2>PII sweep</h2>
       <p>Find and manage personal data in your datasets.</p>
     </div>
-    <!-- The doors (datasets, outgoing email, SharePoint, Box) for a reader who may see more than datasets. Drawn by the pdr* code. -->
+    <!-- The doors (datasets, email, SharePoint, Box) for a reader who may see more than datasets. Drawn by the pdr* code. -->
     <div class="mx pdr-doors" id="piiDoors" style="display:none;"></div>
     <div class="mx pdr-bar" id="pdrBar" style="display:none;"></div>
     <!-- Everything inside #pisPickRow, #pisStage and #pisList is drawn by the PII sweep code. -->
@@ -10634,7 +10648,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
       <h2>Swept datasets <button class="linkbtn" id="pisRefresh">Refresh</button></h2>
       <div id="pisList"><p class="dash-muted">Loading…</p></div>
     </div>
-    <!-- Outgoing email: the mailboxes (for a reader who may see them), and one opened. Drawn by the mx* code. -->
+    <!-- Email: the mailboxes (for a reader who may see them), and one opened. Drawn by the mx* code. -->
     <div class="card pis-card mx mx-home" id="mxCard" style="display:none;"></div>
     <div class="mx" id="mxView" style="display:none;"></div>
     <!-- SharePoint or Box opened: drawn by the dcs* code. -->
@@ -22834,7 +22848,7 @@ function initAssistantTab() {
 // get_run_report), so the card count is not the skill count. MCP_SKILLS is the real total from
 // mcp/tools.py, and mcp/test_parity.py asserts the two agree - so this number cannot rot the way
 // the deck's "17 skills" chip did. Add a tool there, bump this, and add it to a card below.
-const MCP_SKILLS = 40;
+const MCP_SKILLS = 42;
 // The full registry, in registration order: [tool name, title, read|acts, surface scope].
 // mcp/test_parity.py asserts these names AND their read/acts flags against mcp/tools.py, so this
 // list cannot drift from what an assistant can actually call. A blank scope means every
@@ -22877,6 +22891,8 @@ const MCP_SKILL_LIST = [
   ['set_schedule_state', 'Pause or resume a schedule', 'acts', ''],
   ['can_submit_run', 'Can this run go for approval?', 'read', 'portal'],
   ['submit_run_for_approval', 'Submit my run for approval', 'acts', 'portal'],
+  ['get_email_sweep', 'Personal data in email (Inbox and Sent)', 'read', 'admin'],
+  ['get_document_sweep', 'Personal data in SharePoint and Box documents', 'read', 'admin'],
   ['list_pending_approvals', 'Pending approvals queue', 'read', 'admin'],
   ['decide_run_approval', 'Approve / caution / deprecate a run', 'acts', 'admin'],
   ['decide_policy_proposal', 'Accept / reject a policy proposal', 'acts', 'admin'],
@@ -22948,6 +22964,11 @@ function mcpCapsHtml() {
       'What is scheduled to run, and where alerts are routed.',
       '&ldquo;what runs tonight?&rdquo;'],
   ];
+  if (PORTAL && IS_PORTAL_ADMIN) {
+    read.push(['✉️', 'PII sweep: email &amp; documents',
+      'What the PII sweep found in your mailboxes (Inbox and Sent) and in SharePoint and Box: how many carry personal data, how they are rated and what kinds were found. Never a subject, a file’s name or the personal data itself: those open here, in the PII sweep.',
+      '&ldquo;what did the email sweep find?&rdquo;']);
+  }
   if (!PORTAL) {
     read.push(['🧩', 'Qlik app &amp; lineage',
       'This app’s tables, its data model, and the load-script lineage upstream of it.',
@@ -33928,18 +33949,19 @@ ${HDRS}
                `<b>Sweeping switched off</b> for a dataset does the same, on every run until it is switched back on, and its Compliance section says it is switched off. Its last sweep, opened here, says so too, and whether it has been assessed since${ADMIN ? `, with ${ui('Switch it back on')}` : ''}.`,
                `<b>An on-premises agent</b> sweeps once it is on the version that does: an older one assesses without sweeping, and its run's sweep reads as failed, saying why.`) +
           tip(`To sweep a dataset regularly, schedule its assessment: ${ui('Schedule')} on an open sweep sets that up in ${go('schedules', 'Schedules')}. Each run lists what changed since the sweep before.`) },
-      ADMIN ? { h: 'Outgoing email', body:
-          p(`The same finder can read what your organisation <b>sends</b>: every email that left an Outlook mailbox in a period, or each one as it is sent. An email that carried personal data is listed, and can be opened: it is shown back with every piece of personal data cut out, and a labelled block in its place. Only admins see it.`) +
+      ADMIN ? { h: 'Email', body:
+          p(`The same finder can read your organisation's <b>email</b>: what an Outlook mailbox sent and what arrived in its Inbox, every email of a period, or each one as it is sent or arrives. An email that carried personal data is listed, and can be opened: it is shown back with every piece of personal data cut out, and a labelled block in its place. Only admins see it.`) +
           steps(`Someone with admin rights in Microsoft Entra and Exchange Online registers an app with the ${ui('Mail.Read')} application permission, grants admin consent, limits the app to the mailboxes it may read, and makes a client secret. The app your SharePoint files are read with can be used.`,
-                `On ${go('piisweep', 'PII sweep')}, under ${ui('Outgoing email')}, press ${ui('Connect a mailbox')}. Give its address and the app, or choose a saved Microsoft connection (the organisation's own, saved once by an admin as a global credential in the admin portal, is offered first), and press ${ui('Check it can be read')}.`,
-                `Choose what to check: ${ui('Emails already sent')}, in the last 7, 30 or 90 days or between two dates, or ${ui('Each email as it is sent')}, checked within a couple of minutes of leaving. Attachments are read unless you untick them, and emails sent only to colleagues can be skipped.`) +
+                `On ${go('piisweep', 'PII sweep')}, under ${ui('Email')}, press ${ui('Connect a mailbox')}. Give its address and the app, or choose a saved Microsoft connection (the organisation's own, saved once by an admin as a global credential in the admin portal, is offered first), and press ${ui('Check it can be read')}.`,
+                `Choose which email is read, ${ui('Inbox')}, ${ui('Sent')} or both, and when: the emails already there, from the last 7, 30 or 90 days or between two dates, or each email as it is sent or arrives, checked within a couple of minutes. Attachments are read unless you untick them, and emails between colleagues alone can be skipped.`) +
           table(['Kept', 'Never kept'], [
-            ['Which email, and when it was sent', 'Any text of an email: its subject, its body, a file name'],
-            ['How many people it went to, at which domains, and whether a domain is outside the organisation', 'The address of a sender or a recipient'],
+            ['Which email, its folder, and when it was sent or arrived', 'Any text of an email: its subject, its body, a file name'],
+            ['How many people it went to, at which domains, the domain it came from, and whether a domain is outside the organisation', 'The address of a sender or a recipient'],
             ['Where each find is, and its kind', 'The personal data that was found'],
             [`Each attachment's size and kind, and what was found in it`, 'The attachment'],
           ]) +
-          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, the sender (when they are in your organisation) and your admins can be told by email when an email carried personal data: the notice names the kinds found, never a value. An email is shown by reading it again from Outlook; if it reads differently now, it is not shown at all. Opening one is recorded in the activity log.`) +
+          p(`An open mailbox lists one folder at a time: ${ui('Inbox')} or ${ui('Sent')}, over the list, each with its own numbers. The Inbox is that folder itself: an email filed into another folder, by a rule or by hand, is not read. A mailbox connected before the Inbox could be read is read for what it sends, until you pick ${ui('Inbox')} and press ${ui('Read the Inbox too')}.`) +
+          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, the sender of an email it sent (when they are in your organisation) and your admins can be told by email when an email carried personal data; of one that arrived only your admins are, never whoever wrote it. The notice names the kinds found, never a value. An email is shown by reading it again from Outlook; if it reads differently now, it is not shown at all. Opening one is recorded in the activity log.`) +
           note(`Names, email addresses, phone numbers and postal addresses are in nearly every email, so on their own they do not list one. Personal data in free text is found by pattern, so treat an opened email as redacted to the best of the finder. It reports afterwards: it never stops an email being sent.`) } : null,
     ],
   });
@@ -34957,13 +34979,15 @@ function pisDur(sec) {
 
 // mx:js
 // ============================================================================================================
-// Outgoing email in the PII sweep: a mailbox's sent email read for personal data, and shown back without it.
+// Email in the PII sweep: what a mailbox sent, and what arrived in its Inbox, read for personal data, and shown
+// back without it. A mailbox is read for one folder or both (its `folders`); the list and the numbers of an open
+// mailbox are of one folder at a time, chosen by the Inbox | Sent selector over the list (mx.folder).
 // The API (/data-quality/mailboxes) says whether this reader may see it at all (org admins); for anyone else
 // the card stays hidden. An email is never held by the page beyond the one on show, and what the API sends
 // of it has its personal data cut out already: a piece is { t: text } or { k: the kind that was there }.
 // ============================================================================================================
 const mxApi = body => postJSON(`${API_BASE}/data-quality/mailboxes`, HEADERS, { app_id: APP_ID, ...body });
-const mx = { list: null, id: '', data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40, timer: null, linked: false, asking: false };
+const mx = { list: null, id: '', data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40, timer: null, linked: false, asking: false, folder: '' };
 /** Outlook's mark, worn where a mailbox is shown: its door, its tile, its head (and the Overview's badge for the mailboxes). */
 const MX_OUTLOOK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIQAAAB9CAYAAABj2ct2AABDVklEQVR42u29eZwdV3km/LznnKp7b3drly1b3uTdlo1tbA9eMJadQMCQQAJIExIIyZdlMkm+xHgSBjIhshL2CUsyX+b3TfaEmcwgzZBMAhOYxAgTsMELNpb3RdZi7Wqp97tUnfPOH+fUqXOq6na3jAGbQb9fq2/X7Xu7bp23nvd5n3c5hP9L/jEz3f4lyC03U14c+8Mv82UM3CQ0rieD9YKxVhgsJUBJIJOMKSmwTwKPCuDuBPjSj72GdhSv376d1U03QRMRf69cJ/q/wRi2bmW5aRNpAPjAP/GaVgc/LjT+JTGu7KRoCQZYA8gB0oBgQAJQBCQSSAQgAOQ99BXhPkH4dD/Df9v0ejpSff/vG8SLHBU2bYPYton0ez7LK5Yux22C8IsjI1jNAyDvAqRhJIElg4hBEiDB1gCEAUuABcDCgJSA6LSAtgL6XRwmxn/cN4FP/qtNNLl1K8uNG2Fe6mjxPWsQm7ezKtzDb9/FG1PCR9odnJ3NAJwjlwwhEBiAMwJZGAOXSCHKYywMWAAmlVBLRoDuDHY+uWvw3tv+dWsrAGzezGrLltItfd8gvtuGsJkFbge2EJl3b+fT0xF8tJXgbTwATB+5BKQAaL6FlxwZQflc8DxZ49AjbahsAHxjR/bfxsez3/gPHx19bvNmFgCwZQuZ7xvEiwQV3n03/4yU+HC7hZP7U9CCQYogRHWxF1j4edACkgEwTEeBZ2Yh79+RH5bSvPeDv9X6s5cqWnxPGMRmZnE7wETE77qLz6MEH2+38SN6DuABtCRI2bSwJ7DwC6AFWtLoR54ieXyKIKE/yzq/7f2/3X6Kmen220EvFbQQL3Vj2LCd1RYiQ0T8y/fy/2tauE+18SPdKeg8B0PYG9kAYABM9rFxjxmAcd/D5zk4Fj5fe60/LuSpJxnu9roaUv4wpLp38wfzXyUi3rKFzObNrF4KN+BLFiE2bmW5zYV6P3s3X5a28IlWBz+gpwHkFhWeLz8QQ9BkIeQgBu7dMcDsnNGtRMlOW8HkZrtG/q73v7f1TQDYuJHltm0v3hCVXoKxJG34EuSdN1O+YTOrc38E75YKv5UqdPJZ5MJASrKRw7fKD5oeDzMqMkBLAg8/leHAEYNUgYlId9JUsdE9wXg/9+VHtmyh3HILaGtC3zeIFwQVfvI+vlYl+GS7g2uyKUBoaIGYKyy08ItCiyHPVw2IDNBJgKd25Xhmb452KkAgELOWQsqxEQmdmXtYi1s3/ybd/WJFC3qpoMJGQGwj0hvv4o4axfukwG8oAaXnkEuGlAB9K8RQLJJ0DkMLYitYPbMnx9N7crQSAWJAEoEITIDupIkCGy0MPvr043t+5y//8uyeVTlhXixo8aInlRuZJYh4G5F+0/38g7QEX5djeG8+gOzPwYCgmECGGohjEzGkZmJYfS0PIZ2GGl4bPJ/p4vVckk4GAaS6g8wMciNUW7z3vPXr7t78u9lNVvIm3rqV5fcRYpGosGE7L1++Gr8rJX5FEsBzyIVNQH1H+MFi3kcwkErgwccHODxu0FIEAtnnQRBEEOTuQKK8k0hFzGCmT+Zz2LxlC029GORv8WJHhdd+k984dgrulWP4lbwPzrowLKCY5g8jzWLDyPnu+EWgTvG3QUAvAyZmDUgUx9k/b4hhGDD2HlS9TJt+bjht4dZkBPe+/8P8hk2bSBN9d9GCXmQKk9h4CWjbJtI/cDevEcvw4TTFT1MOcA+5BFTjXfwC8YPnSzoL/nDwsMY3Hx8gTUpkIBTI4FDCI4a9+ATk7UQqKQDO8afTOd77oX9HRzZuZLl163ceLejFJDDd6WTnGx/mn5AKH007OE1PwEgAEk52fgHcxIks/EJ/p3icEHDPQ31MTRukikDRwhMkhUZSPidAIIIhAGMdIfIB9rLBr/+799B3JVlGLwKuYN0Wkbnufj5LjOH3kjbeih5AfeSSoL4T/GCx0UT1eRhgNAWe3pXhyZ0ZWqmNLgShRAbAoUPFGLhEDbKIkadSqFQBOsen8z5+433vo72bN7PYsuV2AFvM9zSH2LCdFYgMiMx1D/MviDHcJzt462AaWg/ALKAWww+GRhOL4AdmoWgCzdGEIUAz0GoBew9pPLFrAJEUvMFxB3Y/U4VTFHyC7DHtfheAGmhj5npGqxT/UrVw/3vfO/uvbB5ki9mwYbv63kQIiwoMIr7uPr4IbXxcjeIW3QU4hxYSkr4NUcALJUoR2yqqVAB7n8vw+NMDCGE1B8EEIoIAR8hQuI7oGIJjCNEEYGadKilbCbDzsSNfuPPzd9326J4ffRRg2rz525cs+w4jBFOJCsA1D/Jt3MI9ooVbBhNG8wBMBMncfMdz5Y7mpqQUmqMJPoFoounv+DuegCQFun2D+3Z08c0nemBi+ztcvCf71xfIoBkwHKOFRgVR3GPNAIjkINc82zN63cUnvXb9FRffc90l23998+bbacsWKtCCXrIIEcrOV93Vv1KNpJ+Qo7hRzwBsjBaSJDlHSo5+Wz974n79heIHUYrbWJ1BMLBv3wDP7Oxj0GcnUQPEBCHiKCJEACqQgcnCHzUgg+cY5esAQEmhs14m7/nfj6PfnfpqInHrP917w31W/t4qt23bpF86BhEko9ZvfTgdOeeS95DAb4oWWnrO5IIgSRAVhhAaBQl7gt9NN0HGfm8nwNSExlNPdjE+niORBCXtkoXk0BsDlYYQGoOPLFAhnQ3GUBBQMKPdlvzUQ7v00w8eUK1UDAj84WTV8Q9+/vOv72/YsF3deedNL0iyjL5jqPDPfAPa5pNqVFylpxkM1kKQLNCAPDKQNYTg+LclmliETkEMtBTAObB7Zxe7d/VgDJAqUS4cVRRJoBo51Iyhxh1ouDGQS6srKdCb6eFrn79Pw0C21DKw7j1AArf+473XfPmFQgv6dsvO67ceGmudsXozSXGbUBCmp3MikiSIasYgGlAiMIrGxfw21DYQ2xL8lgTGj2R4+rE5TE1qpInVE6zdOlTgSkgZEcY4/KQhRLL4verzVEEOKQTuv+NBTB6e4kRJLdFWxIaloE+20sHmv7vrhmmbQX3+yTLx7UCFQna+7M7stenpq++RI+LXua9Jz2oDkAJAzAAHp8zuP3ucy8fzkL3FhJGNEvYwGZrtcZUCWc7YsWMG9359ChPTGiolMADNgRwdkEQNjklkJfzUQ4ikDoikYQ5+r/o8A5LQWTICAyYIUtp0jeYMhM67er3Wvbdcfc8tNp1OvHHj85O/6QVFBdcDsf7zvDIZwQcowS8SAaavcxKkiEJXYF1D7C5CtKDa8W+ZH8yjQApjm3IUAYef6+Ppx2bQnTVopQKCrOV4d+CQwaOEh/0KHyD2/MKjChAjSIAAEY+gOo9otRI8df8z2PvoXrTSBNCOoxjkitpKkgAR/3FfHHvvHfe+Zty6kI0nhBbihRGYtisQ8bZNpC+5I3uz7Jj7RQe/aLra6K5DBXcrcoAJHMSIdbQoUaJ40YmGkU21j9Uws/iuWsDcnMYD90zigXsnMNc1UClBwwpQkdjFDE0BSjgU4PCuDsQn7ZCBmb1YVUOAyuMSLRD8rj1uPweB3R1DgpTmnslM1xC1fj7NVtz7ukvv+jHLJ4hPRNCibzUZhdut7Hzh3/JatcR8VLbET0IDJstzIUiBqIEjBChRPBYNKNGAJC+khE0chJLPzOHZx2aQ9w3SlvS+3N/1DrHKO7yJM7jfKc6TitCR7PkVJBE+h1HjFI08gixCpInCY199HEf3HEVLKY9aZIpzBUhzLqmlFBIwZ5/K+7P/9guPbzhg0eIRXkj+ft4GsWEzqztd0uWiz+U/JRP6iBgVp5hZrcn6OOEJohjiFgggQUMMwZVAUew65tMmFusmyFjXkCbA9NEMzzw0hWOHbJZSSgJ5tbGy6MRBZBFnMKmapwgWmwDISlhZdw1NRoHoHIgZO+54CL2pHpQQ1iDYaSAORYUhgNkQE1pqmTC6d4A5/7f/66FXfAoAbIh6c/7CGYTrSsIWMuf91+65qpN8TI7KN3EOsMm0UELGC1pBguh4EGoORZG6NiG+lRS3AdIU4AFjz2PT2PvELFgDaSJsc2c1lKQyhU3FXR+ks6mSwQxRxH00bwyEetg5DC2qYWeSSEwfnsJjX360NAangZBDOzjDIHbIxKylaElJHWjT/xvSg1//3I5X7NyMzQK4HVtQl7/p+aLCBZ8e/DJJer8cUctNb6BJkKDEXi2S8y/oQm5hMQTzRN2EMLaYIlHA8X097HxgEtPHM6SpdHefC/2ostAUZiYRIQNR6AYochURUaRFIEADkfTfmZGkCZ75+pMY330EiUpAzKUxOOIljMuleEFMuJCNTKqWSWP6x9nkv/W/HrzyPw5DC1psDgKbQdhC5pw/mb5UdFqfUCPJq3mQgznTlEhJkiz8S4BkxU2IBpSocQcaYgzDFczFiE7kfm6lQDZrsPuhCRx4ZhaCCIkSAAeQHN7dVJa9EVekaArcANnLKAiQTKUYhYqx1LSGYepkbHgwjLSVYOrAcTx91xOQQlgUQIgMzmADA7HPu0dEYGYtSUklxqDN3D9q3XvXF755zSObwWILULzTIgyCmeCqds7547l3UyI3y1Y6YgbdnCRJUkQkAJICUE5llNYwQqMY5hpiAYqeF8EcJjqRsYigCDi8cxa7vjGB3kyOtF2iQuQiCpdRNQgMy1QiqogiqrqFBmSgBgRoCjtdqJmkCtlsH0//82PIe5kVxkKDcISycBXkwmH72EUhxd3PzMxkEjUmtRnMgfPNn//Glb9nT5VdRmYhY7gddN5KJHky89fJkrE3m+4sQFyiQrj4SniUgBziOr4DBLPIP7RaQPdYjl33H8OR3XNQSkApAeKAKxTksYYAVMI4xfBfdxNlyrsZ9odxhiGG4xY8aSn0J+ew+56n0Z/pQUkJMhyhQ8khAlfBonQZ/piLm11qXRDJRK7AIJvYuk6Yt5/6w1fpLVswr0EQtrLAJtLrPjH+GbV85Y/lMxOZUFKREkSS3KKXRkEiPFZxHcMI5mJchxjOR2rJL23T06SBw49OYu+DE8j7jKQlwEQgsJeRPV+gCpuvVDT514iGO9sbD9dcA80XSjYQUOG4gFIKgmAmdh8xBx/bK3lgSCpnDMXCG5R8oSCTzggK8C+wgZzXp8o0FQbytlqV9LLDn/6nb1zz4xs3shxuEFtZYhPpMz5y+F3J8pM+brrHBiRFCikgpKgYgwBcpwxJYQ1BwhvFfAva6BaGRhvDk1/CKru2VmF/H3u/No7J/V2oloSUAt5BUqAvhMZA1YiC4qRTJbKgmjqJugGcAFoUEUySKPQn5/JDjz3HM4ePKyUSksJyidIAADIBShl4LLCuhrwmAi4dQfFzqQ4yGDxI5co0y47+wj9945o/pvl4wzn//sDJuVFPUpIsAWcklCRIESy6KI3Cu4rSKLwrqRqFqCev5nMN8xFMOJ+cpAD6jCP3HcfhhyZhDCNpS+cag9Rj8YIIGYIFFHVjKLOU5V1WGIMkxGJTzSjmIY8BnKtEAUab488e1uPPHBTIjVRKgQw7NxIQRlO4iBAZAhLpSLCXd93fZpTGQMyF+zCCUhjdP9zJ2uubJc3bIQHkWY/fLpcsXWZ6EzkpqdgwiIx1NFY391eDUV5kELu/S34NuFhAJ+EWl7YwVqLyhAkMDuCucGzkpW/7emZAJIBMgamdc3z4K+PUPdqHbEuo1BU9FlbjHSH7nxkEA/v3vIGZInKwbsJQKKmzjyjANlehAw7ArmyOnQthpxMw2JbF+ePuOzOEkFBK8MyxSX30yX3oH5tVKklIpAqs2V0Xiu7VIjwuLh4HF5icwZuCIjqDbZIn3SqJ3PS1UiOnzNDs24dp3O71/MOcDxjMxKZcfCIGE7tLgHjhHP6ROwsufi4WQZTLwwiNpHIcIfetHGeABUN1CNmMxqHtR3nikWkiSVAdad/LUBxDcRBpUxxzF7kN4W4oAYbh4ryB0kSLgIu80RMXsF+aqjeG0EjYHafCGCwq5INMH33qoJl67ogkJqFaCdhlPgsjQvD5hT8fuIUvjID8nRPFC8UN69wqk73Y7PNdDAaTtnnct1Cj5gDi0z+2p4NZ8bRQrbXgjCElkeMOQhQcQqJGLj2xLFxHQTYRkM/nTzABhkzt+049PoWjXxtHNplDjkhvRYJoiJsIjvm/HRpOhf1Tg7AUiFaocgeav57BdYNDSgkpiOeOTObHn9lP+UxXKZXY503pRiLO4COK4FjhHjx3KHhCoFF4HhHebSbgEgxmw4AkY7Jx1YAjNqQbN8tNwsuYcnunGIcKRDAwECTAZJzrKG83f9cTAWRKEHWMxrsSUbnry6jIZ0Wp+N++FSAB2RYYjA/4yN1HMPvMDFEiIUck2BSGxLHmFr5pGZEHCWEufZbPjBZ3srvnCymGijueUHwyj44gCHbugJoQwnIRmSgMuj09+exBM3fouJJCkEgtKjj/5RfSgZRFPLIusvwIrsOZyGY+C7frZGumCsIWj53fLR6zzZ4SoGGIV9QN4vbbCQAnK5Xqz2jJxpQuwhRnLZxxlHwCIRcI7zh3cYsFKe5yhg0PiKh0O0F6nEKU1wzREgAzjt17jI/dN056YKBaEkxkh45SedfU34BL3+QJFTW4E/YXGEXlNMqwk5khKGQ4peHF3AD+9wpjkErCMMzM/sN6etchwZlOZKoA7coA/LWJId9wYViBf3XIYLNKpUspPqYJPj5xWQJA8AZgXR6zXytmA5K2eqnGKIEtOO+qVfLJrx6Wg762CqQx8FTLlZ1bJGZ/gZgiF11auffdIVnk0jcLakYLw4CyqNDb1+Xxuw5jbv8cyZaEaikr06M8D+9bQwQICQioWZoNVyK8i1wjjaDAGGxvv2PxMf2lkEq73wMJyESgN93NZ3btx+D4tJIyIZFIu9qFT+Tw81tUZOMMq3JxiYu/JKLrVp5BzL0KhCyvV/n5Cj5hDGOko+oGsRnAFgDX3tTG/ocVju4fQEkBNpYlFudGJNxiG4cKIr6ugXGUIjkFRLQkmyH/KQgQNEN0JLivcfTOQzz50AQxM1TH1gGwKSMIalhqDhg24usSM9nwJL13KUIyx9i5jIKocBVMjlhXXEOIEkqBTW5mdx/Sc/uOSDCETFN7Z/q/7Xy//+zl+Xg7KCKIwgjLuwwF2BHbiCjkDQjOGcHNY42BA3LJyLXG8jVLoIYABJYDOPXMDg7v6dpOVscXmB2fgHEf3ZKU0DrLi1e56wNHUnIOdye5gN5ohkgERCowt3Oaj991CIPxAYkRBSEqqwP2FyO60w2icNhLt5HrCM7MLQ55Ol4cCkJUdxEjZCvgnNjDumADFhJCCs6OT+r+7oPIZ+YSkSSAJBhmzzlCt8VhfO05R5mcsggSQm6gQvrwOUSL8jNwgBtUMQaLfAzDjHUXrcDQ0qpdE8AZFyzBkw9MIutrUGIhrPyjwpJGzx+MR43iRA0FgkhAvsI4itzPzAxIAdmRyGcGGP/SYZ59YopIEOSIrcCznzr0S841hKwpNL/iZ0fIKIQJrvAMCpGhzkHYJZXYlcQVkQSDndZg7AImCugPdH/PIZMdOiZBJESqIlYPiOhUqVjs4NQFlaEkV8lZDYrjsJS5sJu4bpFcX2loDESMLNdYsqqFCy5bPdwgDu7qYe2aNi68cgXuv+MgRpYJGGMq11GULsDVWnjUqFgsV3w9QuMwsKRREKYfPsYT9x2GnslJthUgyBoiVXOzVC8I5XpSnwLEKGL6klRyfKcVghpT9EYedp1FMJUjgyzZNBBSgolYHz6W62f3Ce5nCamkUAN9WFgMnKIgLGNBPo1dYFV5owXREorGz9iIvNtAaMwuEIiM2t14xXfYgd/dXoZXveFsLFvRHm4Q7XYbgz5w0VXLcGjPDPY9PYvO0rRuFBQagfG5AqszN4SWEULYBIToSGTH+zx532F098yQSARUW/kCW6KmzFscRkaqlY/JK3FXsQBFStg9ZwtJGmJvYqfiw/tgjgzaluFTosCzXU279zOOTihIRZQkwepQsNoUR8OB0bGTxxlUsWxCRIm9IFU5Zy5DVVTDy4JHBMYgJWF6uocLLj8JV1y3Fr25bLhBoO2gxwDX33IqvvLZAzjw7CzaS1JrfcbEiEsikJWLoE3UIkAqCB8zREsCzJh+8CjPPHwMZqBJtpX9HedvCBVZk5tJZO3iUUUXBxBCTXlXUXChaIjhVaNTLtKSYLDBcwc17T4ooLVCouBDBCqJDAdyMwXqYUljyIWqVHMJVCBLKF973lHoCbHCG8byHJS3s+NdADA93cPZF63E6zZeBKMtm5u3PJsIMAaQSuDGH12LB786jmcenABIQHWUI5jG/23hdXSCsAJwEBA5fs4MSiRICQwOzfLMQ0eRHekRpRKipaznoUBxC22BrW5RM4boSoQoERLQJgRwYg/CcKwaBoZmXrA9ASjJmJrRYtc+0OS0QpIQXCV0U9YAHEv4FsKFN05vDJHCQfHfDlTHUplnz48KXloYQIlsDiFcDcmglwNgXHnjGXjVa8+GEoAxlgM1Rxm2xsCX/pvcys9X3rQap5wzioe/Mo7jB/tIOsp2txjjDEFAwAAsrJrpXAcX15ENqC1hBjnPPTyB7s4JMIOoJV1NYODrK0AZgm8cIdTkzdJfh2SxQsYoUMHq1IO9IFXebU7uTRIgzw3tfE6LAzaUhCONhcHGdsnB0oaqqbT8iAuyWtw07u+yexzaMwf5IEYcSvqz5lKgCpCBJGByg143w5rTl+D615yNc85fgbyfQ2tAuaEUi2rgKK7joAucdFoH17/5dDzz4AR2PjCBfC6D6iTWhXCh7CGI2I2VfhMBCIH+c9PcffwY8umMRCpBAjarJwJoRSi+sA+9BFdBvH6SsRhDMYGBvbWKv+U5QRDWkQcW4yHbRkASkMQYP6bF7r2g2W6CNC2ufCUnEqeG6tK+8LczO6JIzgBEKEIFEXT4oSnMVXp6wrEg6AmYNepBN0PSkrj61etw5XWnoZNKdOcyKBmkygGc0IgaEkA2sI/Pf8VyrF43iie+dgxHd89BtiRECsAIBLlD++HaCtzNuLfjCAYHZgmCIFLrPjgoEIkhNRYZBbOXyKkSVSJK7CBWmThGbqpK2hHicIWsuYuuEqDf17R3j6Ej45JICKRpcBKigiyVxfOFHkBYyGE/EgVF+vAydqDdea5QajwMrnxea0eBGgkGCUBnBnqQ47TzV+KqH1yHU08dg+nl6PXsSIPqvxMyCA7I2mAOGF2R4Ipb1mDfEzN49r7j6M1mSEYS778plQAIg90T3H92Ctw3RKnLShqOqKGPqji+mlyEl1yT36Kaiii3QIhlvJomVdUbgvCtwCVmNxoVjIOHcnpuj6D+IKEkrbghxFo9kQ8dqRI6FgvPVa+HWthWpR6B5sbu55BIcnBOZV3+oJthZFkL6193Ds67bA0SMGbnMrQEQQpqLLt/3kOsSAB5ZvsNT71oDMtO72DXfRM4/NQMSAmo0QR6us/Zrknk431CYquyLd+IBRZPfkIBKVA6ChiPChm8xFsgTIwKXCGYFFXaFO0KsTpoDdVY364SYG42F3t2M00c86Ekl0pBkPiOW2WDhLSV9FFGD4xSsaMggqjK1iFCwPeossuoIiDyHBNJAeh+DjDjtCtOwcU3nIlly1sY9HIwAS1B0cBV8UIZRJAxRtYDkpbE+RtWYeW6Eey+9zgmdxxhTPRslUDi/qzhQHklhCzBt6GJkosVC11qAQWrprLaIzSG0ABqkUcgMYX5jBDq2YWSxhh6bo8WB/YJGKOgEpe+hzcCdhXbZZjrcjuuArvMmsJXMnFAginiWuwNOwJIjtGDXNxWAlMpSxdRWDaXYcmaMZx34zqsOXcFRG7Q6+ZIBflkXXVUwqIMQlM8w8HXP3Lly4lnhgE9AFau62DslBZ2y5z2be/B5LqsGygujAhKpgOBhoUdpFAU0HARWxmOxcMgiWMNpgLb7HxPmOEsYnlmnyQKiaUQBJYKmJrMxXPPgmamFVRKUImvYrZ3e+gnqCyTobKS2xficOQUAQ45EMOQrZ3w0QPFUZSpsJPCPVB4zF3GvJtBJAJn3nAmzvwXpyNNJfrdHImws69qOwIFafHw+tUM4tFHQRu3sly6BLmYs5XTWd+SydzYwRbRl0NZPxijZ3X/M954JpauX4ldf7MH3cNdCCW8rxG+XNpd1MKfEbk7D3E1k68VLN2KMTbjSQCELFVFcJTZ8SEcYvJe8ggQSCVANjC0f7ehIwcEQAJJKyjBdDlNhtUgAoMoOUqJDAhlah82UxSx+XCaG6ocA1GMvbvkCtm1kRnnBrqfY/m65Vj3qnVYduoYuK8x6OWQHhXCudxUzs4MRio0IwQzrb8dvGUTmY1f6y2FaNGxcc2z0waDAUNrmxUzxrFZY+cdwP3MDlLYMIxmyBahfempULNZmVbmMlYuHlNRtBJIMwJc+Y6gmQYwOWPQY8xOM7pdlxByjJRdPScFVSJcEpFAH5AgQYxjRzUd2EUYdBVk6iCKS5dQkMOols8e926iHlvEkUMolxT+sMhxREWjQVDp8yAVjcT9kHcHSMdSnL7hPKy5dA0kgP5cDuVIY7wnWDhfo3Q2/rliyFrU1W2HYdLLP823Ept/M+ibtTp3vWLOEIxbcHY1CczGGQTAxliDcIvN2p6OLSyxz1FoCIWB+DuAXVk5e8IkCpgsmlrIFp9KsmIKAejNMY4dtYYhVZkg8gF2NRFKBEgFznqaDu5imjgqIST5FwMBD3BVkSKooPRVYmXISFVjqUQckRgRZeqCauk4vPLXqOjRLuzIDHJAM5ZfdBJOu+4sjCxvwfS0701x3RAQsJULKcXfE3+c7XbW7mfphSlnDFf8KZ9ES8x/EW28JpsRdpaJJGcILlI0bloKF8YBr9KV02DYz+oFA0YXhsIeCcCWMYcfPJSziO00leLSSSqzI4Ksq8rJQBIhbQNrTwOOHWUcnwCkcyE+yxm6Eals19L4AU2H9xLygYJKI5gvKp24uqiIiQzFpdColC9FibAhhSGBWzJx1TSVE3ZKMdYgn8vQXj2KNdevw/JzV4JyRr+roUTZUkCV8vnqFwM19Cg6/ZSbAsMXXDC1mqW5g1LxsrmJPGPDyjBIG4cIhSF4NCge2+cKVCjcR/EYXCJB+eVIlUMGEbgRcmN1bPEJezZtfNsbe/ohi6mxxj5eudpyhomJohmIy1yFECCpwN1ZjSO7mWYmJKQiqDRIhZD/Hl3WhrubgDjvQRQFNY11kk1W4QtWyBewhMZQVKebbgaShJWvOAOrrj4DSUsi62lIsu7BeHLvg9yaEZhwwBoFriMY1aQ2XgLadjuQnj/6aW6Ll81N5hkzJca4iWvuHQt3UTxm97jqOuCMJTQAClCDisU37C+ACVwIeSu3BuMRw4VMMlTrqBz7x2SRbNlKS4BnZ4MqbKHA2hg+9pzB+H4BaGlRobhDS12gqBuNDaHMK/jYsBrZROVp4RytipgQ8ABiqg7eirqr2JFG9HO0T1+OVdefjdG1Y0DfIO9rbwhU8YahUQxFAz98ncBeoXW3wSWfyn9JLJN/2D+uM8NIjLF8QQdcwRhTooEzADYcoUL8s/GPC4QoXEbJHdhXQXtSGRiFKBAEHMxy5LKhNkCKokNbSXsLHNpP0CwAKRhzU4aP7gX1ZyRJVVhQqbD5rjNXoeTzEiKKuePEe5VgFnmcuKIrQpZKOp4iIQ2V+k6C6WeQIymWXn0Gll661lYZOkOQfoRAzBn8d7Y3T8EdajyieAwgIUZCBMmG1Tn/iZdpNr+Zz8Bow1Ib+EjCckQXVRhUyKRDAlNGFgiiDPJI4bQCFyJ6pECJHsQmIpbwdYfWQNi3o9kPWYRS0lU4ceE+XHVVohijSwQmjmZGTO1nTB8WgCCWSSW/EcI8xWpopXYxuosrFTtEsbBEUaVKpaeyEMCKPhVTGokPOnMDGIP2+Sdj6bXr0FrRhu7Z6xKiAlBXz4vHRU4m3OaJGzhElVco1dIbTSpPy2YzY0CicA3aGwHKyMIZCJsQFeDdBBXV0EUhLpePI1IZhKhRtBGgRSjEiIgslRFHULRsjcIroYRWK2Nx5Glwb1ZCpr5RKO6BrJbKUSSUlYxPxAtQyOyhWwhS5hz4DiL2roGpWmRTqXXQDO5nkKvG0LnubHTOWw3KgaxrnCHEdWcULGzVIBDw6qoyWR3RWJQOMwFKG7wZGqwZXBiCKdA+IJMISGXkIkyICqbBIIw3CAoNgetGEkYbwiFFUd4hAqGGUHKIKLUsAEWEjBlKEiVtSf2e8pwjDBOrWXGmepQQlEMHRbBhRrOiMgYqk+9U43rNJ1cLvYiA3gAQAulVZyK9+iyojkLeN5CwSiNFEjbVigCqBkEVEhmTyYatJJyrUdqYK0xfkNYsDFsiGaKCCVDBI0IRVZhSlELgRgoXUegIZaUP13P61cjEGYIPoZjLLJ9vkGHflR0Kg4IBTa4KQyjIkRHg+Gyc7aw2djHVijY5iFWJKuX6VH3MQadV0XrYQBR9Ti6Q1AUBRgO9HDh9BdQN50GevgzcB/KeRYXqQhf7ctRdRPydPBEnP4K5CPCMaDYKBqByY04yOocxTIbhtQWvSAZoEKFDEVa6n0MUkG4282zfgDMDaBMtttW6i0JPoKMIiQhQx6NDGHX4NJAfG8zw6neQUnagrQ1IyUrnSpzMitvJ48orIqq3nAfNktHrmRs6AOohJvs+O4fn3QG4k4JvuhDi8jPAAtBzNtsqKlyBaryBfLJrPqMwLgJjZhhRRwivYDqDUcaQMmzcGnEpQoXytLv7ERDLSPN0vyeJ0R0Y6J5GkgKXrFG44tQEF56scOpSgaVtW2k52zc4OJnjqUMDPLS3h0f39XB8Okc7JXRSgtahxM2VnChHymOxZ6Zw4yDg2gxJGzDicjyu6chNNeHkeQERx80zUUldWYNJRVVVQ0UxodKLQATkOaAN8vNPgXnl+RCrOkAPQG47gkMjMA2uYBhKNCFG035htd2Igt9Txlhj8FsAhWKTCdXIIpIo9hoy/piEfd3MrMYZqwTefuMSvOWyDi5fm7oak/mLbh7Z18dn7p3EX33lOJ450MPSEeEKfIuQs2oUtuHEZ1rdh5MEaGccRggYU4pgXK2zDDqZQvUo1hCqjeOlKymgP+xprxXxRKgkrD/tZjArxzB45QUwF62B0AC6fkimyyBzrXiloS3F5VCaUYJqBJLqEUeDkdDJ/98ca4MIFdihRMQbOHQPpSahwOj2NVJi3HbjKG7bMIbVo6WWq01TIXLZFCsD2ffYjMbH/+EwPvG5w7b5tEAL10IngtfHG5SUmkQx9k+lEvnR4+jvO2xdR5hDpMrcd6KACFbzDGFpPzWM92zopgqNh8iqpP0MTIT8irMwuOY88FgC6rEfS1QklmQxVtGF2P54k97AgHTXoun5QodoeS2C65oESp1CwrAyuqItcOkiTIgIPoIoZWtFjLk5g/NWCfzl25bj+nWpD6OLRZJi4YnKBXdZOSbx/o2n4ocuXYJ3/uGz2Dc+wNKOQK5NRCw9OQvcRoEUhfswmuxnisK8sEix7JsgjvtFo9PkSolNlY5Q2TfKkVTJvo+Bun3o01ZicOPF0GetBA0AcqgQho3FBJtyalyZ6TVNrsGrkuUk/qEuI8hyGjTvQyJAUIXuYHzSypS5iaroZOANQzpjePlpCp/72ZU4dalA5oaKK9E0xyxG7JDYF3tUMduaixsvHsMdv30B3vDBJ7HzYA9jLStLhzmBsPyw2LZAUnlBjXDuLuh8LusPuKHDOiIakbLIRfEvVypei1xAMemNKsbUHYDbKbIN65FfdQ5YkTUECjKxQ+Y/NXGD+fSGJj4hGoWoOPXNEalkCDamjCaM8dEEa+ciTClBF89LMPo9g/NPkviHn7fGkBu7l2U0h8MtcOGmPaS7a6sN10ryEknINeOck1v4+/ecj9VjCv2BsZlRbay7KvQPbaykbqyyZ5zvK46F6qlNppmyPL3QQWCCZJypJOGMvxGKyIrde1hDMF6OtcfdAJU8B7p96PNOQf8nbkB23bm2/H/ApU9DfaiXQXUjWRqaraw/pkaSWA8vufZ8mHNUXElI8RASGQpKxjA6Ctj2U8uxZswaQxUVjPvsylnI4WmN47MaRMCqUYlVYxKSqBbe220JrVGcd0obf/LLZ+NNH3gCLUnR2TNVytKpmOXAzmVwUBUVtx/7TGRTm15VoHLNN8zhK6LK16Jd2wLEbBdmxRjyG9Yjv+QM65nmuBIfY6hR1Iik2xahMaSMXEcZiobP1wtkqBybFLoNV+SrTEAgDZfhZdVFFIshBTA3Z/D+H1uKy09NkDlkaDKGuQHjj/55Ev/9/hk8fbiPmZ4BscHSlsD6U1K8/fpleOcNy/0HEg1GccvLl+Onf+Ak/MkXDmLVmLQk05RTtMria/bZSNufIKD7GUw/hxht+WKdWul/U8ldFHoW6FAOCImiCBfnUz+ze3K9/Bzkr1wPs6QF6plSf3DGSQ25kfBQ5Ptp/pCSGhCBqiFqw+a2xp1T1XUwAbTkQ8fYeHTkCCkKqCySUAKM/sDgojUKD9y6GlJSDQGLhX3wuQF+6s8PYceuLkgRWq7xCcww2qA3MOCBxusuX4K/+tdn4KQlqoYURay952gfV7/rm8gybZNYDtorc0g9oSRBIM0YObWF3p4DmHlmHOmydnkrVeceBREF1eogqhPRgtcIsh1rvQxm7WroDZfBnHMykAXMeh4+TdQ0u6Ahg1mJJqpRhYyiDvu7TVFGS5QRRQogFRxFGQrMwvpi6z/ZhN9dh3eQvhZgmIHBr90wglRRNFsyNIZHDgzwQ7+/Hzv29bF8qcRYi5xLscUwSgBL24SVSxU+/8Ak3vSxZzHTM+BK0alwLuCsk1p483UrMTVnDcKP2XM8wpdzBbmVvJthyYUn47LfuwWnvuFi5L0MeXfgmD3XOYFDQmMMDBunv1iOYoyBQXHcRvOGGNztgcHIb7wM2dtuhll3MjCnrTFQxTmHvonjHQg5HOzB9UxkWbfQnKmc76uJU3g3wXUEESWh5NqFpaDyidiglxmsWSHx1ss6Xgiq+uBuxnjHXxzGkakcyzqELC/FrqJQho0t2M1yg1XLFO5+ZBqb//sBbwBNEcrbbjzJ9hUz169qQCz95wBDdzPIToJzf/larN/8QxhdtxKDiVmwsZvgsgmMIfgq0rzl40Jud+FvnluucPapyH/iNdA3rLdXuKdjPSJsGaxWjDUZh+8aK7eM5AVK4KLjNA/5bJCsmShQLN1IpFB6JmNKFdLHofaCSAJ0z+Dmc1OsHBG+v7UUoCyZ+7O7pvDA010sGyHkefVCcA05Bzlj6RKFP/niUew81Ldp3hAl3JYJr7hgCc5Z00ZvYPzUeJ8wiwzZRQ3a7aOpgWzKYNkVp+CSD74eZ77jaquVTPfc/B1T1PQDrB1nMmCjncEYMJe7cPLcHNBOkL/hOmRvvQlm1TLwbO7udAqQJwhUqrcqKtcjMowy9c+19DU13vk8JJ1tGnYhHFZL6RGifneFxlBWOJG7cDefm9ag3c4MI2hjDUKmVLJ8rtdVVmsslQCmpjN85p7j9g40XOmuY4y0BF62bgT9vvYZTwTl/KFh+wUuSIgk5DP24575k5fj0g+9AcuvPB3Z5Jy92yVqKMHONRShJA8G4H4f5vLzkb3jFpjLzwX6OTDIg6KMEIPjzxgZSrSiwxDDbuXoPxrCvor50WNBoxlqSICougqOjKC80FozREK4/LSkJiwVaPHEoQEe3T9AWxUq58LGUNRICAF85bFpP2m+GrUAwMVnjEBr9vkFP1kOhcEG6XQTX2ibagayScbIWStw8eYfwnm/tgFyNLVuxL2PiZDBIcXMLHjVUuiNr4Z+w/VApw3MZvGou4Yi4shthAaA0jhqr0XsRrTDC8N8gotLQ4ts46+Ymyh/ZzF8Cjv2fVaP0wZY1gJOX65qYbRxQz0f2T9Ar6utuxhacR0X3xZ9HIkk7DzYR6YZiawUsLh/Z6xuNTne4MuU3TymnNoaaQySkPcscpzy+guw/OWnY/en7sWRLz4OCILspBYxQUC3B6Qp+MYrwddeBrQSYC4rVTbmeVJ2sSIaj/qtdmqFBTBx07Jhm7AriozDeTxNYWiY9i4m8Z8IUihwWBgb3I4os3kE24m1bExiWVsM3b1t3/HMsn6LwYEx1JKMZSeXq7NUApiYzTE1p7FqiYqy0sXrVowpuw7R5sUcDOZkP3WOmet3qe9ct++YTTKS5SO48N9swKpXno1df343ZnYeQdJJrNp47lngV18LnLYa6Gqgm0WzMBkL76BMDY3FqBXUFmhRbi8RdnEVBLMcW8wL6g0LVUg1ogQBqqyXQ9BFFU7kYO/H2wpI1XClbbpn6q7Bp5m50spX3uXkQtpBptHLTH3mg3uQyLB0rWHBi59FgXYxj6uNKRMEk7FtUr72TCy9dC2e+6/3Yd8Xn4S5/iqof+Gih5lBWUNZDSOHT9JAtG01BSX/NESZKqbeRXMzyecXq10AC4pSrl/EVOVqaq6LQOEyKDCI2BiCD2OML4cf9k8WUm/FJ87vNgKXtcA2gbmudH+F6OCN2bgasboGMGwUERGQTzMoUTj7567FqjdejWePKkwcyiCFNRw2aG6eaHpzavprVHESTTp5xY0ELsQESSwiDHUdYp4imMgYGgwLRKxq3VZRyXh5QQUY/cwg13bOWJOTXzUmSscXVFIvGG3ATkHrJAqjrbpLKk5rYjaz86hQ/SQBagT8IuR34IZxEeFySdsfmM0wxpYpXDLGODgisWevRjZgKBVURXGDFXAjQFTqMavDDrkyVi3eWogDF8JulrUIaRPxUKQQw9wDV4zCTSkojikUPRFhP2Z1JZwkOt3VmO4bdFLZqMaevSqxQ8ROxBjcvIY8Z5y0VGHJiKqpxp6jHOlHi05VguoTAnXdo+nGpiYqKAh5bpNKp60lrFhO2L1b48gRDSKCFM2V1NUqymj+Uu1qcQ01KNpjKqjd9C6kNIqqaxDzuJCwWqoRGYLeV1ujGmoPIZyHPxuDRDAmZjX2TeS1G6IIEy87o43VowJZbnwZ/XBjKM9KABhkGpecMWJrIxvS4gDw5N5Zl8uooAGGuCQ02kWTilwLBAAgy4BWi3DhhQoXXajs7sCDuCEp1Bd85TkHLY4h+kaaSSxtsxkWsgZNv0VxCwflrAuElmaBOsrQKNxOKA0X0phSi3CGIcEYdHPs2NtzNyFXBpwyTlmm8KoLRtDtakjrB6LWvTq/CHo9mfGGq1dEwOQnOgpCPzPYsXMarYR8Zxi4sn0QuPb3ogIdnt9Ahg1uzXPgpJMlLr8iwdrTbMZV5wF/MaF6FOdUELUocNAlXzEAlLmNUs0MjKLcbrOcAIPmfERjREG0wPMFQviFLw1gOAkEvvj4bCP5K0741teu9ju3NLuMALsNQwrGzFyOy9aN4PVXr7Ad+0GSpCjn++Yz03h63xzaqQjuuKrOgZjZz4MQ8/DcmuEQWbSQknDe+QkuvayFsTFC1o/bEus3VvWuj4tt4hUN0KLJKDiImpy+YooJPpjfKIaFnE3rJxAkc4a5DXIp61YK3PHIDCbmtJ1bFLyrFARtGK+6cBS33rIaE8cGSAWCHs66C0kEfJLr937mbHRS4feTqM6W/B9fPoRuT/sUepO7qHEKbjCAb2HAGjMwyIBlywRedkUb685NQGDkAxMlAhuNwtRvrriiKw6dI6OocGaDiqjJi5WqqUklL49Rkdwy9cWiEO5dnqOjgOcO9bH1nknXihhfXkHWKD76trV45w+uwtFjfWSZQeLqLO2XNQRJwORsjrmuxh//ynl49RXLoQ37+Yk+nS4I41MZtm4/iKUd6XIkgasIBSlUHoeRRlPiEYs3kHACQG6n/uHMdQledlUHK1ZJZANjzw1l9rjsYWniBxxN24ml64pRBHJACTSVBBgvwB8Wcbx0GajmL0wD7Fm1spUQPvn5o+i6rGNoE8V2yUIQ/uKX1uH3f+5MnLREYnw6w/jEAOOTGcYnMxydHGBmLscrzh/FF37nEvzMq9fUjKFwF0TAf/jMHuw51EXb8YeaCtqYWKpEh00GwM2Z6aZQLXxxSDo7IwIXX9HB+evbSBSQ9U18fiGxNM2DU7gp91FNoVf4RMHjeDG1D01o0EAyUZWuhzlbCgjNSEp4bPccPvR3h/E7bz3F5x6qUj0z8Ku3rME7blyFL+6YwjefncXRqRyJBM5cneKaC5bghvVLfeq8agzaMJQk7Ng5gz/4H7uxYlRBa7OAuFWQ1DK040qjFSob0dCwNMSi/AigtX14ymkJlq9S2PN0D4f3DQCyuwj4u9yV9oWbs4dthhzPqgt2COSgojve1NVv5FJs6sLzRBJoHjhWFaqU79xGg0Ew1x7nmrF0VOAj//MgXnXBKF5z2ZK6URQXyzBWjCq85dqVeMu1KxuvqRliDFIQZroaP/vRhzEYaIy1ha2nrOTnqCnUrEwfbJx6z427FAELqKU8pCIuy4AkIZx/aQer1iTY/UQXM1MaKhVxssEZBlGTNlHbWSTaVTgc1u2vApe9KWaYIEXDUaIKRiIM++bTIUJuIRwh/Ik/2In7ds4hkYRM11M90hFPbRi5tqMG8uAxuwKYqjwtBWGQG7z9Aw/hwacmsaQjHToglrq5ebOTaqt8FfabRM55k6jz/X40yscaxoqTFF52zRjOPLcN1gac16/xsPCTuSoKNqfRIzkDXDtnLIJkhkgTlC1W7jITGwNxPbY3mpFKYKan8YYPPok7dkx5hNCGayKPFAQl7XAsFTymClJobd3E+FSGN7/vQXzursNYtSRBnuvAGJoLUKjCyochBFcLUYaFYgtdySGungjIB/YMzrqwjYuvGkOSAHpgAqPAPEaBQCLnuNGY49R6lT6FYtW8ISYNdy2CGNGgLzvep9QmmpDCFswYjChgtpvjjR96Eh/5m/3+7iZnGLoo8edmDaBADnbRhJSEO75xDDffei/+8d6jWL00QZ5XkWH+nEilHbOOEA3VbBjy3GK/0BAmA8BgACxbpbD+FUvQ6gjorEqGA6NAQxVYU1VVJVoy9Yh1OBJ4NKDG87ccAiaY7FJXyKIPithytQFSN8fyPX+1B//za8dw25tOxQ9fvQLtVCy4IYsMHOn9T07hD/92L7ZuPwByfZ4xMgyvuvJfRI05pWouozoWu7o/x6LIxDzEIkKLDOiMClx05Rge+fqUrfiSMXcod+GleBh7dScp5ngr65BLRI8X7y4ihCPbihm2pnj5lYbOykO0q55xuYjVYxLfeGYaP/7RKVx65ghed+Vy3HjpUlx8xghOXpZgpC39x+1nBsemM+w80MM9j03if997FHc/OoHZbo4VowrE7Ap05zGGKqmMtsYmkBC+lqC6ux9XC3VoCGE8QRWLhxh/PgBGlwicvX4UTzw4Y7czqrZwMepxLWPItoRc2c2vPsx84WijGREV2ZEtVAwMjVjLPMZAAZowGDkDo6kApYyn9s3ioWem8fHPAMtHJVaNKSwbkUiVbe+fnstxfDrD8amBHSUgCaNtgVVjNrQs4vJ5jSEYiYzq2OKigZSoKVCqG0G1ootOPAKdz0qIrPtYvTbBsUMpjuwfIGmJcs8OXwsTnxRH+4c1lJBxHEWgoj/Ml8AbRocUGLNEYoxZxxFqE0njuJIqvMq+54KBTkIYTSXYMLLM4LkjPexxg9PJlfQrCYykAmMtgaLhuAgrhyIDKsYQlue5qhES5L4A2UkiYknz3IxNZQ50oq4DwweMFXuzrD27jWOHBlZ0E1RfJVR2KqYqInCwtXXcILVQdBEbAkXE1G7jrTNFhJ0Q6jJGXkwPDk7QzO82GngFitECbjqLBEMqAilXMxiEXbZLCs13fpMxVCXr0FUQovZykgLqpNH4IzQZATd37s1rIM/DdYAAnQOjyySWr04wfmgA5fYtrc00Y2oupmp0GxyTRDehVg7JVTQrscyQIOSYEAL4kpQKwk1brPFPT2VN1MVFFXm2OtuawpoBY9zcw6I1rhhjyAsSxnl/RrivhuMNwo5Yk6MttE5fDs4aRJghia6F0uPPK+poeJMVJ6dxjoLnQ5iFky7Px0VUDIWFBJhorzCcf4rzniZXshMN1SGOagzIVI1gHr0ieL4pE9gUKZB5Psbgtjl06EBSALlB6+yVUGs6MFmwDeMCia750uPfKqEo1l4bYGy5gkqobNjBMPmQh09daTQKXpRK2TQ6U9itU3eI8T+66j6Y7HOyvVQIcE4UbKcUctnqEI3ISIK2P/e9SdDCEKNZHFKgGRmEsMYghecPEIQl15/lK08bQ32uC1Hzpch5nhqKpis+rCCHDZC0BNK2KDvUmowBvGhmGyXh6tWPw3qNo+4RYwBD/BUBMCVCvhvZXJ+EEm6UYczGA9kvMoIFK6nrCw+z8MLXjmGIm/AGIOxgjUSBuxlGrzgNnUtWw/TY7u8FzI8QODHjWIwrme+flECSCjeTs8FTLFTStRiXRouJKuyVFVKKQd/MmoHcLrARYv//f/kTyOZ+UbZGBQQxwRg/2S3Y3ogIjQvttz0wcfvfcASYDxXqbsi/n4siCvLokUESKFXgXo70tOVY8aaLwVm5B1eTMtmUm1jQOE6whmKY62AChJzPu5+gFdQrQRpdR/NzbJI22AB3//4ttEtgG2ls2K4O/dk1f8G9Y7+mko6USVsQTO4ajis7BxWT3Kq8wUQuheZZdFqgP6OmOYRoUHAGKawxKAFSEjw3QLp2KVb/9JWg0QScx22Xw/IZwxJXQxd/WE3vQmSz2iVgmmLab42ozOceMAztGCAJYsN/VQ5rvPPmHBtZHvrTa/7A9Kd/hAjPys4KJZKWEMRMhJwEWEqCVAQhBURxZwa76BHVdKHGr9DIhh2zWTECpLSLXhhAIu2XctxhYICBxujVZ2D1z78CcmUH3Gc3znfhfEZToguLNY4TCUFCudzYtoP63Mv5WpWoWVKn4acxpNs0KKJhI1tSzE2ZfR2WnwEzlbvybSONjVvloT+/5rPL3rn9KyNy2S8R+B2kWheRaKn+1CR0P/O74ZRbH5houAhFmbpw07VgRYo9NBCXiFE0xpiisYN2p0QBFm6jEyUgx1pIL1iJsevOQvvi1eAcMP14PDAPU4MrW0wvWEDDQ4aTnaBuRWRL+Qc9g8pO0PFe4c/jzRdBHqslGEZ1oHTGH/7Ya2l283ZW9T+3cavEtk22DugX7ktOy9SVmrMrzr569W8nLT6132VmJhHOxWa/SVswST+oCTQoH5frH1N/GnahKdxQHSAhIDoJ1OpRJGuXQp3csVFlj31bXlMirfqeizp2gsUzCy1esQfc1NEMT9w/DVnMcQxG8VIEsSiPhXuYCop6+ij4Ll1LpSK7B2dLAG0KvvuZU6yXjAhJPfNIb1JcuX4j8i0Eru/su22TBpiw4UsSf3R1tg/4OoCv/9yf877eHP5+dhI60xA5A5mx45Ryjr8Xm7yaYMNXY/cHicblVBej8cagBoQsBsbm1hCKjitqmG0+L0IsdKwhwcXzGQgvfAsLAiaPZnafTKLqFp+VD1vJ3hLNa3QLCVRhl4oQgo0BCyV+YdsmGmzcyhIgo4Y2sd+JHGDCxm3ivBuuUO8n+uz/85j+ZOdkcWvviMkMU1IYhC4MwsS7/vqh6iiNo9ZXTA2GMcwYahvlUXnR6jscLMowhh5rSo83pbpp8WBBAhj0GMcPDyAVxXtog4aMtx9mBHRCPqViKHm6FEl2HL+17fV010ZmuY1In8C7MW0ExHqA9+7EZ5OluGVq3JZSNhpE1TCGIMRiFr4ROagZ1oe9HxquKQ2bGLhI1zHvxaNmd5GkwP6dPex9Yg5JS7qtp0/QXVCwSUh4zD0WbrC5HUtIaAlGm4C2cxkpOFu2UiRm0vz1398if3LDdlZ33kx5MLN/UUyItwHmdoAH09jYm8SXOyuQMCNbrHbCXK+9qc3gGqLQNkYLqNfxDHu/JmVy6MRArjd1N5XiY7E1ly7ElALoThsc3NWDTERsDEQNO6TQ/NVF1Y7faDNo1AY3sP2XpctF0p/C3021xTs3M4s7b4JGvInDoukx3w7Qf76CZvc/g9f3p/H3nVVI4Lb3XLSqVi2tqC7cfEbCdQNbKKRsNAxuFp6aZOphxsFD4rtGI3GuZ/fjs8gztpvXVxbVbwpHIaeieL+k+VCqCZV8FpUNSHCyXCTZtPkv3RbecudN0Fvsjnb8fIrE/L/Nm1ls2WL3Jd74BD5MKd6d5cBgDnluILXdzAZ5OZ/cuw5G6UKYnz9/mM+NDP0ZQ3oxmq7zELdNC1yx6vv67TIUsOuRORzd37eSNVATbUI5Hm6v8bq7CLcjrLuL4nBCbg8OhkkJZnQEqsXgxOB9X389fcAltlE1hudb+oHwDX/0Eb6FEnyMW7i4PwMM+rbORTOE3Sq6wiUCkrlYfvBdM4z5kHu+q1dMlld2Tubux2cxfnDgjCEMGasLPyy0jMPLGqcABcIesQKMBKASyM4I0OrjG2me3fbgG9M7NzOLJmQ4cZdR3bmUiDcyy7+9hP4hm8LV2SzeA+C5dDmkGoUkYXuEfYMyB15iHuhvdCMLuA6ez3UsQraeL6E1rEZiWPYTsHkKlQKzUxpPPjCNY4dcyRwNW+TYNVCDHxj6iIshoqzBbEiAaARSLIFkxk7dxa8++vVHrnvwjemdG7ey3EJkhhnD80eISMdiuW2TDVk2bOflyWq8VTN+PM9xLVKMGrbNsXlu297C0dSNKHAioeeJIAKfIGKcAGpQILszA71Zg/EDfRw7OLB6gyK3BzjqLqBiIPXj8xxz+1uTsvXzYAA5JhXhbgH8tZjAZw79FNl9Krduldi0SS+iO/EF+MdMG74EGYYvNz7C5+s+btQar9QGl2jG6cZgWW6QGjck7vmGkSfsNko0pBfKCEKoMAyT9XPMzWhMj+eYmcyhc1s66Isdqcn3L7DwaPhdIexsOSJmST0CJgA8Byl2CIGvMvDlyTfRs/78trPCzdCLrSH/P0PCNoU49m8nAAAAAElFTkSuQmCC";
 const MX_OL = `<img class="mx-ol" src="${MX_OUTLOOK}" alt="">`;
@@ -34995,6 +35019,9 @@ const MX_ICONS = {
   shield: '<path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.400 7 9 4.100-1.600 7-4.700 7-9V6z"/><path d="m9 12 2.200 2.200L15 10.300"/>',
   passport: '<rect x="5" y="3.500" width="14" height="17" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 16.500h6"/>',
   search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  in: '<path d="M11 7v6h6"/><path d="M20 4 11 13"/><path d="M18 14v4.500A1.500 1.500 0 0 1 16.500 20H5.500A1.500 1.500 0 0 1 4 18.500V7.500A1.500 1.500 0 0 1 5.500 6H10"/>',
+  inbox: '<path d="M3.500 13.500 6.200 5.500h11.600l2.700 8"/><path d="M3.500 13.500v4A1.500 1.500 0 0 0 5 19h14a1.500 1.500 0 0 0 1.500-1.500v-4h-5a3 3 0 0 1-6 0z"/>',
+  sent: '<path d="M20.500 3.500 10 14"/><path d="M20.500 3.500 14 20.500l-4-6.500-6.500-4z"/>',
 };
 const mxIco = name => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[name] || PIS_ICONS[name] || ''}</svg>`;
 const mxShape = sev => `<svg class="mx-shape ${esc(sev || 'none')}" viewBox="0 0 16 16" aria-hidden="true">${MX_SHAPE[sev] || MX_SHAPE.none}</svg>`;
@@ -35012,6 +35039,16 @@ const mxWhen = iso => { const d = mxDate(iso); return d ? `${d.toLocaleDateStrin
 const mxShort = (iso, year, utc) => { const d = mxDate(iso); return d ? d.toLocaleDateString(undefined, Object.assign({ day: 'numeric', month: 'short' },
   year || mxOld(d) ? { year: 'numeric' } : {}, utc ? { timeZone: 'UTC' } : {})) : ''; };
 const mxBusy = m => { const s = ((m || {}).sweep || {}).state; return s === 'queued' || s === 'running'; };
+/** The two folders a mailbox can be read for, as Outlook orders them, and what each is called in a sentence. */
+const MX_FOLDERS = [['inbox', 'Inbox'], ['sent', 'Sent']];
+const MX_FOLDER_IS = { inbox: 'the Inbox', sent: 'sent email' };
+/** The folders a mailbox is read for: sent email alone, for one connected before the Inbox could be read. */
+const mxReads = m => { const f = (m || {}).folders; return Array.isArray(f) && f.length ? f : ['sent']; };
+const mxBoth = f => f.includes('inbox') && f.includes('sent');
+/** By the folders read, one of three wordings: for sent email alone, for the Inbox alone, for both. */
+const mxSay = (f, sent, inbox, both) => (mxBoth(f) ? both : f.includes('inbox') ? inbox : sent);
+/** "Every email ..." of a mailbox, by the folders it is read for; `tail` follows it ("in the period is read again."). */
+const mxEvery = (f, tail) => `${mxSay(f, 'Every email sent from this mailbox', "Every email in this mailbox's Inbox", 'Every email this mailbox sent, and every one in its Inbox,')} ${tail}`;
 /** Where a sweep's animation is now (its CSS: .mx-banner.run), as a delay to start a new banner at. */
 const MX_SWEEP_MS = 2800;
 const mxPhase = () => `--mx-t:-${Date.now() % MX_SWEEP_MS}ms`;
@@ -35034,7 +35071,7 @@ async function mxLoad() {
   try { r = await mxApi({ action: 'list' }); } catch (e) { r = null; }
   if (!r || !r.canSee) { card.style.display = 'none'; return; }
   mx.list = r; card.style.display = ''; mxPaintHome();
-  const intro = $('#piiSweepPanel .tab-intro p'); if (intro) intro.textContent = 'Find and manage personal data in your datasets and in the email you send.';
+  const intro = $('#piiSweepPanel .tab-intro p'); if (intro) intro.textContent = 'Find and manage personal data in your datasets and in your email.';
   pdrApply();
   if (!mx.linked) {
     mx.linked = true;
@@ -35055,16 +35092,16 @@ function mxPaintHome() {
   const tiles = mx.list.mailboxes.map(m => {
     const sw = m.swept || {}, lv = m.live || {};
     const read = (sw.read || 0) + (lv.checked || 0), found = (sw.listed || 0) + (lv.listed || 0), out = (sw.external_listed || 0) + (lv.external || 0);
-    const line = [mxSpan(sw), lv.on ? `live since ${mxShort(lv.since)}` : ''].filter(Boolean).join(' · ');
+    const line = `${mxSay(mxReads(m), 'Sent', 'Inbox', 'Inbox and Sent')} · ${[mxSpan(sw), lv.on ? `live since ${mxShort(lv.since)}` : ''].filter(Boolean).join(' · ') || 'Nothing read yet'}`;
     return `<button class="mx-tile" type="button" data-mx-open="${esc(m.id)}"><span class="mx-tile-h"><span class="mx-mb ol">${MX_OL}</span>` +
-      `<span><b>${esc(m.address)}</b><small>${esc(line || 'Nothing read yet')}</small></span>${mxStateChip(m)}</span>` +
+      `<span><b>${esc(m.address)}</b><small>${esc(line)}</small></span>${mxStateChip(m)}</span>` +
       `<span class="mx-tile-n"><b>${pisN(found)}</b><span>of ${pisPl(read, 'email')} carried personal data</span></span>` +
       `<span class="mx-tile-f">${mxIco('out')}<b>${pisN(out)}</b> left the organisation<span class="go">Open${mxIco('chevron-r')}</span></span></button>`;
   }).join('');
   const add = mx.list.canManage && mx.list.mailboxes.length < (mx.list.max || 20)
-    ? `<button class="mx-tile add" type="button" id="mxAdd">${mxIco('plus')}<b>Connect a mailbox</b><small>With your organisation's own Microsoft app. Choose what to check: emails already sent, or each one as it is sent.</small></button>` : '';
-  card.innerHTML = `<h2>Outgoing email <span class="mx-new">New</span></h2>` +
-    `<p class="mx-home-p">Personal data that leaves in an email: its subject, its body and what is attached. An email that carried any is shown back to you with it cut out.</p>` +
+    ? `<button class="mx-tile add" type="button" id="mxAdd">${mxIco('plus')}<b>Connect a mailbox</b><small>With your organisation's own Microsoft app. Choose what is read, its Inbox, what it sends, or both, and when: emails already there, or each one as it is sent or arrives.</small></button>` : '';
+  card.innerHTML = `<h2>Email <span class="mx-new">New</span></h2>` +
+    `<p class="mx-home-p">Personal data in the email a mailbox sends and receives: its subject, its body and what is attached. An email that carried any is shown back to you with it cut out.</p>` +
     `<div class="mx-tiles">${tiles}${add}</div>`;
 }
 document.addEventListener('click', e => {
@@ -35085,6 +35122,8 @@ document.addEventListener('click', e => {
   else if (act === 'watch') mxWatch(t.dataset.on === '1');
   else if (act === 'disconnect') mxDisconnect();
   else if (act === 'retry') mxReload();
+  else if (act === 'folder') mxFolder(t.dataset.folder);
+  else if (act === 'read-folder') mxReadFolder(t.dataset.folder, t.dataset.on === '1');
 });
 document.addEventListener('input', e => {
   if (e.target && e.target.id === 'mxFind') { mx.q = e.target.value; mx.shown = 40; mxPaintList(true); }
@@ -35098,7 +35137,7 @@ function mxShowView(open) {
 function mxClose() { clearTimeout(mx.timer); mx.id = ''; mx.data = null; mx.email = null; mxShowView(false); mxLoad(); navPush(); }
 async function mxOpen(id) {
   if ($('#piiSweepPanel').style.display === 'none') switchTab('piisweep');
-  Object.assign(mx, { id, data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40 });
+  Object.assign(mx, { id, data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40, folder: '' });
   pdr.door = 'email';
   navPush();
   mxShowView(true);
@@ -35118,6 +35157,7 @@ async function mxReload(keep) {
   }
   if (mx.id !== id) return;
   mx.data = r; (r.rows || []).forEach(x => { mx.rows[x.key] = x; });
+  if (!mx.folder) mx.folder = mxFirstFolder(r);
   mxPaintView();
   const v = mxVisible();
   if (!(keep && mx.sel && v.some(x => x.key === mx.sel))) { if (v[0]) mxSelect(v[0].key); else { mx.sel = ''; mx.email = null; mxPaintRead(); } }
@@ -35138,11 +35178,51 @@ function mxFollow() {
     mxFollow();
   }, 3000);
 }
-/** The rows on show: listed ones (or those set aside), matching what is typed, newest first. */
+/** The folder a mailbox opens on: the first it is read for that has something listed, the Inbox before Sent. */
+function mxFirstFolder(d) {
+  const reads = mxReads(d.mailbox), order = MX_FOLDERS.map(f => f[0]).filter(f => reads.includes(f));
+  return order.find(f => mxNumbers(d, f).listed) || order[0] || 'sent';
+}
+/** A folder's numbers. An answer that does not tell the folders apart is all sent email. */
+function mxNumbers(d, folder) {
+  const by = (d || {}).byFolder;
+  return (by && by[folder]) || (!by && folder === 'sent' && (d || {}).facts) || { read: 0, listed: 0, external: 0, attachments: 0, lowOnly: 0, aside: 0 };
+}
+/** Inbox or Sent was picked: the list and the numbers are of that folder, and its newest email is opened. */
+function mxFolder(f) {
+  if (!mx.data || f === mx.folder || !MX_FOLDERS.some(x => x[0] === f)) return;
+  Object.assign(mx, { folder: f, aside: false, shown: 40 });
+  mxPaintFold(); mxPaintFacts(); mxPaintList();
+  const v = mxVisible(); if (v[0]) mxSelect(v[0].key); else { mx.sel = ''; mx.email = null; mxPaintRead(); }
+}
+function mxPaintFold() {
+  const box = $('#mxFold'); if (!box || !mx.data) return;
+  const reads = mxReads(mx.data.mailbox);
+  box.innerHTML = MX_FOLDERS.map(([f, l]) => { const n = mxNumbers(mx.data, f).listed || 0;
+    return `<button type="button" data-mx="folder" data-folder="${f}" aria-pressed="${String(f === mx.folder)}">${mxIco(f)}${l}${reads.includes(f) || n ? `<b>${pisN(n)}</b>` : ''}</button>`; }).join('');
+}
+/** Start, or stop, reading one of the two folders. A mailbox is always read for at least one. */
+async function mxReadFolder(folder, on) {
+  const m = (mx.data || {}).mailbox || {}, reads = mxReads(m), is = MX_FOLDER_IS[folder]; if (!is) return;
+  const next = MX_FOLDERS.map(f => f[0]).filter(f => (f === folder ? on : reads.includes(f)));
+  if (!next.length) return;
+  if (on) {
+    const html = `<div class="mx-dq"><p>${folder === 'inbox' ? `Every email that arrives in ${esc(m.address)} is read for personal data as well as what it sends.` : `Every email ${esc(m.address)} sends is read for personal data as well as what arrives.`}` +
+      ` ${(m.live || {}).on ? `Each new one is checked from now on, as it ${folder === 'inbox' ? 'arrives' : 'is sent'}. ` : ''}What is already there is read the next time you sweep a period.</p>` +
+      `<p>${folder === 'inbox' ? 'Nobody who writes to this mailbox is ever told anything. ' : ''}The people who use this mailbox should know its email is checked: it is monitoring, and your privacy notice should say so.</p></div>`;
+    if (!(await dqModal({ kind: 'confirm', title: folder === 'inbox' ? 'Read the Inbox too' : 'Read sent email too', html, okLabel: folder === 'inbox' ? 'Read the Inbox' : 'Read sent email' }))) return;
+  } else if (!(await dqConfirm(`Stop reading ${is} of ${m.address}? It is left out of the next sweep and of the live check. What has been found stays.`,
+    { title: `Stop reading ${is}`, okLabel: 'Stop reading' }))) return;
+  try {
+    const r = await mxApi({ action: 'folders', mailbox_id: mx.id, folders: next, acknowledged: true });
+    mx.data.mailbox = r.mailbox; mxPaintHead(); mxPaintFold(); mxPaintFacts(); mxPaintList();
+  } catch (err) { await dqAlert(rcxErrText(err), { title: on ? 'It could not be read' : 'It could not be stopped' }); }
+}
+/** The rows on show: the folder's listed ones (or those set aside), matching what is typed, newest first. */
 function mxVisible() {
   const d = mx.data; if (!d) return [];
   const q = mx.q.trim().toLowerCase();
-  return (d.index || []).filter(r => (mx.aside ? (r.aside && !r.listed) : r.listed)).filter(r => {
+  return (d.index || []).filter(r => (r.folder || 'sent') === mx.folder).filter(r => (mx.aside ? (r.aside && !r.listed) : r.listed)).filter(r => {
     if (!q) return true;
     const row = mx.rows[r.key], text = row && row.subject ? row.subject.map(p => p.t || '').join(' ') : '';
     return (text + ' ' + (r.outside || []).join(' ') + ' ' + (r.kinds || []).map(k => mxKind(k)[0]).join(' ')).toLowerCase().includes(q);
@@ -35150,17 +35230,17 @@ function mxVisible() {
 }
 function mxPaintView() {
   $('#mxView').innerHTML = `<div class="mx-head" id="mxHead"></div><div id="mxBanner"></div><div class="mx-facts" id="mxFacts"></div>` +
-    `<div class="card mx-c"><section class="mx-list"><div class="mx-list-h"><label class="mx-find">${mxIco('search')}` +
-    `<input id="mxFind" type="search" placeholder="Find by subject, kind or where it went" aria-label="Find an email" autocomplete="off"></label></div>` +
+    `<div class="card mx-c"><section class="mx-list"><div class="mx-list-h"><div class="mx-fold" id="mxFold" role="group" aria-label="Which email"></div><label class="mx-find">${mxIco('search')}` +
+    `<input id="mxFind" type="search" placeholder="Find by subject, kind or domain" aria-label="Find an email" autocomplete="off"></label></div>` +
     `<div id="mxRows"></div><div class="mx-list-f" id="mxListFoot"></div></section><section class="mx-c-r" id="mxRead"></section></div>`;
-  mxPaintHead(); mxPaintFacts(); mxPaintList(); mxPaintRead();
+  mxPaintHead(); mxPaintFold(); mxPaintFacts(); mxPaintList(); mxPaintRead();
 }
 function mxPaintHead() {
   const m = (mx.data || {}).mailbox; if (!m) return;
-  const sw = m.swept, lv = m.live || {}, s = m.sweep || {}, busy = mxBusy(m);
-  const sub = [sw && mxSpan(sw) ? `emails sent ${mxSpan(sw)}, swept ${mxWhen(sw.finished_at)}` : '',
-    lv.on ? `each email checked as it is sent, since ${mxWhen(lv.since)}` : '', m.attachments ? 'attachments read' : 'attachments not read',
-    m.externalOnly ? 'only emails that leave the organisation' : ''].filter(Boolean).join(' · ');
+  const sw = m.swept, lv = m.live || {}, s = m.sweep || {}, busy = mxBusy(m), reads = mxReads(m);
+  const sub = [sw && mxSpan(sw) ? `emails ${mxSay(mxReads(sw), 'sent', 'received', 'sent and received')} ${mxSpan(sw)}, swept ${mxWhen(sw.finished_at)}` : '',
+    lv.on ? `each email checked as it ${mxSay(reads, 'is sent', 'arrives', 'is sent or arrives')}, since ${mxWhen(lv.since)}` : '', m.attachments ? 'attachments read' : 'attachments not read',
+    m.externalOnly ? mxSay(reads, 'only emails that leave the organisation', 'only emails from outside the organisation', 'only emails to or from outside the organisation') : ''].filter(Boolean).join(' · ');
   $('#mxHead').innerHTML = `<button class="mx-back" type="button" data-mx="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb ol">${MX_OL}</span>` +
     `<div class="mx-id"><h3>${esc(m.address)}</h3><small>${esc(sub)}</small></div>${mxStateChip(m)}<span class="mx-acts">` +
     (busy ? `<button class="mx-gh" type="button" data-mx="cancel">${mxIco('slash')}Stop the sweep</button>`
@@ -35182,12 +35262,14 @@ function mxPaintHead() {
   $('#mxBanner').innerHTML = b.join('');
 }
 function mxPaintFacts() {
-  const f = (mx.data || {}).facts, m = (mx.data || {}).mailbox || {}; if (!f) return;
+  if (!mx.data) return;
+  const f = mxNumbers(mx.data, mx.folder), m = mx.data.mailbox || {}, inbox = mx.folder === 'inbox';
   const one = f.read && f.listed ? `1 in ${pisN(Math.max(1, Math.round(f.read / f.listed)))}` : (f.read ? 'none of them' : 'nothing read yet');
   const told = (m.live || {}).on ? `${pisPl((m.live || {}).told || 0, 'notice')} sent` : '';
   const facts = [[pisN(f.read), f.read === 1 ? 'email read' : 'emails read', f.lowOnly ? `${pisN(f.lowOnly)} more had only a name or contact details` : 'subject, body and attachments', ''],
     [pisN(f.listed), 'carried personal data', one, ''],
-    [pisN(f.external), 'of those left the organisation', f.external ? 'to an address outside it' : 'none went outside', f.external ? ' hot' : ''],
+    inbox ? [pisN(f.external), 'of those came from outside', f.external ? 'from an address outside the organisation' : 'none came from outside', '']
+      : [pisN(f.external), 'of those left the organisation', f.external ? 'to an address outside it' : 'none went outside', f.external ? ' hot' : ''],
     [pisN(f.attachments), 'had it in an attachment', told || (f.aside ? `${pisN(f.aside)} set aside as not personal data` : 'Word, Excel, PDF, text'), '']];
   $('#mxFacts').innerHTML = facts.map(([n, l, s, c]) => `<div class="mx-fact${c}"><b>${n}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('');
 }
@@ -35195,7 +35277,9 @@ function mxRowHtml(r) {
   const row = mx.rows[r.key], why = row ? row.subjectWhy : 'loading';
   const subject = row && row.subject ? (mxPieces(row.subject, true) || '<span class="dim">(no subject)</span>')
     : `<span class="dim">${why === 'gone' ? 'No longer in Outlook' : why === 'changed' ? 'Changed since it was swept' : why === 'unreachable' ? 'Subject not read' : 'Reading its subject'}</span>`;
-  const to = r.external ? `${mxIco('out')}<span>${esc((r.outside || [])[0] || 'outside the organisation')}${(r.outside || []).length > 1 ? ` +${r.outside.length - 1}` : ''}</span>`
+  const to = (r.folder || 'sent') === 'inbox'
+    ? (r.external ? `${mxIco('in')}<span>from ${esc((r.outside || [])[0] || 'outside the organisation')}</span>` : '<span>from inside the organisation</span>')
+    : r.external ? `${mxIco('out')}<span>${esc((r.outside || [])[0] || 'outside the organisation')}${(r.outside || []).length > 1 ? ` +${r.outside.length - 1}` : ''}</span>`
     : '<span>inside the organisation</span>';
   return `<button class="mx-li${r.key === mx.sel ? ' on' : ''}" type="button" data-mx="pick" data-key="${esc(r.key)}" aria-current="${r.key === mx.sel ? 'true' : 'false'}">` +
     `${mxShape(r.severity)}<span class="mx-li-m"><b${row && row.subject ? '' : ' class="dim"'} title="${esc(MX_SEV_L[r.severity] || '')}">${subject}</b><small>${to}</small></span>` +
@@ -35206,17 +35290,23 @@ function mxPaintList(typing) {
   const all = mxVisible(), rows = all.slice(0, mx.shown);
   let html = '', day = '';
   rows.forEach(r => { const d = mxDay(r.sent); if (d !== day) { day = d; html += `<div class="mx-day">${esc(d)}</div>`; } html += mxRowHtml(r); });
+  const reads = mxReads(mx.data.mailbox), read = reads.includes(mx.folder), inbox = mx.folder === 'inbox';
   if (!rows.length) {
-    const f = mx.data.facts || {}, busy = mxBusy(mx.data.mailbox);
-    html = `<div class="mx-empty">${mx.q ? '<b>Nothing matches</b>Try another word.' : mx.aside ? '<b>Nothing is set aside</b>' : busy ? '<b>Being swept</b>What it finds will be listed here.'
+    const f = mxNumbers(mx.data, mx.folder), busy = mxBusy(mx.data.mailbox);
+    html = `<div class="mx-empty">${mx.q ? '<b>Nothing matches</b>Try another word.' : mx.aside ? '<b>Nothing is set aside</b>'
+      : !read ? `<b>${inbox ? 'The Inbox is not read' : 'Sent email is not read'}</b>${inbox ? 'Only what this mailbox sends is read for personal data.' : 'Only what arrives in this mailbox is read for personal data.'}` +
+        `<br><button class="mx-gh" type="button" data-mx="read-folder" data-folder="${mx.folder}" data-on="1">${mxIco(mx.folder)}${inbox ? 'Read the Inbox too' : 'Read sent email too'}</button>`
+      : busy ? '<b>Being swept</b>What it finds will be listed here.'
       : f.read ? '<b>No email carried personal data worth listing</b>A name or a phone number alone is in most emails, so those are counted and not listed.'
       : '<b>Nothing read yet</b>Sweep a period, or watch it live.'}</div>`;
   }
   box.innerHTML = html;
-  const f = mx.data.facts || {}, foot = $('#mxListFoot');
+  const f = mxNumbers(mx.data, mx.folder), foot = $('#mxListFoot');
+  const links = (rows.length < all.length ? `<button class="mx-link" type="button" data-mx="more">Show more</button>` : '') +
+    ((f.aside || mx.aside) ? `<button class="mx-link" type="button" data-mx="aside-toggle">${mx.aside ? 'Back to the list' : `Set aside (${pisN(f.aside)})`}</button>` : '') +
+    (read && reads.length > 1 && !mx.aside ? `<button class="mx-link quiet" type="button" data-mx="read-folder" data-folder="${mx.folder}" data-on="0">Stop reading ${MX_FOLDER_IS[mx.folder]}</button>` : '');
   foot.innerHTML = `<span>${rows.length < all.length ? `${pisN(rows.length)} of ${pisN(all.length)}` : pisPl(all.length, 'email')}, newest first</span>` +
-    (rows.length < all.length ? `<button class="mx-link" type="button" data-mx="more">Show more</button>` : '') +
-    ((f.aside || mx.aside) ? `<button class="mx-link" type="button" data-mx="aside-toggle">${mx.aside ? 'Back to the list' : `Set aside (${pisN(f.aside)})`}</button>` : '');
+    (links ? `<span class="mx-list-fa">${links}</span>` : '');
   if (!typing) { const i = $('#mxFind'); if (i && i.value !== mx.q) i.value = mx.q; }
   mxNeedSubjects(rows);
 }
@@ -35281,7 +35371,9 @@ function mxPaintRead() {
   const box = $('#mxRead'); if (!box) return;
   const e = mx.email;
   if (!e) { box.innerHTML = mx.sel ? '' : `<div class="mx-empty"><b>No email is open</b>Pick one from the list.</div>`; return; }
-  const v = mxVisible(), at = v.findIndex(r => r.key === e.key), rc = e.recipients || {};
+  const v = mxVisible(), at = v.findIndex(r => r.key === e.key), rc = e.recipients || {}, inbox = (e.folder || 'sent') === 'inbox', snd = e.sender || {};
+  const from = inbox ? `<span>${snd.domain ? `1 person at <b>${esc(snd.domain)}</b>` : 'Someone who gave no address'} <span class="mx-tag sm${snd.outside ? ' out' : ''}">${snd.outside ? 'outside' : 'inside'}</span></span>`
+    : esc(e.mailbox || ((mx.data || {}).mailbox || {}).address || '');
   const people = (rows, label) => (rows && rows.length ? `<dt>${label}</dt><dd>${rows.map(r =>
     `<span>${pisPl(r.n, 'person', 'people')} at <b>${esc(r.domain)}</b> <span class="mx-tag sm${r.outside ? ' out' : ''}">${r.outside ? 'outside' : 'inside'}</span></span>`).join(' &nbsp; ')}</dd>` : '');
   const cannot = why => { const w = MX_WHY[why] || MX_WHY.unreachable; return `<div class="mx-cannot"><b>${esc(w[0])}</b>${esc((e.error && e.error.message) || w[1])}` +
@@ -35298,13 +35390,14 @@ function mxPaintRead() {
   const aside = sa ? `<div class="mx-aside">${mxIco('slash')}<span>${sa.email ? 'This email was' : `${Object.keys(sa.kinds || {}).map(k => esc(mxKind(k)[0])).join(', ')} in this email ${Object.keys(sa.kinds || {}).length > 1 ? 'were' : 'was'}`} set aside as not personal data` +
     `${saBy ? ` by ${esc(saBy.by || 'an admin')}: ${esc(saBy.reason || '')}` : ''}</span><button class="mx-link" type="button" data-mx="restore">Bring it back</button></div>` : '';
   box.innerHTML = `<article class="mx-read"><header><div class="mx-r-top">${mxSevChip(e.severity || 'none')}` +
-    (e.external ? `<span class="mx-tag out">${mxIco('out')}Left the organisation</span>` : '<span class="mx-tag">Stayed inside the organisation</span>') +
+    (inbox ? (e.external ? `<span class="mx-tag">${mxIco('in')}Came from outside the organisation</span>` : '<span class="mx-tag">From inside the organisation</span>')
+      : e.external ? `<span class="mx-tag out">${mxIco('out')}Left the organisation</span>` : '<span class="mx-tag">Stayed inside the organisation</span>') +
     (e.bulk ? '<span class="mx-tag">A list of people</span>' : '') + `<span class="mx-when">${esc(mxWhen(e.sent))}</span>` +
     `<span class="mx-nav"><button class="mx-ib" type="button" data-mx="prev" title="The one before"${at > 0 ? '' : ' disabled'}>${mxIco('chevron-l')}</button><span>${at >= 0 ? `${pisN(at + 1)} of ${pisN(v.length)}` : ''}</span>` +
     `<button class="mx-ib" type="button" data-mx="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     (e.subject ? `<h3>${mxPieces(e.subject) || '(no subject)'}</h3>` : `<h3 class="dim">${esc((MX_WHY[e.subjectWhy] || MX_WHY.unreachable)[0])}</h3>`) +
-    `<dl><dt>From</dt><dd>${esc(e.mailbox || ((mx.data || {}).mailbox || {}).address || '')}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}</dl></header>` +
-    `<div class="mx-letter">${e.body ? `<div class="mx-cols"><span>The email, as it was sent</span><span>Found here</span></div>${mxBodyRows(e.body, e.found) || '<div class="mx-cannot"><b>This email has no text</b>Only what is attached.</div>'}` : cannot(e.bodyWhy)}</div>` +
+    `<dl><dt>From</dt><dd>${from}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}</dl></header>` +
+    `<div class="mx-letter">${e.body ? `<div class="mx-cols"><span>${inbox ? 'The email, as it arrived' : 'The email, as it was sent'}</span><span>Found here</span></div>${mxBodyRows(e.body, e.found) || '<div class="mx-cannot"><b>This email has no text</b>Only what is attached.</div>'}` : cannot(e.bodyWhy)}</div>` +
     atts + `<footer>${aside}<p>${mxIco('lock')}Read from Outlook as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-mx="not-pii">${mxIco('slash')}Not personal data</button>` +
     (e.outlook ? `<a class="mx-gh" href="${esc(e.outlook)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in Outlook</a>` : '') + '</div></footer></article>';
@@ -35357,7 +35450,7 @@ const mxSameDays = sw => { const a = mxDate((sw || {}).since), b = mxDate((sw ||
 async function mxSweepSame() {
   const m = (mx.data || {}).mailbox || {}, d = mxSameDays(m.swept); if (!d) return;
   const end = new Date(Date.parse(d.until + 'T00:00:00Z') + 86400000).toISOString();
-  const ok = await dqConfirm(`Every email sent from this mailbox from ${mxSpan({ since: d.since + 'T00:00:00Z', until: end })} is read again. What you set aside stays set aside.`,
+  const ok = await dqConfirm(`${mxEvery(mxReads(m), `from ${mxSpan({ since: d.since + 'T00:00:00Z', until: end })} is read again.`)} What you set aside stays set aside.`,
     { title: 'Sweep these dates again', okLabel: 'Sweep' });
   if (!ok) return;
   try { const r = await mxApi({ action: 'sweep', mailbox_id: mx.id, since: d.since, until: d.until }); mx.data.mailbox = r.mailbox; mxPaintHead(); mxPaintList(); mxFollow(); }
@@ -35369,7 +35462,7 @@ async function mxSweepAgain() {
   const pick = { days: 30, since: '', until: '' };
   const day = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const today = day(new Date()), monthAgo = day(new Date(Date.now() - 30 * 86400000));
-  const html = `<div class="mx-dq mx"><p>Every email sent from this mailbox in the period is read again. What you set aside stays set aside.</p>` +
+  const html = `<div class="mx-dq mx"><p>${mxEvery(mxReads((mx.data || {}).mailbox), 'in the period is read again.')} What you set aside stays set aside.</p>` +
     `<div class="mx-segs" id="mxAgainSegs">${[7, 30, 90].map(n => `<button type="button" data-days="${n}" aria-pressed="${n === 30}">The last ${n} days</button>`).join('')}` +
     `<button type="button" data-days="dates" aria-pressed="false">Between two dates</button></div>` +
     `<div class="mx-dates" id="mxAgainDates" hidden><input type="date" id="mxAgainSince" aria-label="From" value="${monthAgo}" max="${today}"><span>to</span>` +
@@ -35394,16 +35487,20 @@ async function mxSweepAgain() {
 async function mxWatch(on) {
   const m = (mx.data || {}).mailbox || {};
   // A mailbox never watched before starts with both ticked; one that was keeps what was chosen for it.
-  const pick = { sender: m.live ? !!m.tellSender : true, admins: m.live ? !!m.tellAdmins : true };
+  const reads = mxReads(m), sends = reads.includes('sent'), gets = reads.includes('inbox');
+  const pick = { sender: sends && (m.live ? !!m.tellSender : true), admins: m.live ? !!m.tellAdmins : true };
   if (on) {
-    const html = `<div class="mx-dq"><p>From now on each email sent from ${esc(m.address)} is checked within a couple of minutes of leaving. Nothing sent before now is read.</p>` +
-      `<h5>Who is told when one carries personal data</h5><label><input type="checkbox" id="mxwS"${pick.sender ? ' checked' : ''}>The person who sent it, if they are in your organisation</label>` +
+    const html = `<div class="mx-dq"><p>${mxSay(reads, `From now on each email sent from ${esc(m.address)} is checked within a couple of minutes of leaving. Nothing sent before now is read.`,
+      `From now on each email that arrives in ${esc(m.address)} is checked within a couple of minutes. Nothing that arrived before now is read.`,
+      `From now on each email ${esc(m.address)} sends or receives is checked within a couple of minutes. Nothing from before now is read.`)}</p>` +
+      `<h5>Who is told when one carries personal data</h5>` +
+      (sends ? `<label><input type="checkbox" id="mxwS"${pick.sender ? ' checked' : ''}>The person who sent it${gets ? ' from this mailbox' : ''}, if they are in your organisation</label>` : '') +
       `<label><input type="checkbox" id="mxwA"${pick.admins ? ' checked' : ''}>Your organisation's admins</label>` +
-      `<p>A notice names the kinds found, never a value. The people who send from this mailbox should know it is checked.</p></div>`;
+      `<p>A notice names the kinds found, never a value. ${gets ? 'Nobody who writes to this mailbox is ever told. The people who use it should know its email is checked.' : 'The people who send from this mailbox should know it is checked.'}</p></div>`;
     const ok = await dqModal({ kind: 'confirm', title: 'Watch live', html, okLabel: 'Start watching', wire: ov => {
       ov.addEventListener('change', ev => { if (ev.target.id === 'mxwS') pick.sender = ev.target.checked; if (ev.target.id === 'mxwA') pick.admins = ev.target.checked; }); } });
     if (!ok) return;
-  } else if (!(await dqConfirm(`Stop checking ${m.address} as its email is sent? What has been found stays.`, { title: 'Stop watching', okLabel: 'Stop watching' }))) return;
+  } else if (!(await dqConfirm(`Stop checking ${m.address} as its email ${mxSay(reads, 'is sent', 'arrives', 'is sent or arrives')}? What has been found stays.`, { title: 'Stop watching', okLabel: 'Stop watching' }))) return;
   try { const r = await mxApi({ action: 'watch', mailbox_id: mx.id, on, acknowledged: true, tell_sender: pick.sender, tell_admins: pick.admins }); mx.data.mailbox = Object.assign({}, r.mailbox, { sweep: m.sweep }); mxPaintHead(); mxPaintFacts(); }
   catch (err) { await dqAlert(rcxErrText(err), { title: on ? 'It could not start watching' : 'It could not stop watching' }); }
 }
@@ -35424,7 +35521,7 @@ function mxConnect() {
   const seg = (attr, vals, on) => vals.map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${String(v === on)}">${l}</button>`).join('');
   const tick = (id, on, title, text) => `<label class="mx-tick"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span><b>${title}</b><small>${text}</small></span></label>`;
   ov.innerHTML = `<div class="modal mx mx-dlg" role="dialog" aria-modal="true" aria-labelledby="mxDlgT"><header><div><h2 id="mxDlgT">Connect a mailbox</h2>` +
-    `<p>Its sent email is read for personal data. Nothing is sent, moved, changed or deleted.</p></div><button class="mx-ib" type="button" data-mxf="close" aria-label="Close">&times;</button></header>` +
+    `<p>Its email is read for personal data. Nothing is sent, moved, changed or deleted.</p></div><button class="mx-ib" type="button" data-mxf="close" aria-label="Close">&times;</button></header>` +
     `<div class="mx-dlg-b"><div class="mx-form">` +
     `<section><h3>${mxIco('mail')}The mailbox</h3><label class="mx-fl">Its address<input type="email" id="mxAddr" placeholder="accounts@yourcompany.com" autocomplete="off" spellcheck="false"></label>` +
     `<div class="mx-conn"><div class="mx-pick mx-segs" id="mxConnPick"${saved.length ? '' : ' hidden'}>${seg('conn', [['saved', 'A saved Microsoft connection'], ['new', 'A new one']], saved.length ? 'saved' : 'new')}</div>` +
@@ -35433,20 +35530,23 @@ function mxConnect() {
     `<div class="mx-fgrid"><label class="mx-fl">Client ID of the app<input type="text" id="mxClient" autocomplete="off" spellcheck="false"></label>` +
     `<label class="mx-fl">Its client secret<input type="password" id="mxSecret" autocomplete="new-password"></label></div></div>` +
     `<div class="mx-test"><button class="mx-gh" type="button" data-mxf="test">${mxIco('shield')}Check it can be read</button><span class="mx-test-out" id="mxTestOut" role="status" aria-live="polite"></span></div></div></section>` +
-    `<section><h3>${mxIco('search')}What to check</h3><div class="mx-choices" role="radiogroup" aria-label="What to check">` +
-    `<button type="button" class="mx-choice" role="radio" data-mode="sent" aria-checked="true"><span class="mx-radio"></span>${mxIco('calendar')}<span><b>Emails already sent</b><small>Every email sent from it in a period you choose. Read once, now.</small></span></button>` +
-    `<button type="button" class="mx-choice" role="radio" data-mode="live" aria-checked="false"><span class="mx-radio"></span>${mxIco('bolt')}<span><b>Each email as it is sent</b><small>Checked within a couple of minutes of leaving, until you stop it.</small></span></button></div>` +
-    `<div id="mxSentOpts"><div class="mx-opt"><span class="mx-opt-l">Sent in</span><span class="mx-segs" id="mxDays">${seg('days', [['7', 'The last 7 days'], ['30', 'The last 30 days'], ['90', 'The last 90 days'], ['dates', 'Between two dates']], '30')}</span></div>` +
+    `<section><h3>${mxIco('search')}What to check</h3>` +
+    `<div class="mx-opt" style="margin:0 0 14px"><span class="mx-opt-l">Which email</span><span class="mx-segs ico" id="mxFolds" role="group" aria-label="Which email">` +
+    MX_FOLDERS.map(([v, l]) => `<button type="button" data-fold="${v}" aria-pressed="true">${mxIco(v)}${l}</button>`).join('') + `</span></div>` +
+    `<div class="mx-choices" role="radiogroup" aria-label="What to check">` +
+    `<button type="button" class="mx-choice" role="radio" data-mode="sent" aria-checked="true"><span class="mx-radio"></span>${mxIco('calendar')}<span><b id="mxModeSentT"></b><small id="mxModeSentS"></small></span></button>` +
+    `<button type="button" class="mx-choice" role="radio" data-mode="live" aria-checked="false"><span class="mx-radio"></span>${mxIco('bolt')}<span><b id="mxModeLiveT"></b><small id="mxModeLiveS"></small></span></button></div>` +
+    `<div id="mxSentOpts"><div class="mx-opt"><span class="mx-opt-l">From</span><span class="mx-segs" id="mxDays">${seg('days', [['7', 'The last 7 days'], ['30', 'The last 30 days'], ['90', 'The last 90 days'], ['dates', 'Between two dates']], '30')}</span></div>` +
     `<div class="mx-dates" id="mxDates" hidden><input type="date" id="mxSince" aria-label="From"><span>to</span><input type="date" id="mxUntil" aria-label="To"></div>` +
-    `<div class="mx-opt-n">${tick('mxKeep', false, 'Then check each new email as it is sent', 'The live check, started with the sweep.')}</div></div>` +
+    `<div class="mx-opt-n">${tick('mxKeep', false, '<span id="mxKeepT"></span>', 'The live check, started with the sweep.')}</div></div>` +
     `<div id="mxLiveOpts" hidden><div class="mx-opt"><span class="mx-opt-l">Also look back</span><span class="mx-segs" id="mxBack">${seg('back', [['0', 'No'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days']], '0')}</span></div>` +
     `<p class="mx-opt-n" id="mxLiveNote">Starts with the next email sent. Nothing sent before now is read.</p></div></section>` +
     `<section><h3>${mxIco('eye')}What is read</h3><div class="mx-ticks">${tick('mxAtt', true, 'Attachments', 'Word, Excel, PowerPoint, PDF, CSV and text, up to 25 MB each. The subject and body are always read.')}` +
-    `${tick('mxExt', false, 'Only emails that leave the organisation', 'Skip the ones sent to colleagues alone.')}</div></section>` +
+    `${tick('mxExt', false, '<span id="mxExtT"></span>', '<span id="mxExtS"></span>')}</div></section>` +
     `<section id="mxTold"><h3>${mxIco('bell')}Who is told</h3><p class="mx-quiet" id="mxToldNone">Nobody is emailed about a look back. What is found waits here, on the PII sweep.</p>` +
-    `<div class="mx-ticks" id="mxToldLive" hidden>${tick('mxTellS', true, 'The sender, within a couple of minutes', 'An email naming the kinds found, never the values. Only to someone in your organisation.')}` +
-    `${tick('mxTellA', true, "Your organisation's admins", 'The same notice.')}</div></section>` +
-    `<section class="mx-ack">${tick('mxAck', false, 'The people who send from this mailbox know it is checked', 'Checking what people send is monitoring. They should have been told, and your privacy notice should say so.')}</section>` +
+    `<div class="mx-ticks" id="mxToldLive" hidden><div id="mxTellSBox">${tick('mxTellS', true, 'The sender, within a couple of minutes', '<span id="mxTellSS"></span>')}</div>` +
+    `${tick('mxTellA', true, "Your organisation's admins", '<span id="mxTellAS"></span>')}</div></section>` +
+    `<section class="mx-ack">${tick('mxAck', false, '<span id="mxAckT"></span>', '<span id="mxAckS"></span>')}</section>` +
     `</div><aside class="mx-side"><div class="mx-sidec"><h4>What will happen</h4><div id="mxSum"></div></div>` +
     `<div class="mx-sidec"><h4>${mxIco('lock')}What is kept</h4><p>Where personal data sat in an email and what kind it was. <b>Never the data, and never the email.</b></p>` +
     `<p>An email stays in Outlook. Opening one here reads it again and cuts the data out before it reaches you:</p>` +
@@ -35458,32 +35558,54 @@ function mxConnect() {
     `<footer><span class="mx-foot-n" id="mxFootN">${mxIco('lock')}Read-only. You can disconnect it at any time, and everything kept goes with it.</span>` +
     `<button class="mx-gh big" type="button" data-mxf="close">Cancel</button><button class="mx-btn" type="button" id="mxGo" data-mxf="go">Check the emails</button></footer></div>`;
   document.body.appendChild(ov);
-  const f = { conn: saved.length ? 'saved' : 'new', mode: 'sent', days: '30', back: '0', busy: false };
+  const f = { conn: saved.length ? 'saved' : 'new', mode: 'sent', days: '30', back: '0', busy: false, fold: { inbox: true, sent: true } };
   const g = id => ov.querySelector('#' + id);
   const read = () => {
     const live = f.mode === 'live', mode = live ? (f.back !== '0' ? 'both' : 'live') : (g('mxKeep').checked ? 'both' : 'sent');
-    const body = { address: g('mxAddr').value.trim(), mode, attachments: g('mxAtt').checked, external_only: g('mxExt').checked,
-      tell_sender: g('mxTellS').checked, tell_admins: g('mxTellA').checked, acknowledged: g('mxAck').checked };
+    const folders = ['sent', 'inbox'].filter(x => f.fold[x]);
+    const body = { address: g('mxAddr').value.trim(), mode, folders, attachments: g('mxAtt').checked, external_only: g('mxExt').checked,
+      tell_sender: folders.includes('sent') && g('mxTellS').checked, tell_admins: g('mxTellA').checked, acknowledged: g('mxAck').checked };
     if (f.conn === 'saved' && saved[Number(g('mxSaved').value)]) { const c = saved[Number(g('mxSaved').value)]; body.connection = { source: c.source, id: c.id }; }
     else Object.assign(body, { tenant_id: g('mxTenant').value.trim(), client_id: g('mxClient').value.trim(), client_secret: g('mxSecret').value });
     if (mode !== 'live') { const d = live ? f.back : f.days; if (d === 'dates') Object.assign(body, { since: g('mxSince').value, until: g('mxUntil').value }); else body.days = Number(d); }
     return body;
   };
   const sync = () => {
-    const b = read(), liveToo = b.mode !== 'sent', sentToo = b.mode !== 'live';
+    const b = read(), liveToo = b.mode !== 'sent', sentToo = b.mode !== 'live', fo = b.folders, gets = fo.includes('inbox');
     ov.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.mode === f.mode)));
+    ov.querySelectorAll('[data-fold]').forEach(x => x.setAttribute('aria-pressed', String(!!f.fold[x.dataset.fold])));
+    // What each choice is called follows the email chosen: what it sends, what arrives, or both.
+    g('mxModeSentT').textContent = mxSay(fo, 'Emails already sent', 'Emails already received', 'Emails already sent and received');
+    g('mxModeSentS').textContent = mxSay(fo, 'Every email sent from it in a period you choose. Read once, now.', 'Every email in its Inbox from a period you choose. Read once, now.',
+      'Every email it sent, and every one in its Inbox, from a period you choose. Read once, now.');
+    g('mxModeLiveT').textContent = mxSay(fo, 'Each email as it is sent', 'Each email as it arrives', 'Each email as it is sent or arrives');
+    g('mxModeLiveS').textContent = mxSay(fo, 'Checked within a couple of minutes of leaving, until you stop it.', 'Checked within a couple of minutes of arriving, until you stop it.',
+      'Checked within a couple of minutes, until you stop it.');
+    g('mxKeepT').textContent = `Then check each new email as it ${mxSay(fo, 'is sent', 'arrives', 'is sent or arrives')}`;
+    g('mxExtT').textContent = mxSay(fo, 'Only emails that leave the organisation', 'Only emails from outside the organisation', 'Only emails to or from outside the organisation');
+    g('mxExtS').textContent = mxSay(fo, 'Skip the ones sent to colleagues alone.', 'Skip the ones colleagues sent.', 'Skip the ones between colleagues alone.');
+    g('mxTellSBox').hidden = !fo.includes('sent');
+    g('mxTellSS').textContent = `An email naming the kinds found, never the values. Only to someone in your organisation${gets ? ', and only about an email this mailbox sent: nobody who writes to it is ever told' : ''}.`;
+    g('mxTellAS').textContent = gets ? (fo.includes('sent') ? 'The same notice, and the only one about an email that arrived.' : 'An email naming the kinds found, never the values. Nobody who writes to this mailbox is ever told.') : 'The same notice.';
+    g('mxAckT').textContent = gets ? 'The people who use this mailbox know its email is checked' : 'The people who send from this mailbox know it is checked';
+    g('mxAckS').textContent = `Checking what people ${mxSay(fo, 'send', 'receive', 'send and receive')} is monitoring. They should have been told, and your privacy notice should say so.`;
     g('mxSentOpts').hidden = f.mode !== 'sent'; g('mxLiveOpts').hidden = f.mode !== 'live'; g('mxDates').hidden = !(f.mode === 'sent' && f.days === 'dates');
     g('mxConnSaved').hidden = f.conn !== 'saved'; g('mxConnNew').hidden = f.conn !== 'new'; g('mxHow').hidden = f.conn !== 'new';
     g('mxToldLive').hidden = !liveToo; g('mxToldNone').hidden = liveToo;
-    g('mxLiveNote').textContent = f.back === '0' ? 'Starts with the next email sent. Nothing sent before now is read.' : `The last ${f.back} days are read now, then each new email as it is sent.`;
+    g('mxLiveNote').textContent = f.back === '0' ? mxSay(fo, 'Starts with the next email sent. Nothing sent before now is read.', 'Starts with the next email to arrive. Nothing that arrived before now is read.',
+      'Starts with the next email. Nothing from before now is read.') : `The last ${f.back} days are read now, then each new email as it ${mxSay(fo, 'is sent', 'arrives', 'is sent or arrives')}.`;
     const who = b.address || 'the mailbox', span = b.days ? `the last ${b.days} days` : (b.since && b.until ? `${b.since} to ${b.until}` : 'the dates you choose');
     const will = [];
-    if (sentToo) will.push(['calendar', `Every email sent from <b>${esc(who)}</b> in ${esc(span)} is read${f.count != null && f.countFor === JSON.stringify([b.address, b.days, b.since, b.until]) ? `: <b>${pisN(f.count)}</b> of them` : ''}.`]);
-    if (liveToo) will.push(['bolt', `${sentToo ? 'Then each' : 'Each'} email sent from <b>${esc(who)}</b> is checked within a couple of minutes, until you stop it.`]);
+    const counted = f.count != null && f.countFor === JSON.stringify([b.address, b.days, b.since, b.until, fo]) ? `: <b>${pisN(f.count)}</b> of them` : '';
+    if (sentToo) will.push(['calendar', mxSay(fo, `Every email sent from <b>${esc(who)}</b> in ${esc(span)} is read${counted}.`,
+      `Every email in the Inbox of <b>${esc(who)}</b> from ${esc(span)} is read${counted}.`,
+      `Every email <b>${esc(who)}</b> sent, and every one in its Inbox, from ${esc(span)} is read${counted}.`)]);
+    if (liveToo) will.push(['bolt', `${sentToo ? 'Then each' : 'Each'} email ${mxSay(fo, `sent from <b>${esc(who)}</b>`, `that arrives in <b>${esc(who)}</b>`, `<b>${esc(who)}</b> sends or receives`)} is checked within a couple of minutes, until you stop it.`]);
     will.push(['eye', b.attachments ? 'Its subject, body and attachments are read.' : 'Its subject and body are read; attachments are not.']);
-    if (b.external_only) will.push(['out', 'Emails sent to colleagues alone are skipped.']);
+    if (b.external_only) will.push(['out', mxSay(fo, 'Emails sent to colleagues alone are skipped.', 'Emails from colleagues are skipped.', 'Emails between colleagues alone are skipped.')]);
     const told = liveToo ? [b.tell_sender ? 'the sender' : '', b.tell_admins ? 'your admins' : ''].filter(Boolean) : [];
     will.push(['bell', told.length ? `${told.join(' and ').replace(/^./, c => c.toUpperCase())} ${told.length === 1 && b.tell_sender ? 'is' : 'are'} told when a new email carries personal data.` : 'Nobody is emailed.']);
+    if (liveToo && gets && told.length) will.push(['in', 'Nobody who writes to this mailbox is ever told.']);
     g('mxSum').innerHTML = will.map(([i, t]) => `<p class="mx-will">${mxIco(i)}<span>${t}</span></p>`).join('');
     g('mxGo').textContent = f.busy ? 'Connecting' : b.mode === 'live' ? 'Start watching' : b.mode === 'both' ? 'Check the emails and watch' : 'Check the emails';
     g('mxGo').disabled = f.busy;
@@ -35496,7 +35618,9 @@ function mxConnect() {
   document.addEventListener('keydown', onKey, true);
   ov.addEventListener('click', async ev => {
     const t = ev.target.closest('button'); if (!t) { if (ev.target === ov) close(); return; }
-    if (t.dataset.conn || t.dataset.mode || t.dataset.days || t.dataset.back) calm();
+    if (t.dataset.conn || t.dataset.mode || t.dataset.days || t.dataset.back || t.dataset.fold) calm();
+    // Inbox and Sent are each on or off, and one of them always is.
+    if (t.dataset.fold) { const other = t.dataset.fold === 'inbox' ? 'sent' : 'inbox'; if (!f.fold[t.dataset.fold] || f.fold[other]) f.fold[t.dataset.fold] = !f.fold[t.dataset.fold]; sync(); return; }
     if (t.dataset.conn) { f.conn = t.dataset.conn; ov.querySelectorAll('[data-conn]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); sync(); return; }
     if (t.dataset.mode) { f.mode = t.dataset.mode; sync(); return; }
     if (t.dataset.days) { f.days = t.dataset.days; ov.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); sync(); return; }
@@ -35509,8 +35633,8 @@ function mxConnect() {
       out.className = 'mx-test-out'; out.textContent = 'Asking Microsoft'; t.disabled = true;
       try {
         const r = await mxApi(Object.assign({}, b, { action: 'test' }));
-        if (r.ok) { f.count = r.count; f.countFor = JSON.stringify([b.address, b.days, b.since, b.until]); out.className = 'mx-test-out ok';
-          out.textContent = 'It can be read.' + (r.count != null ? ` ${pisPl(r.count, 'email')} sent in the period.` : ''); }
+        if (r.ok) { f.count = r.count; f.countFor = JSON.stringify([b.address, b.days, b.since, b.until, b.folders]); out.className = 'mx-test-out ok';
+          out.textContent = 'It can be read.' + (r.count != null ? ` ${pisPl(r.count, 'email')} ${mxSay(b.folders, 'sent', 'received', 'sent and received')} in the period.` : ''); }
         else { out.className = 'mx-test-out bad'; out.textContent = r.message || 'It could not be read.'; }
       } catch (err) { out.className = 'mx-test-out bad'; out.textContent = rcxErrText(err); }
       t.disabled = false; sync(); return;
@@ -35520,12 +35644,12 @@ function mxConnect() {
       if (!b.address) { say("Give the mailbox's address.", true); g('mxAddr').focus(); return; }
       if (!b.connection && !(b.tenant_id && b.client_id && b.client_secret)) { say('Give the tenant ID, the client ID and the secret of the Microsoft app.', true); return; }
       if (b.mode !== 'live' && !b.days && !(b.since && b.until)) { say('Choose both dates.', true); return; }
-      if (!b.acknowledged) { say('Tick that the people who send from this mailbox know it is checked.', true); g('mxAck').focus(); return; }
+      if (!b.acknowledged) { say(b.folders.includes('inbox') ? 'Tick that the people who use this mailbox know its email is checked.' : 'Tick that the people who send from this mailbox know it is checked.', true); g('mxAck').focus(); return; }
       f.busy = true; sync(); say('Asking Microsoft, then saving.', false);
       try {
         const r = await mxApi(Object.assign({}, b, { action: 'connect' }));
         close();
-        await dqDone('Mailbox connected', b.mode === 'live' ? 'Each email is checked as it is sent, from now on.' : `Its emails are being read${r.count != null ? `: ${pisN(r.count)} of them` : ''}.`);
+        await dqDone('Mailbox connected', b.mode === 'live' ? `Each email is checked as it ${mxSay(b.folders, 'is sent', 'arrives', 'is sent or arrives')}, from now on.` : `Its emails are being read${r.count != null ? `: ${pisN(r.count)} of them` : ''}.`);
         await mxLoad(); mxOpen(r.id);
       } catch (err) { f.busy = false; sync(); say(rcxErrText(err), true); }
     }
@@ -35538,8 +35662,8 @@ function mxConnect() {
 // dcs:js
 // ============================================================================================================
 // The PII sweep's four doors, and documents in SharePoint and Box.
-// A reader who may see outgoing email or documents (an org admin: /data-quality/mailboxes and /data-quality/documents
-// say so) opens the tab on four doors: datasets, outgoing email, SharePoint and Box. Anyone else goes straight to
+// A reader who may see email or documents (an org admin: /data-quality/mailboxes and /data-quality/documents
+// say so) opens the tab on four doors: datasets, email, SharePoint and Box. Anyone else goes straight to
 // the datasets, as before. A document is never held by the page beyond the one on show, and what the API sends of
 // it has its personal data cut out already: a piece is { t: text } or { k: the kind that was there }. A sensitivity
 // label is a recommendation only. Nothing here writes one: a label is set in SharePoint itself.
@@ -35616,7 +35740,7 @@ function pdrApply() {
   bar.style.display = on && pdr.door ? '' : 'none';
   if (!on) return;
   const intro = $('#piiSweepPanel .tab-intro p');
-  const bits = ['your datasets'].concat(mx.list && mx.list.canSee ? ['the email you send'] : [], dcs.list && dcs.list.canSee ? ['your documents in SharePoint and Box'] : []);
+  const bits = ['your datasets'].concat(mx.list && mx.list.canSee ? ['your email'] : [], dcs.list && dcs.list.canSee ? ['your documents in SharePoint and Box'] : []);
   if (intro) intro.textContent = `Find and manage personal data in ${bits.length > 2 ? `${bits.slice(0, -1).join(', ')}, and ${bits[bits.length - 1]}` : bits.join(' and ')}.`;
   pdrPaint();
 }
@@ -35640,7 +35764,7 @@ function pdrPaint() {
     (pis.list ? `<span class="pdr-n"><b>${pisN(held.length)}</b><span>of ${pisPl(all.length, 'dataset')} hold personal data</span></span>${sevRow(byD)}`
       : '<span class="pdr-n none"><span>Reading the datasets</span></span>') +
     `<span class="pdr-f"><span>${waiting > 0 ? `${pisN(waiting)} more ${waiting === 1 ? 'is' : 'are'} swept at their next assessment` : 'Every dataset has been swept'}</span>${go('Open')}</span></button>`;
-  // Outgoing email: every mailbox together.
+  // Email: every mailbox together.
   if (mx.list && mx.list.canSee) {
     const boxes = mx.list.mailboxes || [];
     let read = 0, found = 0, out = 0, live = 0;
@@ -35649,9 +35773,9 @@ function pdrPaint() {
     const names = boxes.map(m => m.address);
     const sub = !boxes.length ? 'No mailbox connected' : names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${pisN(names.length - 2)} more`;
     html += `<button class="pdr-door" type="button" data-pdr="email"><span class="pdr-h"><span class="pdr-ico ol">${MX_OL}</span>` +
-      `<span><b>Outgoing email</b><small>${esc(sub)}</small></span>${live ? `<span class="mx-state live"><i></i>${pisN(live)} watching live</span>` : ''}</span>` +
+      `<span><b>Email</b><small>${esc(sub)}</small></span>${live ? `<span class="mx-state live"><i></i>${pisN(live)} watching live</span>` : ''}</span>` +
       (boxes.length ? `<span class="pdr-n"><b>${pisN(found)}</b><span>of ${pisPl(read, 'email')} carried personal data</span></span>`
-        : '<span class="pdr-n none"><span>Personal data that leaves in an email: its subject, its body and what is attached.</span></span>') +
+        : '<span class="pdr-n none"><span>Personal data in the email a mailbox sends and receives: its subject, its body and what is attached.</span></span>') +
       `<span class="pdr-f">${boxes.length ? `${mxIco('out')}<span><b>${pisN(out)}</b> left the organisation</span>` : "<span>With your organisation's own Microsoft app</span>"}` +
       `${go(boxes.length ? 'Open' : 'Connect a mailbox')}</span></button>`;
   }
@@ -35682,7 +35806,7 @@ function pdrPaint() {
   }
   doors.innerHTML = html;
   bar.innerHTML = pdr.door ? `<button class="mx-back" type="button" data-pdr="back">${mxIco('chevron-l')}PII sweep</button>` +
-    `<span>${pdr.door === 'email' ? 'Outgoing email' : 'Datasets'}</span>` : '';
+    `<span>${pdr.door === 'email' ? 'Email' : 'Datasets'}</span>` : '';
 }
 /** The tab was opened: the document sources, for a reader who may see them. */
 async function dcsLoad() {
@@ -47384,7 +47508,7 @@ var CC = (function () {
   }
 
   /* ---- the organisation's mailboxes ----
-     Where mailboxes are connected for the PII sweep of outgoing email (and this reader may see them: the API says so), they stand on
+     Where mailboxes are connected for the PII sweep of email (and this reader may see them: the API says so), they stand on
      the circle as one more badge, under Outlook's mark. Pressed, it opens out into the mailboxes: each with how it is checked, how
      many emails were read, how many carried personal data and how many of those left the organisation (the figures the PII sweep's
      own tiles show). A mailbox pressed opens it in the PII sweep (the page's mxOpen). It is not a data source: the figures beneath
@@ -47437,7 +47561,7 @@ var CC = (function () {
   }
   function buildMail(sig) {
     const n = M.mail.length;
-    $('stage').insertAdjacentHTML('beforeend', `<div class="card mcard" id="mcard"><header><img class="lg" src="${OUTLOOK}" alt=""><span><b>Outlook mailboxes</b><small>${n} mailbox${n === 1 ? '' : 'es'} · outgoing email, checked for personal data</small></span>` +
+    $('stage').insertAdjacentHTML('beforeend', `<div class="card mcard" id="mcard"><header><img class="lg" src="${OUTLOOK}" alt=""><span><b>Outlook mailboxes</b><small>${n} mailbox${n === 1 ? '' : 'es'} · email, checked for personal data</small></span>` +
       '<button type="button" id="mcardX" aria-label="Close">&times;</button></header>' +
       '<div class="cols"><span>Mailbox</span><span>Emails read</span><span>Personal data</span><span>Sent outside</span></div><div class="list">' +
       M.mail.map(m => `<button class="row" type="button" data-mb="${E(m.id)}" data-tip="${E(`<b>${E(m.address)}</b><br>${num(m.found)} of ${num(m.read)} emails carried personal data<br>${num(m.out)} of those left the organisation<br>Press to open it in the PII sweep`)}">` +
