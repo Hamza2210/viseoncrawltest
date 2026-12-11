@@ -5567,10 +5567,11 @@
   .mx .mx-tag .ic { width: 13px; height: 13px; } .mx .mx-tag.sm { height: 19px; padding: 0 7px; font-size: 11px; margin-left: 8px; }
   .mx .mx-tag.out { background: color-mix(in srgb, var(--pii-crit) 14%, var(--card)); }
 
-  /* the list and the email beside it */
-  .mx .mx-c { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); padding: 0; overflow: hidden; align-items: start; }
-  .mx .mx-list { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; align-self: stretch; }
-  .mx .mx-list-h { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  /* the list and the email beside it: one frame of a fixed height, and each side scrolls inside it */
+  .mx .mx-c { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); padding: 0; overflow: hidden; height: clamp(560px, calc(100vh - 148px), 1000px); }
+  .mx .mx-c:not(:has(.mx-li, .mx-read)) { height: auto; }   /* nothing listed and nothing open: no taller than what it says */
+  .mx .mx-list { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
+  .mx .mx-list-h { position: sticky; top: 0; z-index: 2; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--card); }
   /* Inbox or Sent: which of the mailbox's email the list and the numbers are of */
   .mx .mx-fold { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); }
   .mx .mx-fold button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 0; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
@@ -5595,7 +5596,7 @@
   .mx .mx-li-m small .ic { width: 12px; height: 12px; color: var(--text); } .mx .mx-li-m small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mx .mx-li-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; } .mx .mx-li-r time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mx .mx-li-k { display: flex; gap: 3px; color: var(--muted); } .mx .mx-li-k .ic { width: 13px; height: 13px; }
-  .mx .mx-list-f { margin-top: auto; padding: 10px 16px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mx .mx-list-f { padding: 10px 16px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .mx .mx-list-f .mx-link { margin-left: auto; }
   .mx .mx-list-fa { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .mx .mx-list-fa .mx-link { margin-left: 0; }
   .mx .mx-link.quiet { color: var(--muted); font-weight: 500; }
@@ -5603,9 +5604,12 @@
   .mx .mx-segs.ico button { display: inline-flex; align-items: center; gap: 7px; } .mx .mx-segs.ico button .ic { width: 16px; height: 16px; color: var(--muted); }
   .mx .mx-segs.ico button[aria-pressed="true"] .ic { color: var(--accent); }
   .mx .mx-empty { padding: 34px 22px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.6; } .mx .mx-empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
-  .mx .mx-c-r { min-width: 0; }
-  .mx .mx-read { display: flex; flex-direction: column; min-width: 0; }
-  .mx .mx-read > header { padding: 16px 22px 14px; border-bottom: 1px solid var(--border); }
+  .mx .mx-c-r { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .mx .mx-read { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  /* what scrolls: the heading, the kinds found (which stay at the top), the text and what is attached */
+  .mx .mx-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; display: flex; flex-direction: column; }
+  .mx .mx-scroll > * { flex: none; }
+  .mx .mx-scroll > header { padding: 16px 22px 14px; border-bottom: 1px solid var(--border); }
   .mx .mx-r-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .mx .mx-when { margin-left: 6px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mx .mx-nav { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -5615,17 +5619,40 @@
   .mx .mx-read dl { display: grid; grid-template-columns: 64px 1fr; gap: 5px 0; margin: 0; font-size: 13px; }
   .mx .mx-read dt { color: var(--muted); } .mx .mx-read dd { margin: 0; color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0; }
   .mx .mx-read dd b { font-weight: 600; } .mx .mx-read dd .mx-tag.sm { margin-left: 4px; }
-  .mx .mx-letter { padding: 6px 22px 14px; background: var(--card-2); }
-  .mx .mx-cols { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 26px; padding: 8px 0 4px; font-size: 11px; font-weight: 700; color: var(--muted); }
-  .mx .mx-row { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 26px; align-items: start; padding: 3px 0; }
+  .mx .mx-scroll > .mx-letter { flex: 1 0 auto; }
+  .mx .mx-letter { padding: 2px 22px 16px; background: var(--card-2); }
+  .mx .mx-as { padding: 12px 0 6px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .mx .mx-row { padding: 3px 0; }
   .mx .mx-row.gap { padding-top: 15px; }
   .mx .mx-p { font-size: 14.5px; line-height: 1.75; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
-  .mx .mx-m { position: relative; display: flex; flex-direction: column; gap: 6px; }
-  .mx .mx-row.has .mx-m::before { content: ''; position: absolute; left: -22px; width: 16px; top: 13px; border-top: 1.5px dotted var(--border-strong); }
-  .mx .mx-note { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 6px 10px 6px 9px; border-radius: 8px; background: var(--card);
-    border: 1px solid var(--border); border-left: 3px solid var(--sev); }
-  .mx .mx-note .ic { grid-row: 1 / 3; width: 16px; height: 16px; color: var(--sev); }
-  .mx .mx-note b { font-size: 12.5px; font-weight: 700; color: var(--text); } .mx .mx-note small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  /* "Found here": a button a kind, over the text and still there as it scrolls. One pressed goes to the first place
+     its kind was found; under the buttons, how many places and how sure. */
+  .mx .mx-fnd { position: sticky; top: 0; z-index: 3; padding: 11px 22px 10px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .mx .mx-fnd-h { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 8px; }
+  .mx .mx-fnd-h > b { margin-right: 4px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .mx .mx-fk { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 6px 0 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--text);
+    white-space: nowrap; background: color-mix(in srgb, var(--sev) 11%, var(--card)); border: 1px solid color-mix(in srgb, var(--sev) 45%, transparent); }
+  .mx .mx-fk .ic { width: 14px; height: 14px; color: var(--sev); }
+  .mx .mx-fk-n { min-width: 20px; height: 18px; padding: 0 5px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+    font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--sev) 24%, var(--card)); }
+  .mx .mx-fk:hover:not(:disabled) { background: color-mix(in srgb, var(--sev) 22%, var(--card)); border-color: var(--sev); }
+  .mx .mx-fk[aria-pressed="true"] { background: color-mix(in srgb, var(--sev) 22%, var(--card)); border-color: var(--sev); box-shadow: 0 0 0 1px var(--sev); }
+  .mx .mx-fk:disabled { opacity: .55; cursor: default; }
+  .mx .mx-fnd-d { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); } .mx .mx-fnd-d b { margin-right: 4px; font-weight: 700; color: var(--text); }
+  /* a block of the text, or of the subject or the name over it: clicked, or gone to, it is the one in view, and the
+     two arrows over it step to the one before and the next of its kind. Its line opens (the margin) to make the
+     arrows' room, so they cover no text. */
+  .mx .mx-places h3 .mx-rd, .mx .mx-places .mx-letter .mx-p .mx-rd { position: relative; cursor: pointer; }
+  .mx .mx-places h3 .mx-rd.on, .mx .mx-places .mx-letter .mx-p .mx-rd.on { z-index: 2; margin-top: 34px; box-shadow: 0 0 0 2px var(--sev); }
+  .mx .mx-places h3 .mx-rd.on { margin-top: 40px; } .mx .mx-places h3 .mx-hop { bottom: calc(100% + 10px); }   /* a heading's letters stand taller than its blocks */
+  .mx .mx-hop { position: absolute; left: -2px; bottom: calc(100% + 6px); display: inline-flex; align-items: center; gap: 1px; height: 26px; padding: 0 3px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm); font-size: 11.5px; font-weight: 600; color: var(--text);
+    font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; white-space: nowrap; cursor: default; }
+  .mx .mx-hop.r { left: auto; right: -2px; }
+  .mx .mx-hop > span { padding: 0 5px; }
+  .mx .mx-hop button { width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--text); }
+  .mx .mx-hop button:hover:not(:disabled) { background: var(--idle-bg); }
+  .mx .mx-hop button .ic { width: 14px; height: 14px; color: currentColor; }
   .mx .mx-cannot { margin: 14px 0 6px; padding: 16px 18px; border-radius: 10px; border: 1px dashed var(--border-strong); font-size: 13.5px; line-height: 1.6; color: var(--muted); }
   .mx .mx-cannot b { display: block; color: var(--text); font-size: 14.5px; margin-bottom: 2px; }
   .mx .mx-found { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -5641,9 +5668,8 @@
   .mx .mx-read .mx-acts { display: flex; gap: 8px; flex-wrap: wrap; }
   .mx .mx-aside { flex: 1 1 100%; order: -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; border-radius: 8px; background: var(--idle-bg); font-size: 12.5px; color: var(--text); }
   .mx .mx-aside .mx-link { margin-left: auto; }
-  @media (max-width: 1320px) { .mx .mx-cols { display: none; } .mx .mx-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .mx .mx-row.has .mx-m::before { display: none; } .mx .mx-m { flex-direction: row; flex-wrap: wrap; } }
-  @media (max-width: 980px) { .mx .mx-c { grid-template-columns: minmax(0, 1fr); } .mx .mx-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 420px; overflow: auto; } }
+  @media (max-width: 980px) { .mx .mx-c { grid-template-columns: minmax(0, 1fr); height: auto; } .mx .mx-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 420px; }
+    .mx .mx-read { max-height: min(82vh, 760px); } }
 
   /* connecting a mailbox: fields on the left, what will happen on the right */
   .mx-ov { align-items: flex-start; padding: 40px 20px; overflow: auto; }
@@ -5786,6 +5812,7 @@
   /* the document opened, and the label it should carry */
   .mx .mx-read h3.dcs-title { display: flex; align-items: flex-start; gap: 10px; } .mx .dcs-title .dcs-ft { margin-top: 5px; }
   .mx .dcs-title > span:last-child { min-width: 0; }
+  .mx .dcs-title:has(.mx-rd.on) { align-items: flex-end; } .mx .dcs-title:has(.mx-rd.on) .dcs-ft { margin: 0 0 4px; }   /* the badge stays by the name as its line opens */
   .mx .dcs-labbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; margin: 0; padding: 14px 22px;
     border-bottom: 1px solid var(--border); background: var(--card); }
   .mx .dcs-labbox > .ic { width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
@@ -35345,28 +35372,94 @@ const MX_WHY = {
   unread: ['Outlook gave this email in a form that was not read', 'Its body could not be converted to text when it was swept, so it was not read for personal data and is not shown.'],
   unreachable: ['Outlook could not be read just now', 'The email is shown only when it can be read again and its personal data cut out.'],
 };
-/** The body, a line of the email to a row, with a note beside the first line each kind is found on. */
-function mxBodyRows(pieces, found, noun) {
-  const lines = [{ h: '', kinds: [] }];
+/** The body, a line of the email or the document to a row, with a labelled block where each find was. */
+function mxBodyRows(pieces) {
+  const lines = [''];
   (pieces || []).forEach(p => {
-    const last = () => lines[lines.length - 1];
-    if (p.k) { last().h += mxRd(p.k); if (!last().kinds.includes(p.k)) last().kinds.push(p.k); return; }
-    String(p.t || '').replace(/\r\n?/g, '\n').split('\n').forEach((t, i) => { if (i) lines.push({ h: '', kinds: [] }); last().h += esc(t); });
+    if (p.k) { lines[lines.length - 1] += mxRd(p.k); return; }
+    String(p.t || '').replace(/\r\n?/g, '\n').split('\n').forEach((t, i) => { if (i) lines.push(''); lines[lines.length - 1] += esc(t); });
   });
-  const by = Object.fromEntries((found || []).map(f => [f.kind, f])), noted = new Set();
   let out = '', gap = false;
-  lines.forEach(L => {
-    if (!L.h.trim()) { gap = true; return; }
-    const notes = L.kinds.filter(k => !noted.has(k)).map(k => {
-      noted.add(k);
-      const f = by[k] || { label: mxKind(k)[0], severity: mxKind(k)[1], n: 1, how: '' };
-      return `<span class="mx-note ${esc(f.severity)}">${mxIco(MX_KIND_ICO[k] || 'lock')}<b>${esc(f.label)}</b><small>${esc(f.n > 1 ? `${f.n} places in this ${noun || 'email'}` : (f.how || ''))}${f.n > 1 && f.how ? ` · ${esc(f.how)}` : ''}</small></span>`;
-    }).join('');
-    out += `<div class="mx-row${notes ? ' has' : ''}${gap && out ? ' gap' : ''}"><div class="mx-p">${L.h}</div><div class="mx-m">${notes}</div></div>`;
+  lines.forEach(h => {
+    if (!h.trim()) { gap = true; return; }
+    out += `<div class="mx-row${gap && out ? ' gap' : ''}"><div class="mx-p">${h}</div></div>`;
     gap = false;
   });
   return out;
 }
+/** "Found here": a button for each kind found in an email or a document (`noun`), over its text. One pressed goes to
+ *  the first place its kind was found (mxHop): in the subject or the name (`head`), then down the text (`pieces`). A
+ *  kind with no place on show (a document's are further on than the part shown, or in its folders) is there and
+ *  cannot be pressed. */
+function mxFoundBar(found, pieces, noun, head) {
+  const shown = {};
+  (head || []).concat(pieces || []).forEach(p => { if (p.k) shown[p.k] = (shown[p.k] || 0) + 1; });
+  const rows = (found || []).slice();
+  Object.keys(shown).forEach(k => { if (!rows.some(f => f.kind === k)) rows.push({ kind: k, label: mxKind(k)[0], severity: mxKind(k)[1], n: shown[k], how: '' }); });
+  if (!rows.length) return '';
+  const hint = 'Choose one to go to the first place it was found.';
+  const btn = f => {
+    const m = shown[f.kind] || 0, n = Math.max(Number(f.n) || 0, m);
+    const say = `${pisPl(n, 'place')} in this ${noun}` + (m < n ? `, ${pisN(m)} of them shown here` : '') + (f.how ? ` · ${f.how}` : '');
+    return `<button class="mx-fk ${esc(f.severity)}" type="button" data-kind="${esc(f.kind)}" data-say="${esc(say)}" aria-pressed="false"` +
+      (m ? ' title="Go to the first place it was found"' : ` disabled title="Not in the part of the ${noun} shown here"`) +
+      `>${mxIco(MX_KIND_ICO[f.kind] || 'lock')}${esc(f.label)}<span class="mx-fk-n">${pisN(m || n)}</span></button>`;
+  };
+  return `<div class="mx-fnd"><div class="mx-fnd-h"><b>Found here</b>${rows.map(btn).join('')}</div><p class="mx-fnd-d" aria-live="polite">${hint}</p></div>`;
+}
+/** The labelled blocks of one kind in an open email or document, in the order they are read: those of its subject or
+ *  its name, then those of its text. */
+const mxHops = (box, kind) => [...box.querySelectorAll('h3 .mx-rd, .mx-letter .mx-p .mx-rd')].filter(c => c.dataset.kind === kind);
+/** Go to the i-th place a kind was found in the open email or document (past the last comes round to the first, and
+ *  before the first to the last). That block is marked as the one in view, with two arrows over it that step to the
+ *  one before and the next of its kind; the kind's button is pressed and says how many places and how sure.
+ *  `scroll` false leaves the text where it is (the block was clicked, so it is in view); `focus` ("-1" or "1") puts the
+ *  keyboard back on the arrow that was pressed. */
+function mxHop(box, kind, i, scroll, focus) {
+  const all = mxHops(box, kind), n = all.length; if (!n) return;
+  const at = ((i % n) + n) % n, chip = all[at], label = mxKind(kind)[0], one = n > 1 ? '' : ' disabled';
+  const was = chip.getBoundingClientRect().top;
+  box.querySelectorAll('.mx-rd.on').forEach(c => c.classList.remove('on'));
+  box.querySelectorAll('.mx-hop').forEach(h => h.remove());
+  chip.classList.add('on');
+  chip.insertAdjacentHTML('beforeend', `<span class="mx-hop" role="group" aria-label="${esc(label)}, ${pisN(at + 1)} of ${pisN(n)}">` +
+    `<button type="button" data-mx-hop="-1" title="The one before" aria-label="${esc(label)}: the one before"${one}>${mxIco('chevron-l')}</button><span>${pisN(at + 1)} of ${pisN(n)}</span>` +
+    `<button type="button" data-mx-hop="1" title="The next one" aria-label="${esc(label)}: the next one"${one}>${mxIco('chevron-r')}</button></span>`);
+  let say = '';
+  box.querySelectorAll('.mx-fnd [data-kind]').forEach(b => { const on = b.dataset.kind === kind; b.setAttribute('aria-pressed', String(on)); if (on) say = b.dataset.say || ''; });
+  const d = box.querySelector('.mx-fnd-d'); if (d) d.innerHTML = `<b>${esc(label)}</b> ${esc(say)}`;
+  const sc = box.querySelector('.mx-scroll'), hop = chip.querySelector('.mx-hop'); if (!sc || !hop) return;
+  // The arrows stand over the block from its left edge: from its right where they would pass the pane's edge.
+  if (hop.getBoundingClientRect().right > sc.getBoundingClientRect().left + sc.clientWidth - 10) hop.classList.add('r');
+  const bar = box.querySelector('.mx-fnd'), under = bar ? bar.offsetHeight : 0, s = sc.getBoundingClientRect(), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (scroll !== false) {
+    const r = chip.getBoundingClientRect(), top = sc.scrollTop + (r.top - s.top) - under - (sc.clientHeight - under) / 2 + r.height / 2;
+    sc.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+  } else {
+    // A block that was clicked stays under the pointer: the lines that opened and closed moved it, so the text is
+    // moved back by as much; and a little more where its arrows would sit behind the kinds' buttons.
+    sc.scrollTop += chip.getBoundingClientRect().top - was;
+    const hid = bar && chip.closest('.mx-letter') ? bar.getBoundingClientRect().bottom + 6 - hop.getBoundingClientRect().top : 0;
+    if (hid > 0) sc.scrollBy({ top: -hid, behavior: calm ? 'auto' : 'smooth' });
+  }
+  if (focus) { const f = hop.querySelector(`[data-mx-hop="${focus}"]`); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+}
+// In an open email or document: a kind's button goes to the first place it was found, an arrow over a block steps
+// through the places of its kind, and a block that is clicked becomes the one the arrows stand over.
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-mx-hop], .mx-fnd [data-kind], .mx-places h3 .mx-rd, .mx-places .mx-letter .mx-p .mx-rd'); if (!t) return;
+  const box = t.closest('.mx-read'); if (!box) return;
+  if (t.dataset.mxHop) { const chip = t.closest('.mx-rd'), kind = chip.dataset.kind; mxHop(box, kind, mxHops(box, kind).indexOf(chip) + Number(t.dataset.mxHop), true, t.dataset.mxHop); }
+  else if (t.classList.contains('mx-rd')) { if (!e.target.closest('.mx-hop')) mxHop(box, t.dataset.kind, mxHops(box, t.dataset.kind).indexOf(t), false); }
+  else mxHop(box, t.dataset.kind, 0, true, e.detail === 0 ? '1' : null);   // pressed from the keyboard: on to the arrows
+});
+// On the arrows, the left and right keys step as the arrows do.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const hop = e.target.closest && e.target.closest('.mx-hop'); if (!hop) return;
+  const b = hop.querySelector(`[data-mx-hop="${e.key === 'ArrowLeft' ? -1 : 1}"]`);
+  if (b && !b.disabled) { e.preventDefault(); b.click(); }
+});
 function mxPaintRead() {
   const box = $('#mxRead'); if (!box) return;
   const e = mx.email;
@@ -35389,16 +35482,16 @@ function mxPaintRead() {
   const sa = e.setAside, saBy = sa && (sa.email || Object.values(sa.kinds || {})[0]);
   const aside = sa ? `<div class="mx-aside">${mxIco('slash')}<span>${sa.email ? 'This email was' : `${Object.keys(sa.kinds || {}).map(k => esc(mxKind(k)[0])).join(', ')} in this email ${Object.keys(sa.kinds || {}).length > 1 ? 'were' : 'was'}`} set aside as not personal data` +
     `${saBy ? ` by ${esc(saBy.by || 'an admin')}: ${esc(saBy.reason || '')}` : ''}</span><button class="mx-link" type="button" data-mx="restore">Bring it back</button></div>` : '';
-  box.innerHTML = `<article class="mx-read"><header><div class="mx-r-top">${mxSevChip(e.severity || 'none')}` +
+  box.innerHTML = `<article class="mx-read${e.body ? ' mx-places' : ''}"><div class="mx-scroll"><header><div class="mx-r-top">${mxSevChip(e.severity || 'none')}` +
     (inbox ? (e.external ? `<span class="mx-tag">${mxIco('in')}Came from outside the organisation</span>` : '<span class="mx-tag">From inside the organisation</span>')
       : e.external ? `<span class="mx-tag out">${mxIco('out')}Left the organisation</span>` : '<span class="mx-tag">Stayed inside the organisation</span>') +
     (e.bulk ? '<span class="mx-tag">A list of people</span>' : '') + `<span class="mx-when">${esc(mxWhen(e.sent))}</span>` +
     `<span class="mx-nav"><button class="mx-ib" type="button" data-mx="prev" title="The one before"${at > 0 ? '' : ' disabled'}>${mxIco('chevron-l')}</button><span>${at >= 0 ? `${pisN(at + 1)} of ${pisN(v.length)}` : ''}</span>` +
     `<button class="mx-ib" type="button" data-mx="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     (e.subject ? `<h3>${mxPieces(e.subject) || '(no subject)'}</h3>` : `<h3 class="dim">${esc((MX_WHY[e.subjectWhy] || MX_WHY.unreachable)[0])}</h3>`) +
-    `<dl><dt>From</dt><dd>${from}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}</dl></header>` +
-    `<div class="mx-letter">${e.body ? `<div class="mx-cols"><span>${inbox ? 'The email, as it arrived' : 'The email, as it was sent'}</span><span>Found here</span></div>${mxBodyRows(e.body, e.found) || '<div class="mx-cannot"><b>This email has no text</b>Only what is attached.</div>'}` : cannot(e.bodyWhy)}</div>` +
-    atts + `<footer>${aside}<p>${mxIco('lock')}Read from Outlook as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
+    `<dl><dt>From</dt><dd>${from}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}</dl></header>` + (e.body ? mxFoundBar(e.found, e.body, 'email', e.subject) : '') +
+    `<div class="mx-letter">${e.body ? `<div class="mx-as">${inbox ? 'The email, as it arrived' : 'The email, as it was sent'}</div>${mxBodyRows(e.body) || '<div class="mx-cannot"><b>This email has no text</b>Only what is attached.</div>'}` : cannot(e.bodyWhy)}</div>` +
+    atts + `</div><footer>${aside}<p>${mxIco('lock')}Read from Outlook as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-mx="not-pii">${mxIco('slash')}Not personal data</button>` +
     (e.outlook ? `<a class="mx-gh" href="${esc(e.outlook)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in Outlook</a>` : '') + '</div></footer></article>';
 }
@@ -36111,17 +36204,17 @@ function dcsPaintRead() {
   const aside = sa ? `<div class="mx-aside">${mxIco('slash')}<span>${sa.doc ? 'This document was' : `${saKinds.map(k => esc(mxKind(k)[0])).join(', ')} in this document ${saKinds.length > 1 ? 'were' : 'was'}`} set aside as not personal data` +
     `${saBy ? ` by ${esc(saBy.by || 'an admin')}: ${esc(saBy.reason || '')}` : ''}</span><button class="mx-link" type="button" data-dcs="restore">Bring it back</button></div>` : '';
   const chip = d.label ? dcsLabChip({ state: d.label.state, recommended: (d.label.recommended || {}).name, current: (d.label.current || {}).name }) : '';
-  box.innerHTML = `<article class="mx-read"><header><div class="mx-r-top">${mxSevChip(d.severity || 'none')}${chip}` +
+  box.innerHTML = `<article class="mx-read${d.text ? ' mx-places' : ''}"><div class="mx-scroll"><header><div class="mx-r-top">${mxSevChip(d.severity || 'none')}${chip}` +
     (d.openLink ? `<span class="mx-tag out">${mxIco('link')}Open to anyone with the link</span>` : '') + (d.bulk ? '<span class="mx-tag">A list of people</span>' : '') +
     `<span class="mx-when">${d.changed ? `Changed ${esc(mxWhen(d.changed))}` : ''}</span>` +
     `<span class="mx-nav"><button class="mx-ib" type="button" data-dcs="prev" title="The one before"${at > 0 ? '' : ' disabled'}>${mxIco('chevron-l')}</button><span>${at >= 0 ? `${pisN(at + 1)} of ${pisN(v.length)}` : ''}</span>` +
     `<button class="mx-ib" type="button" data-dcs="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     `<h3 class="dcs-title">${dcsFt(d.ext)}<span>${d.name ? (mxPieces(d.name) || '(no name)') : `<span class="dim">${esc((DCS_WHY[d.nameWhy] || DCS_WHY.unreachable)[0])}</span>`}</span></h3>` +
     `<dl><dt>Where</dt><dd>${place || '<span class="dim">Its folders are not known</span>'}</dd><dt>File</dt><dd>${esc(ft[2])} · ${dcsKb(d.size)} · ${esc(readNote)}</dd></dl></header>` +
-    (s.kind === 'sharepoint' ? dcsLabBox(d, where) : '') +
-    `<div class="mx-letter">${d.text ? `<div class="mx-cols"><span>The document, as it reads</span><span>Found here</span></div>${mxBodyRows(d.text, d.found, 'document') || '<div class="mx-cannot"><b>This document has no text</b></div>'}` +
+    (s.kind === 'sharepoint' ? dcsLabBox(d, where) : '') + (d.text ? mxFoundBar(d.found, d.text, 'document', d.name) : '') +
+    `<div class="mx-letter">${d.text ? `<div class="mx-as">The document, as it reads</div>${mxBodyRows(d.text) || '<div class="mx-cannot"><b>This document has no text</b></div>'}` +
       (d.more ? `<p class="dcs-more">The rest of it, ${pisN(d.more)} more characters, is not shown here. Open it in ${esc(where)} to read it all.</p>` : '') : cannot(d.textWhy)}</div>` +
-    `<footer>${aside}<p>${mxIco('lock')}Read from ${esc(where)} as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
+    `</div><footer>${aside}<p>${mxIco('lock')}Read from ${esc(where)} as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-dcs="not-pii">${mxIco('slash')}Not personal data</button>` +
     (d.web ? `<a class="mx-gh" href="${esc(d.web)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in ${esc(where)}</a>` : '') + '</div></footer></article>';
 }
