@@ -34113,7 +34113,7 @@ ${HDRS}
           p(`Under ${ui('Email')} the mailboxes stand against the <b>policies</b> your organisation holds its email to: mailboxes down, policies across. A number is how many emails broke a policy, a small dot says the policy is met, and nothing says it cannot be told yet. Press a number to open the mailbox on those emails. Inside a mailbox its own line sits over the list, and an open email says which policies it breaks.`) +
           p(`${ui('Choose policies')} opens every policy with a switch and what can be set for it: the kinds that count, the domains allowed to receive them, how many contact details make a list, the number of months. A policy is judged from what the sweep already keeps, so no email is read again and a change shows at once.`) +
           p(`${ui('Add your own policy')} takes your written policy: typed, pasted, or attached as a PDF, a Word document or a text file. AI reads it and answers with the rules it found. Turn on the ones you want checked and add them. The policy itself is not kept: only the rules you turn on are saved. AI reads the policy, and never an email.`) +
-          note(`A rule can only rest on what the sweep keeps: the kinds found, the folder, the domains on the other side, how many contact details, and the dates. A line about wording, encryption or approval cannot be a rule, and is named as not made into one. A policy about how long email is kept can be shown as broken, never as met: a sweep reads a year at most.`) } : null,
+          note(`A rule can only rest on what the sweep keeps: the kinds found, the folder, the domains on the other side, how many contact details, and the dates. A line about wording, encryption or approval cannot be a rule, nor one about something that is not personal data, such as source code: the sweep does not look for it. Each is named as not made into a rule, with the reason. A policy about how long email is kept can be shown as broken, never as met: a sweep reads a year at most.`) } : null,
     ],
   });
 
@@ -35850,10 +35850,11 @@ function mxpSays(r) {
   return `Not met when ${f === 'sent' ? 'a sent email' : f === 'inbox' ? 'an email that arrives' : 'an email, sent or received,'} holds ${what}${age}.`;
 }
 const mxpKind = k => ((((mx.pol || {}).kinds || []).find(x => x.kind === k) || {}).label) || mxKind(k)[0];
-// Why a line of a written policy could not be made into a rule (mail_policy.WHY_NOT), as the window says it.
+// Why a line of a written policy could not be made into a rule (mail_policy.WHY_NOT), as the window says it when
+// the AI gave no sentence of its own for that line.
 const MXP_CANT = {
   contact: 'Names, addresses and phone numbers are in nearly every email, so an email with only those is counted and not kept: there is nothing to judge a rule by. Ten or more of them in one email can be checked, as a list of people.',
-  other: 'A sweep keeps the kinds of personal data an email held, where it went and when. It does not keep its wording, a footer, encryption or approval, so there is nothing to judge a rule by.',
+  other: 'A sweep looks for personal data, and keeps the kinds it found in an email, where it went and when. It keeps nothing else of an email, so there is nothing to judge this by.',
 };
 const MXP_FILES = ['pdf', 'docx', 'docm', 'odt', 'txt', 'md', 'htm', 'html'];
 /** The window the policies are chosen in, with its two further steps: an organisation's own policy put in, and the
@@ -35915,11 +35916,13 @@ function mxpChoose() {
       `<button class="mx-gh big" type="button" data-mxp="list">Cancel</button><button class="mx-btn" type="button" data-mxp="read"${f.busy ? ' disabled' : ''}>${f.busy ? 'Reading' : 'Read it'}</button>`);
   const foundHtml = () => {
     const rs = f.found.rules || [], sk = f.found.skipped || [], n = rs.filter(x => x.on).length, room = maxOwn - f.rules.filter(x => x.custom).length;
-    // What could not be made into a rule, each line under the reason it could not: the API says which (`why`), and
-    // the words are the page's. A line alone (an API from before the reason was said) reads as "other".
-    const rows = sk.map(s => typeof s === 'string' ? { text: s, why: 'other' } : { text: String((s && s.text) || ''), why: s && s.why === 'contact' ? 'contact' : 'other' }).filter(s => s.text);
-    const cant = rows.length ? `<div class="mxp-cant">${rs.length ? `<b>${pisPl(rows.length, 'line')} could not be made into a rule</b>` : ''}` + ['contact', 'other'].map(w => { const of = rows.filter(r => r.why === w);
-      return of.length ? `<div>${of.slice(0, 3).map(r => `<span>&ldquo;${esc(r.text)}&rdquo;</span>`).join('')}${of.length > 3 ? `<span>and ${pisN(of.length - 3)} more</span>` : ''}<p>${MXP_CANT[w]}</p></div>` : ''; }).join('') + `</div>` : '';
+    // What could not be made into a rule: each line, and under it why, in the AI's own sentence about that line
+    // (`reason`). Where it gave none, the page's words for the kind of reason it is (`why`); a line alone (an API
+    // from before the reason was said) reads as "other".
+    const rows = sk.map(s => typeof s === 'string' ? { text: s, why: 'other', reason: '' }
+      : { text: String((s && s.text) || ''), why: s && s.why === 'contact' ? 'contact' : 'other', reason: String((s && s.reason) || '') }).filter(s => s.text);
+    const cant = rows.length ? `<div class="mxp-cant">${rs.length ? `<b>${pisPl(rows.length, 'line')} could not be made into a rule</b>` : ''}` +
+      rows.map(r => `<div><span>&ldquo;${esc(r.text)}&rdquo;</span><p>${r.reason ? esc(r.reason) : MXP_CANT[r.why]}</p></div>`).join('') + `</div>` : '';
     const quiet = [f.found.cut ? 'Only the first part was read: it is very long.' : '', rs.length > room ? `You can have ${pisN(maxOwn)} policies of your own.` : ''].filter(Boolean).join(' ');
     return (rs.length ? hdr(`${pisPl(rs.length, 'rule')} found in your policy`, 'Turn on the ones you want checked.')
       : hdr('No rule could be made from that', 'A rule can only rest on what a sweep keeps of an email.')) +
