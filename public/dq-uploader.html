@@ -5822,6 +5822,18 @@
   .mx .dcs-labrow > span:first-child { margin-right: 4px; } .mx .dcs-labrow > .ic { width: 14px; height: 14px; color: var(--muted); }
   .mx .dcs-lab-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .mx .dcs-more { margin: 14px 0 4px; font-size: 13px; color: var(--muted); font-style: italic; }
+  /* An open document reads on a sheet of paper, on a desk (as the evidence pack does). In a dark theme the sheet is the
+     theme's lightest ground and the ink its darkest; in a light one the sheet is the card's white on a greyer desk.
+     The labelled blocks keep their own ground, so on a pale sheet they stand as dark bars where the data was. */
+  .mx .dcs-desk { --paper: var(--text); --ink: var(--bg); --ink-2: color-mix(in srgb, var(--bg) 62%, var(--text)); --rule: color-mix(in srgb, var(--bg) 24%, var(--text)); display: flex; flex-direction: column; padding: 22px 26px 26px; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 11%, var(--bg)), var(--bg) 72%); }
+  :where(html.a11y) .mx .dcs-desk { --paper: var(--card); --ink: var(--text); --ink-2: var(--muted); --rule: var(--border); background: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+  .mx .dcs-sheet { flex: 1 0 auto; box-sizing: border-box; width: 100%; max-width: 860px; margin: 0 auto; padding: 30px 48px 40px; border-radius: 3px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-md); }
+  .mx .dcs-run { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: 10.5px; font-weight: 600; color: var(--ink-2); }
+  .mx .dcs-run .mx-as { padding: 0; font-size: inherit; font-weight: inherit; color: inherit; }
+  .mx .dcs-sheet .mx-p { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.75; color: var(--ink); }
+  .mx .dcs-sheet .dcs-more { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--rule); color: var(--ink-2); }
+  .mx .dcs-sheet .mx-cannot { border-color: var(--rule); color: var(--ink-2); } .mx .dcs-sheet .mx-cannot b { color: var(--ink); }
+  @media (max-width: 980px) { .mx .dcs-desk { padding: 12px; } .mx .dcs-sheet { padding: 22px 20px 28px; } }
   @media (max-width: 1180px) { .mx .dcs-labbox { grid-template-columns: auto minmax(0, 1fr); } .mx .dcs-lab-acts { grid-column: 2; justify-content: flex-start; } }
 
   /* the form: the picker, the kinds of file, the labels */
@@ -36037,9 +36049,18 @@ function dcsPaintHead() {
   if (s.nightError) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>Last night's sweep did not start</b>${esc(s.nightError.message || '')}</div></div>`);
   const ll = (dcs.data || {}).labelList || {};
   if (s.kind === 'sharepoint' && s.labels && ll.ok === false) b.push(`<div class="mx-banner">${dcsIco('tag')}<div><b>The sensitivity labels could not be read, so none is recommended</b>${esc(ll.message || '')}</div></div>`);
+  // Labels are read, and none of them is anyone's choice or known by its name: nothing can be recommended.
+  if (s.kind === 'sharepoint' && s.labels && !s.mappingSet && dcsNoLabelChosen()) b.push(`<div class="mx-banner run">${dcsIco('tag')}<div><b>No sensitivity label is recommended yet</b>` +
+    'None of your organisation\'s labels is named in a way that says how much it protects. Choose the one each rating should carry.</div>' +
+    '<button class="mx-gh" type="button" data-dcs="change">Choose labels</button></div>');
   if ((dcs.data || {}).error) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>${esc(name)} could not be read just now, so names are missing</b>${esc(dcs.data.error.message || '')}</div>` +
     '<button class="mx-gh" type="button" data-dcs="retry">Try again</button></div>');
   $('#dcsBanner').innerHTML = b.join('');
+}
+/** The organisation has labels, and no rating has one: no document can be said to need a label. */
+function dcsNoLabelChosen() {
+  const data = dcs.data || {}, map = data.mapping;
+  return !!map && (data.labels || []).length > 0 && !Object.keys(map).some(k => map[k]);
 }
 function dcsPaintFacts() {
   const f = (dcs.data || {}).facts, s = (dcs.data || {}).source || {}; if (!f) return;
@@ -36049,7 +36070,7 @@ function dcsPaintFacts() {
   [pisN(f.listed), 'carried personal data', f.lowOnly ? `${one}; ${pisN(f.lowOnly)} more had only a name or contact details` : one, '']];
   if (s.kind === 'sharepoint') {
     facts.push([pisN(f.needsLabel), f.needsLabel === 1 ? 'needs a sensitivity label' : 'need a sensitivity label',
-      s.labels ? 'by what was found in them' : 'labels are not recommended for this source', f.needsLabel ? ' warm' : '']);
+      !s.labels ? 'labels are not recommended for this source' : dcsNoLabelChosen() ? 'no label is chosen for any rating' : 'by what was found in them', f.needsLabel ? ' warm' : '']);
   } else {
     facts.push([pisN(f.openLinks), 'open to anyone with the link', f.openLinks ? 'and they carry personal data' : 'none of those listed', f.openLinks ? ' hot' : '']);
   }
@@ -36159,16 +36180,30 @@ const DCS_WHY = {
   locked: ['This document is protected (encrypted)', 'It cannot be read again to be shown here.'],
   unreachable: ['It could not be read just now', 'A document is shown only when it can be read again and its personal data cut out.'],
 };
-/** What a document should be labelled, and what it is, with what to do about it. SharePoint only. */
-function dcsLabBox(d, where) {
-  const lab = d.label; if (!lab || lab.state === 'none') return '';
+/** What a document is labelled, what it should be, and what to do about it. SharePoint only. `on`: labels are
+ *  recommended for its source. The label it carries is always said: its name, or None. */
+function dcsLabBox(d, where, on) {
+  const lab = d.label; if (!lab) return '';
   const rec = (lab.recommended || {}).name, cur = (lab.current || {}).name;
   const sev = String(d.severity || '').toLowerCase();
+  // Not read: a file that can carry one, whose label the sweep could not read (false) or never asked for (null).
+  const unread = !lab.current && lab.labelled !== false && (lab.read === false || lab.read === null);
+  const files = d.ext ? `${esc(String(d.ext).toUpperCase())} files` : 'Files of this kind';
   const worst = (d.found || []).filter(f => f.severity === d.severity).slice(0, 2).map(f => `<b>${esc(f.label.toLowerCase())}</b>`);
   const because = worst.length ? `Recommended because it holds ${worst.join(' and ')}.` : 'Recommended by what was found in it.';
   const rule = rec ? ` Your organisation labels ${esc(sev)} documents <b>${esc(rec)}</b>.` : '';
-  const row = `<div class="dcs-labrow"><span>Sensitivity label</span>${cur ? `<span class="dcs-lab">${esc(cur)}</span>` : (lab.current ? '<span class="dcs-lab dim">One no longer listed</span>' : '<span class="dcs-lab dim">None</span>')}` +
+  const row = `<div class="dcs-labrow"><span>Sensitivity label</span>${cur ? `<span class="dcs-lab">${esc(cur)}</span>` : `<span class="dcs-lab dim">${lab.current ? 'One no longer listed' : unread ? 'Not read' : 'None'}</span>`}` +
     (rec ? `${dcsIco('caret')}<span class="dcs-lab need">${dcsIco('tag')}${esc(rec)}</span>` : '') + '</div>';
+  if (lab.state === 'none') {
+    // Nothing is recommended for it: the label it carries, and why none is asked of it.
+    const say = on === false ? 'Labels are not read for this source. Tick <b>Recommend a label for each document</b> under Change what is swept to read them.'
+      : lab.labelled === false ? `${files} cannot carry a sensitivity label.`
+      : lab.read === false ? 'Its label could not be read at the last sweep. The next sweep reads it again.'
+      : unread ? 'Its label has not been read yet. The next sweep reads it.'
+      : !['critical', 'high', 'medium', 'low'].includes(sev) ? 'Nothing in it counts as personal data, so no label is recommended.'
+      : `No label is chosen for ${esc(sev)} documents, so none is recommended. One is chosen under <b>Change what is swept</b>.`;
+    return `<div class="dcs-labbox">${dcsIco('tag')}<div>${row}<p>${say}</p></div></div>`;
+  }
   if (lab.state === 'need') {
     return `<div class="dcs-labbox need">${dcsIco('tag')}<div>${row}<p>${because}${rule} A label is set in ${esc(where)}: open the document there to apply it.</p></div>` +
       `<div class="dcs-lab-acts">${d.web ? `<a class="mx-gh" href="${esc(d.web)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in ${esc(where)}</a>` : ''}` +
@@ -36181,8 +36216,8 @@ function dcsLabBox(d, where) {
   }
   if (lab.state === 'ok') return `<div class="dcs-labbox ok">${mxIco('tick')}<div>${row}<p>It carries ${esc(cur || rec)}, as its personal data asks.</p></div></div>`;
   if (lab.state === 'cannot') {
-    return `<div class="dcs-labbox">${dcsIco('tag')}<div>${row}<p>${because}${rule} A ${esc(String(d.ext || '').toUpperCase())} file cannot carry a sensitivity label: ` +
-      'keep it where access is limited, or save it as a Word, Excel, PowerPoint or PDF file that can.</p></div></div>';
+    return `<div class="dcs-labbox">${dcsIco('tag')}<div>${row}<p>${because}${rule} ${files} cannot carry a sensitivity label: ` +
+      'keep this one where access is limited, or save it as a Word, Excel, PowerPoint or PDF file that can.</p></div></div>';
   }
   return `<div class="dcs-labbox">${dcsIco('tag')}<div>${row}<p>Its label could not be read, so none is recommended until the next sweep reads it.</p></div></div>`;
 }
@@ -36210,9 +36245,10 @@ function dcsPaintRead() {
     `<button class="mx-ib" type="button" data-dcs="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     `<h3 class="dcs-title">${dcsFt(d.ext)}<span>${d.name ? (mxPieces(d.name) || '(no name)') : `<span class="dim">${esc((DCS_WHY[d.nameWhy] || DCS_WHY.unreachable)[0])}</span>`}</span></h3>` +
     `<dl><dt>Where</dt><dd>${place || '<span class="dim">Its folders are not known</span>'}</dd><dt>File</dt><dd>${esc(ft[2])} · ${dcsKb(d.size)} · ${esc(readNote)}</dd></dl></header>` +
-    (s.kind === 'sharepoint' ? dcsLabBox(d, where) : '') + (d.text ? mxFoundBar(d.found, d.text, 'document', d.name) : '') +
-    `<div class="mx-letter">${d.text ? `<div class="mx-as">The document, as it reads</div>${mxBodyRows(d.text) || '<div class="mx-cannot"><b>This document has no text</b></div>'}` +
-      (d.more ? `<p class="dcs-more">The rest of it, ${pisN(d.more)} more characters, is not shown here. Open it in ${esc(where)} to read it all.</p>` : '') : cannot(d.textWhy)}</div>` +
+    (s.kind === 'sharepoint' ? dcsLabBox(d, where, s.labels !== false) : '') + (d.text ? mxFoundBar(d.found, d.text, 'document', d.name) : '') +
+    `<div class="mx-letter${d.text ? ' dcs-desk' : ''}">${d.text ? '<div class="dcs-sheet"><div class="dcs-run"><span class="mx-as">The document, as it reads</span><span>Personal data cut out</span></div>' +
+      (mxBodyRows(d.text) || '<div class="mx-cannot"><b>This document has no text</b></div>') +
+      (d.more ? `<p class="dcs-more">The rest of it, ${pisN(d.more)} more characters, is not shown here. Open it in ${esc(where)} to read it all.</p>` : '') + '</div>' : cannot(d.textWhy)}</div>` +
     `</div><footer>${aside}<p>${mxIco('lock')}Read from ${esc(where)} as you opened it, and its personal data cut out before it reached this page. Only where that data sat is kept, never the data.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-dcs="not-pii">${mxIco('slash')}Not personal data</button>` +
     (d.web ? `<a class="mx-gh" href="${esc(d.web)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in ${esc(where)}</a>` : '') + '</div></footer></article>';
