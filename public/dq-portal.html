@@ -5806,7 +5806,7 @@
   /* an organisation's own policy: typed, pasted or attached; AI reads it and offers rules to turn on */
   .mx .mxp-body { padding: 26px 28px; border-top: 1px solid var(--border); }
   .mx .mxp-body > label { display: block; margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  .mx .mxp-ta { display: block; width: 100%; height: 232px; margin: 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text);
+  .mx .mxp-ta { display: block; width: 100%; height: 188px; margin: 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text);
     font: inherit; font-size: 14px; line-height: 1.8; resize: none; box-sizing: border-box; }
   .mx .mxp-ta:focus { border-color: var(--accent); } .mx .mxp-ta:disabled { opacity: .6; }
   .mx .mxp-drop { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 16px 20px; border: 1px dashed var(--border-strong); border-radius: 12px;
@@ -5815,6 +5815,12 @@
   .mx button.mxp-drop:hover, .mx .mxp-drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
   .mx .mxp-drop.has { border-style: solid; border-color: var(--border); } .mx .mxp-drop.has b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .mx .mxp-drop.has .mx-link { margin-left: auto; flex: none; }
+  .mx .mxp-what { margin-top: 22px; }
+  .mx .mxp-what > b { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .mx .mxp-what > b .ic { width: 15px; height: 15px; color: var(--accent); }
+  .mx .mxp-what ul { display: grid; gap: 3px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .mx .mxp-what li { position: relative; margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .mx .mxp-what li::before { content: ""; position: absolute; left: 3px; top: .72em; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
   .mx .mxp-body.sugs { max-height: 472px; padding: 6px 28px; overflow-y: auto; }
   .mx .mxp-sug { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 5px 18px; padding: 22px 0; border-top: 1px solid var(--border); }
   .mx .mxp-sug:first-child { border-top: 0; }
@@ -35875,7 +35881,12 @@ function mxpChoose() {
   const hdr = (head, sub) => `<header><div><h2 id="mxpT">${head}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="mx-ib" type="button" data-mxp="close" aria-label="Close">&times;</button></header>`;
   const foot = (quiet, buttons) => `<footer><span class="mx-foot-n${f.bad ? ' bad' : ''}" role="status" aria-live="polite">${f.bad ? mxIco('alert') + esc(f.note) : quiet}</span>${buttons}</footer>`;
   const checks = r => (r.kinds || []).length || r.people || r.months || r.where !== 'anywhere';
-  const AI_NOTE = `${mxIco('spark')}AI reads the policy and suggests rules. It never reads your email.`;
+  // What becomes of a policy someone gives: who reads it, that none of it is kept, and that no email goes with it.
+  // Said in the window itself, before "Read it", because this is where an organisation's own document leaves it.
+  const WHAT = `<div class="mxp-what"><b>${mxIco('spark')}What happens to your policy</b><ul>` +
+    `<li>It goes to Claude, Anthropic's AI service, to be read for rules.</li>` +
+    `<li>None of it is kept here. Only the rules you turn on are saved.</li>` +
+    `<li>No email is ever sent to AI.</li></ul></div>`;
 
   const detail = r => {
     const pool = r.custom ? ((mx.pol.kinds || []).map(k => k.kind)) : (r.kindsAll || []), shown = r.custom ? r.kinds : pool, more = r.custom ? pool.filter(k => !r.kinds.includes(k)) : [];
@@ -35911,8 +35922,8 @@ function mxpChoose() {
         `${f.file ? ' disabled placeholder="The file will be read."' : ' placeholder="Customer bank details must never be sent by email."'}></textarea>` +
         (f.file ? `<div class="mxp-drop has">${mxIco('clip')}<b>${esc(f.file.name)}</b><button class="mx-link" type="button" data-mxp="unfile">Remove</button></div>`
           : `<button class="mxp-drop" type="button" data-mxp="file">${mxIco('clip')}Or attach it as a file<small>PDF, Word or text</small></button>`) +
-        `<input type="file" id="mxpFile" hidden accept="${MXP_FILES.map(x => '.' + x).join(',')}"></div>`) +
-    foot(AI_NOTE,
+        `<input type="file" id="mxpFile" hidden accept="${MXP_FILES.map(x => '.' + x).join(',')}">${WHAT}</div>`) +
+    foot('',
       `<button class="mx-gh big" type="button" data-mxp="list">Cancel</button><button class="mx-btn" type="button" data-mxp="read"${f.busy ? ' disabled' : ''}>${f.busy ? 'Reading' : 'Read it'}</button>`);
   const foundHtml = () => {
     const rs = f.found.rules || [], sk = f.found.skipped || [], n = rs.filter(x => x.on).length, room = maxOwn - f.rules.filter(x => x.custom).length;
@@ -36025,7 +36036,7 @@ function mxpChoose() {
     if (ev.target.id !== 'mxpText') return;
     f.text = ev.target.value;
     // What the foot said was wrong a moment ago may not be any more; the box keeps its cursor, so only the foot is redrawn.
-    if (f.bad) { say('', false); const n = dlg.querySelector('.mx-foot-n'); if (n) { n.className = 'mx-foot-n'; n.innerHTML = AI_NOTE; } }
+    if (f.bad) { say('', false); const n = dlg.querySelector('.mx-foot-n'); if (n) { n.className = 'mx-foot-n'; n.innerHTML = ''; } }
   });
   ov.addEventListener('change', ev => {
     const t = ev.target, r = one(f.sel);
