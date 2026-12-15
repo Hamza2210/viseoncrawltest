@@ -1393,6 +1393,9 @@
       case 'records.downloaded': return (d.run ? 'Run ' + d.run : '') + (d.rows != null ? ' · ' + Number(d.rows).toLocaleString() + ' rows' : '');
       case 'org.logo': return d.replaced ? 'In place of the one before' : 'Worn at the centre of the Overview';
       case 'org.logo_removed': return 'Back to the VISEON mark';
+      case 'glossary.sync_connected':
+      case 'glossary.sync_removed':
+      case 'glossary.synced': return d.host || '';
       case 'credential.global_added':
       case 'credential.global_removed':
       case 'credential.global_used': return [GC_SRC[d.source] || d.source || '', d.for || ''].filter(Boolean).join(' · ');
@@ -1649,7 +1652,10 @@
   const GC_SRC = { redshift: 'Amazon Redshift', athena: 'Qlik Open Lakehouse', s3: 'Amazon S3', snowflake: 'Snowflake', databricks: 'Databricks',
     oracle: 'Oracle', postgres: 'PostgreSQL', mysql: 'MySQL', sqlserver: 'SQL Server', synapse: 'Azure Synapse', fabric: 'Microsoft Fabric',
     bigquery: 'Google BigQuery', gcs: 'Google Cloud Storage', sharepoint: 'Microsoft 365: SharePoint, OneDrive, Outlook', azureblob: 'Azure Blob / ADLS',
-    qlikcloud: 'Qlik Cloud Files', r2: 'Cloudflare R2' };
+    qlikcloud: 'Qlik Cloud: files, glossary, Qlik Talend Cloud', r2: 'Cloudflare R2' };
+  // Where a credential is offered, in words: on its data source's form, but for the one that signs in to more than a form.
+  const gcWhere = src => src === 'qlikcloud' ? 'on the Qlik Cloud Files form, on the Qlik Talend Cloud page and in the glossary\u2019s Sync'
+    : 'on the ' + (GC_SRC[src] || src) + ' form';
   const GC_FIELD = {        // [label, placeholder]
     user: ['User', 'e.g. dq_reader'], password: ['Password', ''], role: ['Role', 'optional, e.g. DQ_READER'],
     role_arn: ['IAM role ARN', 'arn:aws:iam::<account>:role/dq-reader'], db_user: ['Database user', 'for temporary credentials, e.g. dq_reader'],
@@ -1801,15 +1807,16 @@
       const was = GC_EDIT;
       gcReset();
       await loadCreds(); renderCreds();
-      show(m, 'ok', (was ? 'Saved the changes to \u201c' : 'Saved \u201c') + r.credential.name + '\u201d. It is offered on the ' + (GC_SRC[src] || src)
-        + ' form to everyone in ' + (ME.org_name || 'your organisation') + '.');
+      show(m, 'ok', (was ? 'Saved the changes to \u201c' : 'Saved \u201c') + r.credential.name + '\u201d. It is offered ' + gcWhere(src)
+        + ' to everyone in ' + (ME.org_name || 'your organisation') + '.');
       await refreshActivity(); renderBell();
     } catch (e) { show(m, 'err', e.message); } finally { btn.disabled = false; }
   }
   async function gcRemove(c, btn) {
     const m = $('#gcListMsg'); m.className = 'msg';
-    if (!confirm('Remove \u201c' + c.name + '\u201d?\n\nIt is no longer offered on the ' + (GC_SRC[c.source] || c.source) + ' form, and a dataset last run with it '
-      + 'asks for a sign-in the next time it is run. Its secrets are deleted, and this cannot be undone.')) return;
+    if (!confirm('Remove \u201c' + c.name + '\u201d?\n\nIt is no longer offered ' + gcWhere(c.source) + ', and a dataset last run with it '
+      + 'asks for a sign-in the next time it is run. ' + (c.source === 'qlikcloud' ? 'A Qlik Talend Cloud connection made with it stops writing scores, and a '
+      + 'glossary connection made with it stops sending terms, until each is connected again. ' : '') + 'Its secrets are deleted, and this cannot be undone.')) return;
     btn.disabled = true;
     try {
       await api('/data-quality/global-credentials', { method: 'POST', body: JSON.stringify({ action: 'delete', source: c.source, id: c.id }) });
