@@ -9542,7 +9542,7 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
       <div class="vda-themes" role="radiogroup" aria-labelledby="vdaThemeH"><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="system"><span class="vda-swatch" aria-hidden="true"></span>Match system</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="viseon-light"><span class="vda-swatch" aria-hidden="true"></span>VISEON light</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="viseon-dark"><span class="vda-swatch" aria-hidden="true"></span>VISEON dark</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="light"><span class="vda-swatch" aria-hidden="true"></span>Light</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="paper"><span class="vda-swatch" aria-hidden="true"></span>Paper</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="slate"><span class="vda-swatch" aria-hidden="true"></span>Slate</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="graphite"><span class="vda-swatch" aria-hidden="true"></span>Graphite</button><button type="button" class="vda-th" role="radio" aria-checked="false" data-theme-choice="midnight"><span class="vda-swatch" aria-hidden="true"></span>Midnight</button></div>
       <div class="vda-pop-sep"></div>
       <button type="button" class="vda-sw-row" id="vdaTextLg" role="switch" aria-checked="false"><span>Larger text<small>A size up, with more room between lines</small></span><span class="vda-track" aria-hidden="true"></span></button>
-      <!-- The portal reader's own choice of Overview: the current one, or the dashboard as it was. Kept on their computer, as the theme is. -->
+      <!-- The reader's own choice of Overview: the current one, or the dashboard as it was. Kept on their computer, as the theme is. -->
       <div id="vdaOvBox" hidden>
         <div class="vda-pop-sep"></div>
         <div class="vda-pop-h" id="vdaOvH">Overview</div>
@@ -11387,13 +11387,13 @@ const PORTAL = (q.get('mode') === 'portal') || (typeof window !== 'undefined' &&
 // while the page is still being built may already ask whether to record a screen; until `ready` nothing is.
 const NAV = { on: PORTAL && !!(window.history && history.pushState), ready: false, tab: '', timer: 0, acts: 0, actAt: 0, mark: 0,
   i: 0, hash: '', undo: false, first: /^#\/./.test(location.hash || '') ? location.hash : '' };
-// The Overview as a command centre (#ccJs) is the portal's. The extension keeps the dashboard by app and by source. A portal
-// reader chooses for themselves, in the Appearance menu (Overview: Current, or Legacy for the dashboard as it was); the choice is
-// theirs alone, kept on their computer in 'dq.overview' as the theme is.
+// The Overview as a command centre (#ccJs) is what every reader has, in the portal and in the Qlik extension alike. Each chooses
+// for themselves, in the Appearance menu (Overview: Current, or Legacy for the dashboard as it was); the choice is theirs alone,
+// kept on their computer in 'dq.overview' as the theme is.
 let CC_ON = (() => {
   let pref = '';
   try { pref = localStorage.getItem('dq.overview') || ''; } catch (e) { /* no storage: the current one */ }
-  return PORTAL && pref !== 'classic';
+  return pref !== 'classic';
 })();
 document.documentElement.classList.toggle('cc-on', CC_ON);
 /** Something the command centre draws from has changed (the datasets, the open dataset, the tab): it draws again. */
@@ -11403,7 +11403,7 @@ function ccPing() { if (typeof CC !== 'undefined' && CC) CC.schedule(); }
 function setOverviewUi(which) {
   const legacy = which === 'classic';
   try { localStorage.setItem('dq.overview', legacy ? 'classic' : 'new'); } catch (e) { /* kept for the visit */ }
-  const next = PORTAL && !legacy;
+  const next = !legacy;
   if (next === CC_ON) return;
   if (dashSelected) deselectDatasetNow();              // closed plainly: the Overview it would go back to is changing
   CC_ON = next;
@@ -16095,7 +16095,7 @@ function updateDetailTrust(key) {
 /** The new datasets whose rules wait to be reviewed, in the scope on show and matching the search. */
 function rulesReadyFiltered() {
   const q = dashSearch.trim().toLowerCase();
-  return (dashRulesReady || []).filter(d => (dashScope === 'source' ? isSourceDataset(d) : !isSourceDataset(d))
+  return (dashRulesReady || []).filter(d => inDashScope(d)
     && (!q || (d.name || '').toLowerCase().includes(q)));
 }
 function datasetsFiltered() {
@@ -16658,7 +16658,7 @@ function openPendingDataset() {
   // scope - so switch to the one holding it. This re-enters applyDashScope, which calls back here
   // with the scopes now equal, so it cannot loop.
   const wantScope = isSourceDataset(ds) ? 'source' : 'app';
-  if (wantScope !== dashScope) { dashScope = wantScope; applyDashScope(); return; }
+  if (wantScope !== dashScope && !dashAllScopes()) { dashScope = wantScope; applyDashScope(); return; }      // (where both scopes are held it is there already)
   pendingOpen = null;
   const tr = Array.from($('#dashTableWrap').querySelectorAll('.dash-row'))
     .find(x => x.getAttribute('data-key') === want.key);
@@ -17279,6 +17279,11 @@ async function _loadDashboardImpl() {
 
 // A dataset is "source data" (Data-from-Source) when its format isn't the Qlik app model.
 function isSourceDataset(ds) { return ds && ds.sourceFormat && ds.sourceFormat !== 'qlik'; }
+// Which datasets the Overview holds. The dashboard (Legacy) shows one scope at a time: the app's own tables, or what was assessed
+// from a data source. The current Overview sets every source round its middle, and in the Qlik extension the app's own tables are
+// one of them, so there it holds both scopes at once.
+function dashAllScopes() { return CC_ON && !PORTAL; }
+function inDashScope(ds) { return dashAllScopes() || (dashScope === 'source' ? !!isSourceDataset(ds) : !isSourceDataset(ds)); }
 
 // Tiles for just the datasets in the active scope (server tiles cover everything).
 function computeScopeTiles(datasets) {
@@ -17297,7 +17302,7 @@ function computeScopeTiles(datasets) {
 function applyDashScope() {
   document.querySelectorAll('#dashScopeToggle .scope-btn')
     .forEach(b => b.classList.toggle('active', b.dataset.scope === dashScope));
-  dashDatasets = dashDatasetsAll.filter(ds => dashScope === 'source' ? isSourceDataset(ds) : !isSourceDataset(ds));
+  dashDatasets = dashDatasetsAll.filter(inDashScope);
   dashSelected = null; GALAXY.selected = null; setOverviewSplit(false);   // (re)load / scope switch → full-width galaxy
   const noun = dashScope === 'source' ? 'source dataset' : 'app table';
   renderTiles(computeScopeTiles(dashDatasets));
@@ -17779,7 +17784,7 @@ function openDeepLinkedDataset() {
     if (other && !deepLinkScoped) {
       deepLinkScoped = true;
       const wantScope = isSourceDataset(other) ? 'source' : 'app';
-      if (wantScope !== dashScope) { dashScope = wantScope; applyDashScope(); }
+      if (wantScope !== dashScope && !dashAllScopes()) { dashScope = wantScope; applyDashScope(); }
     }
     return;                                     // not in this filter/window; try the next render
   }
@@ -20672,7 +20677,7 @@ async function refreshDashboardQuietly() {
     dashRulesReady = (d.datasets || []).filter(x => x.rulesReady);
     dashServerTiles = d.tiles || {};
     dashWindowDays = d.windowDays || 30;
-    dashDatasets = dashDatasetsAll.filter(ds => dashScope === 'source' ? isSourceDataset(ds) : !isSourceDataset(ds));
+    dashDatasets = dashDatasetsAll.filter(inDashScope);
     renderTiles(computeScopeTiles(dashDatasets));
     refreshDatasetsTable();
     refreshCmpBadge();
@@ -32516,6 +32521,7 @@ const GD_SHOTS = {
   "dataset-fields": [1388, 1852, "ffc19e82e9"],
   "dataset-header-cc-p": [1600, 1159, "0698f6e779"],
   "dataset-header-cc-pa": [1600, 1159, "1bd175fcba"],
+  "dataset-header-cc-q": [1600, 1382, "72f56f9c0a"],
   "dataset-header-p": [1600, 1597, "b8efd0cfec"],
   "dataset-header-pa": [1600, 1597, "c67aa051e3"],
   "dataset-header-q": [1600, 1597, "6f2dc86752"],
@@ -32545,10 +32551,15 @@ const GD_SHOTS = {
   "overview-cc": [1600, 1000, "d65d37f222"],
   "overview-cc-figure-p": [1600, 1000, "5b3d8aa1ae"],
   "overview-cc-figure-pa": [1600, 1000, "ab58fff13e"],
+  "overview-cc-figure-q": [1600, 1000, "3c979db1fa"],
   "overview-cc-governance": [1600, 1000, "cc1aade666"],
+  "overview-cc-governance-q": [1600, 1000, "f38d7fe348"],
+  "overview-cc-q": [1600, 1000, "22febd1407"],
   "overview-cc-risk": [1600, 1118, "2620671242"],
+  "overview-cc-risk-q": [1600, 1118, "c1e63fc442"],
   "overview-cc-source-p": [1600, 1000, "59435c362e"],
   "overview-cc-source-pa": [1600, 1000, "0caf0c4a9d"],
+  "overview-cc-source-q": [1600, 1000, "8b8fdf3240"],
   "overview-top-p": [1600, 493, "68237dfdab"],
   "overview-top-q": [1600, 493, "19392897dc"],
   "passport": [1600, 4635, "9b0e46926b"],
@@ -32694,7 +32705,7 @@ const GD_SHOW = {
     tip: 'Assesses every table in this app in one go. <b>List tables</b> beside it lets you choose some instead.' },
   'profile-reset': { tab: 'profile', sel: '#profResetBtn', tip: 'Emails you a link to set a new password.' },
   'cc-overview': { tab: 'dashboard', prep: async () => { if (dashSelected) deselectDatasetNow(); }, sel: '#ccHost',
-    tip: 'Your workspace in one picture. Press a data source for its datasets, a figure beneath for the datasets it counts, or the middle to refresh.' },
+    tip: (PORTAL ? 'Your workspace' : 'This app') + ' in one picture. Press a data source for its datasets, a figure beneath for the datasets it counts, or the middle to refresh.' },
   'overview-choice': { tab: 'dashboard', sel: '[data-vda-pop="vdaAppearPop"]',
     tip: 'Appearance. Under <b>Overview</b>, choose <b>Current</b> or <b>Legacy</b>. Your theme and text size are here too.' },
   'dash-tiles': { tab: 'dashboard', sel: '#dashTiles', tip: 'The headline figures for everything in view.' },
@@ -33247,9 +33258,9 @@ function buildGuides() {
   const ADMIN = PORTAL && IS_PORTAL_ADMIN;
   // Who may set trust, owners and tags: everyone on Qlik, admins in the portal.
   const GOV = Q || ADMIN;
-  // The Overview this reader has. A portal reader has the current one (the workspace as one picture) unless they chose Legacy
-  // in Appearance; Legacy, and the Qlik extension, have the dashboard: tiles, Quality Space, dataset list. Each guide says
-  // what is on the reader's own.
+  // The Overview this reader has: the current one (the workspace, or in the Qlik extension the app, as one picture) unless
+  // they chose Legacy in Appearance, which is the dashboard: tiles, Quality Space, dataset list. Each guide says what is on
+  // the reader's own.
   const NEWOV = CC_ON;
   const pk = (q, p) => (P ? p : q);
   const SC = SCOPE_NOUN;                                   // 'app' on Qlik, 'workspace' in the portal
@@ -33392,7 +33403,7 @@ function buildGuides() {
           p(`${ui('Appearance')}, in the top bar, changes how the page looks for you alone. What you choose is kept in this browser, so it is the same next time.`) +
           list(`<b>Theme</b>: ${ui('Match system')} follows your computer's light or dark setting. ${ui('VISEON light')} and ${ui('VISEON dark')} wear VISEON's own colours; ${ui('Light')} and ${ui('Paper')} are light, with stronger contrast, and ${ui('Slate')}, ${ui('Graphite')} and ${ui('Midnight')} are dark.`,
                `<b>${ui('Larger text')}</b>: a size up, with more room between lines.`,
-               P ? `<b>Overview</b>: ${ui('Current')} puts your data sources round the middle; ${ui('Legacy')} keeps the Overview as it was, with tiles, the Quality Space and the list. ${see('overview', 'Read the Overview')}` : null) },
+               `<b>Overview</b>: ${ui('Current')} puts your data sources round the middle; ${ui('Legacy')} keeps the Overview as it was, with tiles, the Quality Space and the list. ${see('overview', 'Read the Overview')}`) },
     ],
   });
 
@@ -33532,28 +33543,30 @@ function buildGuides() {
   // ================================================================ Results
   G.push({
     id: 'overview', cat: 'Results', icon: 'chart', tint: '#a78bfa',
-    title: 'Read the Overview', sub: NEWOV ? 'Your workspace in one picture: its data sources, its headline figures, and the way into every dataset'
+    title: 'Read the Overview', sub: NEWOV ? pk('This app in one picture: its own tables and its data sources, its headline figures, and the way into every dataset',
+                                                'Your workspace in one picture: its data sources, its headline figures, and the way into every dataset')
                                          : 'Headline figures, the Quality Space and every dataset at a glance',
     keywords: 'overview dashboard workspace data sources badge circle figures refresh logo mailboxes current legacy appearance quality space galaxy score rag green amber red gate tiles heatmap dimensions trend filter stale blocker bar governance owner pii sweep governing body ico ofwat fca schedule sign-off accountability gaps',
     open: { tab: 'dashboard', label: 'Open Overview' },
     sections: (NEWOV ? [
-      { h: 'Your workspace in one picture', body:
-          p(`In the middle is the VISEON mark, or your organisation's own logo where an admin has set one${ADMIN ? ` (${see('admin-portal', 'Admin portal guide')})` : ''}. Round it stands a badge for each kind of data source you have assessed, and beneath it are the headline figures. The line above says where you are and what you can do next. ${showme('cc-overview')}`) +
+      { sid: 'picture', h: pk('This app in one picture', 'Your workspace in one picture'), body:
+          p(pk(`In the middle is the VISEON mark. Round it stand this app's own tables, as ${ui('App tables')}, and a badge for each kind of data source you have assessed from here. Beneath it are the headline figures, which count them all. The line above says where you are and what you can do next. ${showme('cc-overview')}`,
+               `In the middle is the VISEON mark, or your organisation's own logo where an admin has set one${ADMIN ? ` (${see('admin-portal', 'Admin portal guide')})` : ''}. Round it stands a badge for each kind of data source you have assessed, and beneath it are the headline figures. The line above says where you are and what you can do next. ${showme('cc-overview')}`)) +
           shot('overview-cc', `${n(1)} Where you are, ${n(2)} the middle, which refreshes, ${n(3)} a data source, with how many datasets it has and how the worst of them stands, and ${n(4)} the headline figures.`) +
           p(`The red bar across the top of every page lists open blockers, so nothing urgent hides on another tab. ${ui('View all')} opens them in ${go('incidents', 'Incidents')}.`) },
       { h: 'Your data sources', body:
-          p(`Each kind of source, such as Amazon Redshift or Amazon S3, is one badge under its own logo, with its name and how many datasets it holds. The arc over it and the mark at its corner take the colour of its worst dataset: a green circle when every one is healthy, an amber square for a warning, a red triangle when one is failing.`) +
+          p(`${Q ? `This app's own tables stand together as ${ui('App tables')}, first on the circle, under Qlik's mark. ` : ''}Each kind of source, such as Amazon Redshift or Amazon S3, is one badge under its own logo, with its name and how many datasets it holds. The arc over it and the mark at its corner take the colour of its worst dataset: a green circle when every one is healthy, an amber square for a warning, a red triangle when one is failing.`) +
           list(`Press a source. The others step back, and it opens into its datasets, each with its rows and its score.`,
                `Rest the pointer on a dataset and its row opens out to show its tags, its status and gate, when it last ran, its runs and who owns it.`,
                `${ui('Find a dataset')} narrows them as you type, by name or by tag, and Enter opens the first match.`,
                `A chip for each of ${ui('Healthy')}, ${ui('Warning')}, ${ui('Failing')}, ${ui('Gate failed')} and ${ui('Stale')} that the source has any of says how many there are. Press one to keep only those.`,
                `Press ${ui('Dataset')}, ${ui('Rows')} or ${ui('Score')} to put them in that order, and again to turn it round.`,
-               `${ui('Add')} opens ${go('upload', 'Data source')} with that source already picked, to assess another dataset from it.`,
-               `The button at the end of a dataset's row runs it again from its saved connection, as ${ui('Re-run')} does in the open dataset. It takes you to ${go('upload', 'Data source')}, where you follow the run.`,
-               ADMIN ? `The bin after it deletes the dataset and all of its history. You are asked first, and it cannot be undone.` : '',
-               ADMIN ? `The bracket to the left of a dataset, outside the list, is the way to its tags. Point at it and it opens out into a button; press that to add, change or remove the dataset's tags.` : '',
+               `${ui('Add')} opens ${go('upload', 'Data source')} with that source already picked, to assess another dataset from it.${Q ? ` On ${ui('App tables')} it opens ${go('appdata', 'This app')}, to assess another of the app's tables.` : ''}`,
+               `The button at the end of a dataset's row runs it again from its saved connection, as ${ui('Re-run')} does in the open dataset. It takes you to ${go('upload', 'Data source')}, where you follow the run.${Q ? ` One of the app's own tables is run again on ${go('appdata', 'This app')}.` : ''}`,
+               GOV ? `The bin after it deletes the dataset and all of its history. You are asked first, and it cannot be undone.` : '',
+               GOV ? `The bracket to the left of a dataset, outside the list, is the way to its tags. Point at it and it opens out into a button; press that to add, change or remove the dataset's tags.` : '',
                `Press a dataset to open it. Esc clears what you typed or picked, then closes the source.`) +
-          shot('overview-cc-source', ADMIN
+          shot('overview-cc-source', GOV
             ? `${n(1)} The open source, with ${ui('Add')}, ${n(2)} find a dataset by name or tag, ${n(3)} narrow them, ${n(4)} put them in order, ${n(5)} a dataset with the pointer on it: its tags and how it stands, and press it to open it, ${n(6)} run it again, ${n(7)} delete it, and ${n(8)} the bracket for its tags.`
             : `${n(1)} The open source, with ${ui('Add')}, ${n(2)} find a dataset by name or tag, ${n(3)} narrow them, ${n(4)} put them in order, ${n(5)} a dataset with the pointer on it: its tags and how it stands, and press it to open it, and ${n(6)} run it again.`) +
           note(`A dataset whose rules are waiting for you to review them is first in its source's list, marked ${ui('Review')}, and the badge says how many are waiting. With more than nine kinds of source, the smallest stand together as ${ui('Other sources')}.`) },
@@ -33568,20 +33581,20 @@ function buildGuides() {
           ]) +
           p(`The second figure counts one colour at a time. Press the small arrows under it to go from green to amber to red and round again; pressing the figure then lists the datasets of the colour it shows.`) +
           p(`Each figure is a button. Press ${ui('Datasets')}, ${ui('Healthy (green)')}, ${ui('Gate failures')} or ${ui('Stale (&gt;7d)')}: the circle moves aside, the sources gather into one badge, and the datasets that figure counts are listed across every source. Each row opens out under the pointer and has the same buttons as in a source's own list. Find one by its name, its source or a tag, press a heading to order them, and press a dataset to open it. ${ui('Runs (30d)')} opens ${go('history', 'Run history')}, and ${ui('Governance')} opens its own wall.`) +
-          p(`To go back, press the figure again, the gathered badge, ${ui('Workspace')} in the line above, or Esc. With a source open, the figures count that source alone, and pressing one narrows its list instead.`) +
+          p(`To go back, press the figure again, the gathered badge, ${ui(pk('This app', 'Workspace'))} in the line above, or Esc. With a source open, the figures count that source alone, and pressing one narrows its list instead.`) +
           shot('overview-cc-figure', `${n(1)} The figure that was pressed, ${n(2)} every source gathered into one, and ${n(3)} the datasets it counts.`) },
       { h: 'Governance', body:
-          p(`The last figure, ${ui('Governance')}, is the share of what good governance asks that is in place across every dataset. Five things are asked of each dataset, and each counts the same:`) +
+          p(`The last figure, ${ui('Governance')}, is the share of what good governance asks that is in place across every dataset. ${pk('Four', 'Five')} things are asked of each dataset, and each counts the same:`) +
           table(['Measure', 'In place when'], [
             ['Owner', 'Someone is named as its owner, so its alerts go to them'],
             ['PII sweep', 'It has been swept for personal data'],
             ['Governing body', 'It is checked against the ICO, Ofwat or the FCA'],
             ['Schedule', 'It runs by itself: on a schedule, or by a webhook when its data changes. An uploaded file is not kept, so for one this does not apply'],
-            ['Sign-off', 'It has been signed off in Accountability and the sign-off is still in date: within its policy\'s period, or 90 days where it has none'],
+            P ? ['Sign-off', 'It has been signed off in Accountability and the sign-off is still in date: within its policy\'s period, or 90 days where it has none'] : null,
           ]) +
           p(`Press the figure and the sources gather, as for the others, with the wall beside them: a row for each dataset and a column for each measure. A filled mark is in place; an empty ring is a gap. The datasets nearest to fully governed come first, so the quickest wins are at the top, and the fully governed stand together at the end.`) +
           list(`Rest the pointer on a mark to see what is there, or what is missing.`,
-               `Press an empty ring to fill the gap: ${ADMIN ? 'name its owner, ' : ''}open the dataset in the ${go('piisweep', 'PII sweep')}, pick its governing body there and then, give it a schedule, or open its record in Accountability.${ADMIN ? '' : ' An admin names a dataset\'s owner.'}`,
+               `Press an empty ring to fill the gap: ${GOV ? 'name its owner, ' : ''}open the dataset in the ${go('piisweep', 'PII sweep')}, pick its governing body there and then, ${pk('or give it a schedule.', 'give it a schedule, or open its record in Accountability.')}${GOV ? '' : ' An admin names a dataset\'s owner.'}`,
                `Each column's heading is that measure's own figure. Press it to list only the datasets missing it, and again, or ${ui('Show all')}, to see every dataset.`,
                `Press a dataset's name to open it. Esc puts the governing bodies away, then shows every dataset, then closes the wall.`) +
           shot('overview-cc-governance', `${n(1)} The Governance figure, ${n(2)} a measure's own figure, which lists the datasets missing it, ${n(3)} a dataset's row, its gaps the empty rings, and ${n(4)} the fully governed.`) },
@@ -33591,9 +33604,10 @@ function buildGuides() {
           shot('overview-cc-risk', `${n(1)} At risk today, ${n(2)} the arrows that turn it back to Governance, ${n(3)} a row, opened: what the failures mean for it, ${n(4)} what is reached but has no cost set, and ${n(5)} what nothing reaches today.`) +
           note(`The money is worked out from what each owner set against what relies on their data. The AI writes only the line, and is never given an amount.`) },
       { h: 'Refreshing, and opening a dataset', body:
-          list(`Press the middle to read the workspace again. The whole circle shows it while it does, and the line above says when it was last refreshed.`,
-               `Press a dataset in a source's list or a figure's. It takes the whole width, with its score in the middle of its Summary. ${ui('← All datasets')} or ${ui('✕')} brings you back to the workspace. ${see('dataset-detail', 'Dig into a dataset')}`) },
-      { h: 'Outlook mailboxes', body:
+          list(`Press the middle to read ${pk('the Overview', 'the workspace')} again. The whole circle shows it while it does, and the line above says when it was last refreshed.`,
+               `Press a dataset in a source's list or a figure's. It takes the whole width, with its score in the middle of its Summary. ${ui('← All datasets')} or ${ui('✕')} brings you back to ${pk('the Overview', 'the workspace')}. ${see('dataset-detail', 'Dig into a dataset')}`) },
+      // An organisation's mailboxes are the portal's: the extension has none to stand on its circle.
+      P && { h: 'Outlook mailboxes', body:
           p(`Where your organisation has connected Outlook mailboxes to the ${go('piisweep', 'PII sweep')}, and you may see them, they stand on the circle as one more badge, under Outlook's mark. Press it for the mailboxes, each with the emails read, how many carried personal data and how many of those were sent outside. Press a mailbox to open it in the PII sweep. They are not a data source, so the figures do not count them.`) },
     ] : [
       { h: 'The headline figures', body:
@@ -33652,15 +33666,16 @@ function buildGuides() {
           `The <b>quality gate</b> fails when any <b>blocker</b> check fails, whatever the score. Checks are graded blocker, major or minor.`,
           `A dimension that cannot be evidenced is <b>not assessed</b> and excluded, never counted as full marks.`) },
       pk({ h: 'App data and source data', body:
-          p(`The toggle at the top switches between this app's own tables (${ui('App data')}) and datasets assessed from their sources (${ui('Source data')}). Incidents and Compliance have the same toggle.`) },
+          p(NEWOV ? `The Overview holds both at once: this app's own tables, under ${ui('App tables')}, and the datasets assessed from their sources, each under its own. ${go('incidents', 'Incidents')} and ${go('compliance', 'Compliance')} each have a toggle between ${ui('App data')} and ${ui('Source data')}.`
+                  : `The toggle at the top switches between this app's own tables (${ui('App data')}) and datasets assessed from their sources (${ui('Source data')}). Incidents and Compliance have the same toggle.`) },
          { h: 'Approved runs', body:
           p(`The Overview shows each dataset's latest <b>approved</b> run, so the estate reflects results an admin has signed off. A dataset with no approved run yet shows its latest run, marked as unapproved. ${ADMIN ? see('approvals', 'Approvals') : ''}`) }),
-      // Which Overview: each portal reader's own choice. The Qlik extension has one, so it is told nothing of this.
-      P ? { h: 'Current and Legacy', body:
+      // Which Overview: each reader's own choice, in the portal and in the Qlik extension alike.
+      { h: 'Current and Legacy', body:
           p((NEWOV ? `This is the current Overview. The dashboard it took the place of is still there, with its headline tiles, the Quality Space, estate health and the full dataset list with its filters: open ${ui('Appearance')} in the top bar and choose ${ui('Legacy')} under ${ui('Overview')}.`
-                   : `You are using the Legacy Overview, the dashboard this guide describes. The current one shows your workspace as one picture, your data sources round the middle: open ${ui('Appearance')} in the top bar and choose ${ui('Current')} under ${ui('Overview')}.`)
+                   : `You are using the Legacy Overview, the dashboard this guide describes. The current one shows ${pk('this app', 'your workspace')} as one picture, ${pk('its own tables and your data sources', 'your data sources')} round the middle: open ${ui('Appearance')} in the top bar and choose ${ui('Current')} under ${ui('Overview')}.`)
             + ` It changes at once, and so does this guide. The choice is yours alone, and it is kept on this computer. ${showme('overview-choice')}`) +
-          shot('appearance-overview', `Appearance: your theme, larger text, and ${n(1)} the Overview you use.`, { narrow: true }) } : null,
+          shot('appearance-overview', `Appearance: your theme, larger text, and ${n(1)} the Overview you use.`, { narrow: true }) },
     ]),
   });
 
@@ -33796,14 +33811,14 @@ function buildGuides() {
     open: { tab: 'tagrun', label: 'Open By tag' },
     sections: [
       pk({ h: 'What tags do', body:
-            p(`Tags are free-text labels, such as <code>finance</code>, <code>pii</code> or <code>weekly</code>. They group datasets, filter the Overview, feed search, and let you run or schedule every dataset that carries one in a single task.`) },
+            p(`Tags are free-text labels, such as <code>finance</code>, <code>pii</code> or <code>weekly</code>. They group datasets, ${NEWOV ? '' : 'filter the Overview, '}feed search, and let you run or schedule every dataset that carries one in a single task.`) },
          { h: 'What tags do', body:
             p(`Tags group datasets, ${NEWOV ? '' : 'filter the Overview, '}feed search, and let you run or schedule every dataset that carries one in a single task. In the portal they come from your organisation's own list, defined by an admin in the admin portal, each with its own colour.`) +
             p(`A tag can also <b>restrict access</b>. An admin can mark a tag as restricting, and a dataset carrying it is then visible only to members who have been granted that tag. Admins always see everything.`) }),
       pk({ h: 'Add and remove tags', body:
-            steps(`On the ${go('dashboard', 'Overview')}, open the dataset from the list.`,
+            steps(NEWOV ? `On the ${go('dashboard', 'Overview')}, open the dataset: press its source, then the dataset.` : `On the ${go('dashboard', 'Overview')}, open the dataset from the list.`,
                   `Press ${ui('Tags')} at the top of the open dataset. The box holds every tag it carries: type a new one after a comma, or delete one to take it off.`,
-                  `In the dataset list, click a tag to filter by it.`) +
+                  NEWOV ? `Or leave it closed: in its source's list on the Overview, point at the bracket to the left of the dataset and press the button it opens into.` : `In the dataset list, click a tag to filter by it.`) +
             // pk() evaluates both branches, so this is guarded: a portal member cannot tag at all.
             (GOV ? shot('tag-edit', `Every tag the dataset carries, in one box. Type or delete, then press ${ui('Save')}.`, { narrow: true }) + sm('tag-edit') : '') },
          { h: 'Add and remove tags', body: ADMIN
@@ -34018,7 +34033,7 @@ function buildGuides() {
       { h: 'Email', body:
           p(`Incident emails go to the dataset's owner, or to whoever submitted the dataset when it has no owner. A dataset with neither raises no email.`) },
       Q ? { h: 'App data and source data', body:
-          p(`Like the Overview, Incidents has an ${ui('App data')} and ${ui('Source data')} toggle. The count on the Incidents tab and the red bar at the top always cover everything open.`) } : null,
+          p(`${NEWOV ? 'Incidents has' : 'Like the Overview, Incidents has'} an ${ui('App data')} and ${ui('Source data')} toggle. The count on the Incidents tab and the red bar at the top always cover everything open.`) } : null,
     ],
   });
 
@@ -47207,13 +47222,13 @@ document.addEventListener('mouseup', modelDragUp);
     if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys); }
   syncAppearance();
 
-  // ---- Overview: the current one, or the dashboard as it was. The portal's readers only; the page does the changing (setOverviewUi). ----
+  // ---- Overview: the current one, or the dashboard as it was. Every reader's own choice; the page does the changing (setOverviewUi). ----
   var ovBox = byId('vdaOvBox'), ovBtns = document.querySelectorAll('.vda-ui');
   function syncOverview() {
     var on = typeof CC_ON !== 'undefined' && CC_ON;
     ovBtns.forEach(function (b) { b.setAttribute('aria-checked', String((b.getAttribute('data-overview') === 'new') === on)); });
   }
-  if (ovBox && typeof PORTAL !== 'undefined' && PORTAL && typeof setOverviewUi === 'function') {
+  if (ovBox && typeof setOverviewUi === 'function') {
     ovBox.hidden = false;
     ovBtns.forEach(function (b) { b.addEventListener('click', function () { setOverviewUi(b.getAttribute('data-overview')); syncOverview(); }); });
     syncOverview();
@@ -47852,16 +47867,21 @@ document.addEventListener('mouseup', modelDragUp);
 </script>
 <script id="ccJs">
 // ============================================================================================================
-// The Overview as a command centre (the portal's), and the dimensions in 3D on a dataset's Summary.
+// The Overview as a command centre, and the dimensions in 3D on a dataset's Summary.
 //
-// With no dataset open, the portal's Overview is a stage: the middle (VISEON's mark, or the organisation's own logo, set in
+// With no dataset open, the Overview is a stage: the middle (VISEON's mark, or the organisation's own logo, set in
 // the admin portal), every data source round it as a badge under its own logo, and beneath it the five figures the
 // Overview's tiles carry. A source opens out, where it stood, into its datasets; a figure gathers every source into one
 // and lists the datasets it counts; where mailboxes are connected for the PII sweep they stand on the circle too. The
 // middle refreshes. Picking a dataset opens it as the page always has (selectDataset), with the score carried across.
 // It lives in a shadow root (#ccHost), so the page's rules leave it alone and it leaves theirs alone; its colours are
-// the theme's, handed in as --cc-* (set on <html> in #ccStyles). CC_ON (the portal, unless the reader chose Legacy in
+// the theme's, handed in as --cc-* (set on <html> in #ccStyles). CC_ON (on, unless the reader chose Legacy in
 // Appearance) decides whether it is shown: where it is not, #ccHost stays hidden and none of this draws.
+//
+// In the portal all of it is the workspace's. In the Qlik extension it is the app's that the extension stands in (INAPP): the
+// app's own tables are one more source, "App tables", first on the circle, beside whatever was assessed from a data source.
+// What only the portal has stays there: an organisation's logo and mailboxes, and sign-off (Accountability needs a person
+// signed in).
 //
 // The second half (GX) is for every reader: the Ring | 3D switch on a Summary's stage.
 // ============================================================================================================
@@ -47877,6 +47897,9 @@ var CC = (function () {
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = n => Number(n).toLocaleString('en-GB');
   const sc = v => (typeof v === 'number' ? String(fmtScore(v)) : '-');
+  const INAPP = typeof PORTAL !== 'undefined' && !PORTAL;      // the Qlik extension: all of this is one app's
+  const HERE = INAPP ? 'This app' : 'Workspace', THIS = INAPP ? 'This app' : 'This workspace', THERE = INAPP ? 'the Overview' : 'the workspace', THERE_ = INAPP ? 'The Overview' : 'The workspace';
+  const ownTables = fmt => INAPP && fmt === 'qlik';            // the app's own tables, as a source
   const ICONS = {
     db: '<ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
     flake: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2"/>',
@@ -47906,7 +47929,7 @@ var CC = (function () {
   /* ------------------------------------------------------------ the workspace, from the page's own data ------------------------------------------------------------ */
   function model() {
     const row = (d, waiting) => { const fmt = String(d.sourceFormat || 'qlik').toLowerCase();
-      return { id: d.key, name: d.name, fmt, source: sourceLabel(fmt) || 'Source', score: !waiting && typeof d.score === 'number' ? d.score : null, status: waiting ? 'na' : ST[String(d.status || '').toLowerCase()] || 'na',
+      return { id: d.key, name: d.name, fmt, source: (ownTables(fmt) ? 'App tables' : sourceLabel(fmt)) || 'Source', score: !waiting && typeof d.score === 'number' ? d.score : null, status: waiting ? 'na' : ST[String(d.status || '').toLowerCase()] || 'na',
         rows: Number(d.rows) || 0, gate: waiting ? null : d.gate, age: d.ageDays, runs: typeof d.runsWindow === 'number' ? d.runsWindow : (d.spark || []).length, waiting: !!waiting,
         // its tags, as the page keeps them (the open dataset's Tags sets them); and what the page's Re-run asks for
         tags: !waiting && typeof entryFor === 'function' ? entryFor(d.key).tags : [], owner: !waiting && typeof entryFor === 'function' ? entryFor(d.key).owner : '',
@@ -47917,7 +47940,7 @@ var CC = (function () {
     const waiting = (typeof rulesReadyFiltered === 'function' ? rulesReadyFiltered() : []).map(d => row(d, true));
     const by = new Map();
     list.concat(waiting).forEach(d => { if (!by.has(d.fmt)) by.set(d.fmt, { id: d.fmt, name: d.source, icon: SRC_ICON[d.fmt] || 'db', datasets: [], waiting: [] }); by.get(d.fmt)[d.waiting ? 'waiting' : 'datasets'].push(d); });
-    const sources = [...by.values()].sort((a, b) => b.datasets.length - a.datasets.length || a.name.localeCompare(b.name)), kinds = sources.length;
+    const sources = [...by.values()].sort((a, b) => ownTables(b.id) - ownTables(a.id) || b.datasets.length - a.datasets.length || a.name.localeCompare(b.name)), kinds = sources.length;      // the most datasets first (in the extension, the app's own tables before any)
     // A side of the circle holds about five badges. Beyond nine kinds of source the smallest stand together as one, which opens into the datasets of them all.
     if (sources.length > 9) { const rest = sources.splice(8); sources.push({ id: '+more', name: 'Other sources', icon: 'db', datasets: [].concat(...rest.map(s => s.datasets)), waiting: [].concat(...rest.map(s => s.waiting)) }); }
     sources.forEach(s => { s.status = s.datasets.some(d => d.status === 'bad') ? 'bad' : s.datasets.some(d => d.status === 'warn') ? 'warn' : s.datasets.length ? 'ok' : 'na'; });
@@ -48079,7 +48102,7 @@ var CC = (function () {
           `<circle class="ripple" cx="${L.cx}" cy="${L.cy}" r="${L.R.toFixed(1)}" fill="none" style="--from:${(L.orb / 2 / L.R).toFixed(3)}"/></svg>` +
         '<svg class="rings" viewBox="-75 -75 150 150" aria-hidden="true"><circle class="ring" r="59" fill="none" stroke="var(--hud)" stroke-width="2.6" stroke-dasharray="0.8 3.2" opacity=".55"/>' +
           '<circle class="ring r2" r="68.5" fill="none" stroke="var(--hud-2)" stroke-width=".6" stroke-dasharray="22 9 3 9" opacity=".5"/></svg>' +
-        `<button type="button" class="orb" id="orb" aria-label="Refresh the workspace" data-tip="Press to refresh the workspace"><span class="orb-logo" id="orbLogo"></span></button></div>`;
+        `<button type="button" class="orb" id="orb" aria-label="Refresh ${THERE}" data-tip="Press to refresh ${THERE}"><span class="orb-logo" id="orbLogo"></span></button></div>`;
       M.sources.forEach((t, i) => {
         const p = pos[i], n = t.datasets.length, w = t.waiting.length;
         h += `<button class="node ${t.status}" type="button" data-id="${E(t.id)}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;animation-delay:${i * 35}ms;--a:${(((Math.atan2(p.y - L.cy, p.x - L.cx) + Math.PI * 2.5) % (Math.PI * 2)) / (Math.PI * 2)).toFixed(3)}"` +
@@ -48157,7 +48180,7 @@ var CC = (function () {
   const RERUN = new Set();      // the datasets whose Re-run has been pressed and not yet answered: pressed again meanwhile, nothing more is asked
   const again = d => { const on = RERUN.has(d.id);
     return `<button class="again${on && !stillNow() ? ' going' : ''}" type="button" data-rerun="${E(d.id)}"${on ? ' aria-disabled="true"' : ''} aria-label="Re-run ${E(d.name)}" ` +
-      `data-tip="${E(`<b>Re-run</b><br>Assess ${E(d.name)} again, from the connection saved for it`)}">${AGAIN}</button>`; };
+      `data-tip="${E(`<b>Re-run</b><br>Assess ${E(d.name)} again, from ${ownTables(d.fmt) ? 'this app' : 'the connection saved for it'}`)}">${AGAIN}</button>`; };
   /** A dataset run again from its row: the page's own Re-run (reRunTable), so it does here what it does from the open dataset and
       from the Legacy list. With the connection saved for it the run starts and is followed on the Data source tab; without one,
       that tab says what is needed first (the connection typed in again, or the file uploaded again). The button turns until the
@@ -48220,11 +48243,13 @@ var CC = (function () {
     return src.datasets.filter(d => keep(d) && (!q || d.name.toLowerCase().includes(q) || hasTag(d, q))).sort((a, b) => (back ? -1 : 1) * by[0](a, b) || a.name.localeCompare(b.name));
   }
   /** Add a dataset from this source: the Data source tab, with this source's own form picked, as the page's own Re-run goes there
-      (switchTab + selectSource). A kind of file with no connector of its own goes to the file form. */
+      (switchTab + selectSource). A kind of file with no connector of its own goes to the file form. The app's own tables (the
+      extension's "App tables") are assessed from the This app tab. */
   const CONNECTORS = ['athena', 'redshift', 'snowflake', 'databricks', 'bigquery', 'synapse', 'fabric', 'oracle', 'postgres', 'sqlserver', 'progress', 'mysql', 's3', 'sharepoint', 'gcs', 'azureblob', 'r2', 'qlikcloud', 'agentfile', 'excel'];
   function addFrom(src) {
     tip();
     if (typeof switchTab !== 'function') return;
+    if (ownTables(src.id)) { switchTab('appdata'); window.scrollTo(0, 0); return; }
     switchTab('upload');
     if (src.id !== '+more' && typeof selectSource === 'function') selectSource(CONNECTORS.includes(src.id) ? src.id : 'file');
     window.scrollTo(0, 0);
@@ -48257,7 +48282,7 @@ var CC = (function () {
   function buildCard(src, focus) {
     const n = src.datasets.length;
     $('stage').insertAdjacentHTML('beforeend', `<div class="card" id="card" data-src="${E(src.id)}"><header>${logo(src.id, src.icon)}<span><b>${E(src.name)}</b><small>${n} dataset${n === 1 ? '' : 's'}</small></span>` +
-      `<button type="button" class="add" id="cardAdd" title="Assess another dataset from ${E(src.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>` +
+      `<button type="button" class="add" id="cardAdd" title="${ownTables(src.id) ? 'Assess another table of this app' : `Assess another dataset from ${E(src.name)}`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>` +
       '<button type="button" id="cardX" aria-label="Close">&times;</button></header>' +
       `<div class="tools2"><label class="find">${FIND}<input id="cardQ" type="text" inputmode="search" placeholder="Find a dataset" autocomplete="off" spellcheck="false" aria-label="Find a dataset in ${E(src.name)}"></label>` +
       '<div class="chips" role="group" aria-label="Show"></div></div>' +
@@ -48289,12 +48314,12 @@ var CC = (function () {
   function renderStats() {
     const src = S.source ? M.sources.find(s => s.id === S.source) : null, f = figures(src ? src.datasets : M.list);
     if (!M.all.length && (typeof dashState === 'undefined' || dashState === 'ok')) {      // nothing here yet: the way to begin, in the figures' place
-      $('stats').innerHTML = '<p class="cap">This workspace has no dataset yet.</p><button type="button" class="first" id="firstAdd">Assess your first dataset</button>';
+      $('stats').innerHTML = `<p class="cap">${THIS} has no dataset yet.</p><button type="button" class="first" id="firstAdd">Assess your first dataset</button>`;
       $('firstAdd').addEventListener('click', () => { if (typeof switchTab === 'function') { switchTab('upload'); window.scrollTo(0, 0); } });
       return;
     }
-    $('stats').innerHTML = `<p class="cap">${src ? E(src.name) : 'This workspace'}<i>·</i>last ${dashWindowDays} days</p><div class="figs">` + [
-      [f.n, 'Datasets', `${f.n} source dataset${f.n === 1 ? '' : 's'} assessed`],
+    $('stats').innerHTML = `<p class="cap">${src ? E(src.name) : THIS}<i>·</i>last ${dashWindowDays} days</p><div class="figs">` + [
+      [f.n, 'Datasets', `${f.n} ${INAPP ? '' : 'source '}dataset${f.n === 1 ? '' : 's'} assessed`],
       [(f.n ? Math.round(100 * f[S.rag] / f.n) : 0) + '%', RAG[S.rag], `${f.ok} healthy · ${f.warn} warning · ${f.bad} failing`],
       [f.gate, 'Gate failures', f.gate ? `${f.gate} failing ${f.gate === 1 ? 'its' : 'their'} quality gate` : 'Every quality gate passes'],
       [f.stale, 'Stale (>7d)', f.stale ? `${f.stale} with no run in over 7 days` : 'Every dataset has run this week'],
@@ -48419,7 +48444,7 @@ var CC = (function () {
     if (S.kpi === 'risk') { buildImp(unfold); return; }
     const third = S.kpi === 'stale' ? ['age', 'Last run'] : ['rows', 'Rows'];
     $('stage').insertAdjacentHTML('beforeend', `<div class="card kcard${K.st ? ' ' + K.st : ''}${unfold ? '' : ' swap'}" id="klist" data-kpi="${S.kpi}"><header>${kico(S.kpi)}<span><b>${K.title}</b><small></small></span>` +
-      '<button type="button" id="klistX" aria-label="Back to the workspace" data-tip="Back to the workspace">&times;</button></header>' +
+      `<button type="button" id="klistX" aria-label="Back to ${THERE}" data-tip="Back to ${THERE}">&times;</button></header>` +
       `<div class="tools2"><label class="find">${FIND}<input id="klistQ" type="text" inputmode="search" placeholder="Find a dataset, a source or a tag" autocomplete="off" spellcheck="false" aria-label="Find a dataset in this list"></label></div>` +
       `<div class="cols"><button type="button" data-sort="name">Dataset</button><button type="button" data-sort="source">Source</button><button type="button" data-sort="${third[0]}">${third[1]}</button><button type="button" data-sort="score">Score</button></div>` +
       '<div class="list"></div><p class="foot"></p></div>');
@@ -48509,7 +48534,8 @@ var CC = (function () {
     if (GOVP || (!force && sig === GOVS && Date.now() - GOVAT < 60000)) return GOVP;
     GOVS = sig;
     GOVP = postJSON(`${API_BASE}/data-quality/governance`, HEADERS, { app_id: APP_ID, dataset_keys: keys })
-      .then(r => { GOV = r && Array.isArray(r.datasets) && Array.isArray(r.measures) ? Object.assign(r, { by: Object.fromEntries(r.datasets.map(x => [x.key, x])) }) : GOV && GOV.by ? GOV : { err: true }; })
+      .then(r => { if (INAPP && r && Array.isArray(r.measures)) r.measures = r.measures.filter(m => m !== 'signoff');      // sign-off is Accountability's, which the portal alone has: not asked of an app
+        GOV = r && Array.isArray(r.datasets) && Array.isArray(r.measures) ? Object.assign(r, { by: Object.fromEntries(r.datasets.map(x => [x.key, x])) }) : GOV && GOV.by ? GOV : { err: true }; })
       .catch(() => { if (!GOV || !GOV.by) GOV = { err: true }; })      // what was read before stands; none read, and the figure stands aside
       .finally(() => { GOVP = null; GOVAT = Date.now(); schedule(); });
     return GOVP;
@@ -48563,7 +48589,7 @@ var CC = (function () {
   }
   function buildGov(unfold) {
     $('stage').insertAdjacentHTML('beforeend', `<div class="card kcard gov${unfold ? '' : ' swap'}" id="klist" data-kpi="gov"><header>${kico('gov')}<span><b>Governance</b><small></small></span>` +
-      '<button type="button" id="klistX" aria-label="Back to the workspace" data-tip="Back to the workspace">&times;</button></header>' +
+      `<button type="button" id="klistX" aria-label="Back to ${THERE}" data-tip="Back to ${THERE}">&times;</button></header>` +
       '<p class="ghint"></p><div class="gcols" id="govCols"></div><div class="glist" id="govList"></div><p class="foot"></p></div>');
     const kl = $('klist');
     paintGov(); placeKlist();
@@ -48662,7 +48688,7 @@ var CC = (function () {
      for sooner the API refuses it (no workspace), which left the badge off until Refresh. Asked again when the workspace changes, when
      the Overview is shown again a minute or more after the last ask (a mailbox connected meanwhile then stands on it), and on Refresh. */
   function loadMail(force) {
-    if (typeof APP_ID === 'undefined' || !APP_ID || typeof mxApi !== 'function') return null;
+    if (INAPP || typeof APP_ID === 'undefined' || !APP_ID || typeof mxApi !== 'function') return null;      // an organisation's mailboxes are the portal's
     if (MAILP || (!force && MAILWS === APP_ID && Date.now() - MAILAT < 60000)) return MAILP;
     if (MAILWS !== APP_ID && MAIL) { MAIL = null; schedule(); }      // another workspace's mailboxes are not this one's
     const ws = MAILWS = APP_ID;
@@ -48681,6 +48707,7 @@ var CC = (function () {
     try { const k = JSON.parse(localStorage.getItem('dq.logo') || 'null'); return k && k.ws === APP_ID && typeof k.logo === 'string' && LOGO_OK.test(k.logo) ? k.logo : null; } catch (e) { return null; }
   }
   async function loadLogo() {
+    if (INAPP) return;      // set in the admin portal, for an organisation: a Qlik tenant has none
     let r;
     try { r = await postJSON(`${API_BASE}/data-quality/branding`, HEADERS, { action: 'get' }); } catch (e) { return; }      // not asked here, or not reached: what is worn stays
     const next = r && typeof r.logo === 'string' && LOGO_OK.test(r.logo) ? r.logo : null;
@@ -48734,7 +48761,7 @@ var CC = (function () {
     tip();
     if (busy || flying || typeof loadDashboard !== 'function') return;
     const still = stillNow(), st = $('stage'), stats = $('stats');
-    busy = true; clearTimeout(noteT); S.note = 'Refreshing the workspace…'; $('hint').textContent = S.note;
+    busy = true; clearTimeout(noteT); S.note = `Refreshing ${THERE}…`; $('hint').textContent = S.note;
     if (!still) { st.classList.remove('done'); void st.offsetWidth; st.classList.add('refreshing'); stats.classList.add('refreshing'); }
     try { await Promise.all([Promise.resolve().then(() => loadDashboard()).catch(() => { /* the page says so itself */ }), loadMail(true), loadLogo(), loadGov(true), loadImp(true), still ? 0 : wait(1500)]); }
     finally {
@@ -48797,7 +48824,7 @@ var CC = (function () {
   }
   function buildImp(unfold) {
     $('stage').insertAdjacentHTML('beforeend', `<div class="card kcard imp${unfold ? '' : ' swap'}" id="klist" data-kpi="risk"><header>${kico('risk')}<span><b>At risk today</b><small></small></span>` +
-      '<button type="button" id="klistX" aria-label="Back to the workspace" data-tip="Back to the workspace">&times;</button></header>' +
+      `<button type="button" id="klistX" aria-label="Back to ${THERE}" data-tip="Back to ${THERE}">&times;</button></header>` +
       '<p class="ihint"></p><div class="icols"><span></span><span>Relies on your data</span><span>Reached by</span><span>At risk</span></div><div class="ilist" id="impList"></div><p class="foot"></p></div>');
     const kl = $('klist');
     paintImp(); placeKlist();
@@ -48885,11 +48912,11 @@ var CC = (function () {
     const src = S.source ? M.sources.find(s => s.id === S.source) : null;
     if (S.source) { S.kpi = null; S.mail = false; } else if (S.kpi || !M.mail) S.mail = false;      // one at a time: a source opened, the workspace gathered, or the mailboxes opened
     const K = S.kpi ? KPIS[S.kpi] : null;
-    $('crumbs').innerHTML = src ? `<button type="button">Workspace</button><i>›</i><b>${E(src.name)}</b>` : K ? `<button type="button">Workspace</button><i>›</i><b>${K.title}</b>`
-      : S.mail ? '<button type="button">Workspace</button><i>›</i><b>Outlook mailboxes</b>' : '<b>Workspace</b>';
+    $('crumbs').innerHTML = src ? `<button type="button">${HERE}</button><i>›</i><b>${E(src.name)}</b>` : K ? `<button type="button">${HERE}</button><i>›</i><b>${K.title}</b>`
+      : S.mail ? `<button type="button">${HERE}</button><i>›</i><b>Outlook mailboxes</b>` : `<b>${HERE}</b>`;
     const back = $('crumbs').querySelector('button'); if (back) back.addEventListener('click', src ? shut : K ? leaveKpi : () => go({ mail: false }));
     const state = typeof dashState === 'undefined' ? 'ok' : dashState;
-    $('hint').textContent = S.note || (state === 'loading' ? 'Loading the workspace…' : state === 'error' ? `The workspace could not be loaded${dashErr ? ': ' + dashErr : ''}. Press the middle to try again.`
+    $('hint').textContent = S.note || (state === 'loading' ? `Loading ${THERE}…` : state === 'error' ? `${THERE_} could not be loaded${dashErr ? ': ' + dashErr : ''}. Press the middle to try again.`
       : !M.all.length ? 'Nothing has been assessed yet.' : src ? 'Find a dataset by name or tag, or narrow the list. Esc closes the source.' : K ? (S.kpi === 'gov' ? 'What each dataset has in place, and what it is missing. Esc goes back.' : S.kpi === 'risk' ? 'What today’s failed records put at risk, in what relies on them. Esc goes back.' : 'Every source in one list. Pick a dataset to open it. Esc goes back.') : S.mail ? 'Pick a mailbox to open its email in the PII sweep. Esc closes it.' : 'Pick a data source, or a figure below. Press the middle to refresh.');
     renderStats(); renderStage();
   }
