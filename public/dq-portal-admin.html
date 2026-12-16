@@ -479,6 +479,7 @@
   .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .toolbar .f { flex: 0 1 280px; }
   .toolbar .f select { height: 34px; }
+  .toolbar #actCsv { margin-left: auto; }
 
   #denied, #loading { max-width: 520px; margin: 18vh auto; text-align: center; color: var(--muted); }
   #denied h1 { color: var(--ink); }
@@ -1079,10 +1080,11 @@
             <div><h2>Activity</h2><p id="actSub">Every administrative change in your organisation, newest first.</p></div></div>
           <div class="card">
             <div class="toolbar" id="actToolbar" hidden>
-              <div class="f"><select id="actOrgSel" aria-label="Organisation"></select></div>
+              <div class="f" id="actOrgF"><select id="actOrgSel" aria-label="Organisation"></select></div>
+              <button type="button" class="btn-ghost" id="actCsv" hidden><svg class="i" data-i="download"></svg>Download CSV</button>
             </div>
             <div id="actFull"></div>
-            <p class="sub-p" style="margin:12px 0 0">Recorded since this log was switched on. Invites, removals, role and tag changes, organisations, agents and API keys.</p>
+            <p class="sub-p" style="margin:12px 0 0">Recorded since this log was switched on. Invites, removals, role and tag changes, organisations, agents and API keys.<span id="actCap"></span></p>
           </div>
         </section>
       </div>
@@ -1175,6 +1177,7 @@
     diff: '<path d="M6 4v16M18 4v16M6 8h6M12 16h6"/>',
     badge: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+    download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17.5 5-4.5 3.5 3 3-2.5 3.5 3.5"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
     chart: '<path d="M4 19V9M10 19V5M16 19v-8M21 19H3"/>',
@@ -1505,6 +1508,29 @@
       tb.appendChild(tr);
     });
     return wrap;
+  }
+  // The list as a file: what is on the page, one row an entry, newest first, with the time in UTC so it reads the same wherever it
+  // is opened, and the action's own code beside its words. A cell that a spreadsheet would run as a formula (one that starts with
+  // =, +, - or @, as an invited address can) is led by an apostrophe, so it is read as the text it is.
+  const ACT_MAX = 200;                                  // as many entries as the API gives at once (the newest)
+  function csvCell(v) {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function activityCsv(items, withOrg) {
+    const head = ['Date and time (UTC)', 'User'].concat(withOrg ? ['Organisation'] : []).concat(['Action', 'Action code', 'Target', 'Details']);
+    const rows = items.map(it => [it.at ? new Date(it.at * 1000).toISOString().replace('T', ' ').slice(0, 19) : '', it.actor || 'unknown']
+      .concat(withOrg ? [it.org || ''] : []).concat([it.label || it.action || '', it.action || '', it.target || '', actDetails(it)]));
+    return '\ufeff' + [head].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+  function downloadActivity() {
+    if (!ACTIVITY.length) return;
+    const d = new Date(), day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const url = URL.createObjectURL(new Blob([activityCsv(ACTIVITY, IS_SUPER)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'activity-log-' + day + '.csv';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);   // a timer: Firefox cancels a download whose URL goes at once
   }
   function activityEmpty() {
     if (FAILED.has('activity')) return el('div', 'empty', 'Could not load the activity log: ' + FAILED.get('activity'));
@@ -3388,8 +3414,12 @@
   }
   function renderActivity() {
     const box = $('#actFull'); box.textContent = '';
+    // The bar above the list: the organisations to choose from are a super-admin's, the download is for whoever has a list to download.
+    $('#actToolbar').hidden = !(IS_SUPER || ACTIVITY.length);
+    $('#actOrgF').hidden = !IS_SUPER;
+    $('#actCsv').hidden = !ACTIVITY.length;
+    $('#actCap').textContent = ACTIVITY.length >= ACT_MAX ? ' The newest ' + ACT_MAX + ' entries are shown.' : '';
     if (IS_SUPER) {
-      $('#actToolbar').hidden = false;
       const sel = $('#actOrgSel'), keep = sel.value || '';
       sel.textContent = '';
       const all = el('option', null, 'All organisations'); all.value = ''; sel.appendChild(all);
@@ -3614,6 +3644,7 @@
     $('#usersInvite').addEventListener('click', () => go('overview', { focus: '#uEmail' }));
     $('#usersOrgSel').addEventListener('change', renderUsers);
     $('#actOrgSel').addEventListener('change', () => refreshActivity());
+    $('#actCsv').addEventListener('click', downloadActivity);
     $('#ovTagAdd').addEventListener('click', addTagNow);
     $('#ovTagNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTagNow(); } });
     $('#tAdd').addEventListener('click', addTagToEditor);
