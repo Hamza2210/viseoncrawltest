@@ -3166,6 +3166,12 @@
   .qx-f button { padding: 4px 10px; border-radius: 6px; border: 0; background: none; box-shadow: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
   .qx-f button[aria-checked="true"] { background: var(--idle-bg); color: var(--text); }
   .qx-f button b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+  /* The datasets keep to a frame that scrolls inside itself, so the page is no longer with five hundred datasets than with five.
+     Their headings stay at its top. qxFit ends the frame where the window ends; the height here is the frame's until it has
+     run, and in one column, where what Qlik shows comes under the board. */
+  .qx-list { position: relative; max-height: clamp(280px, calc(100vh - 500px), 720px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px -4px; padding: 0 4px 4px; }
+  .qx-list > .qx-cols { position: sticky; top: 0; z-index: 1; background: var(--card); }
+  .qx-list.scr > .qx-cols { box-shadow: 0 1px 0 var(--border); }
   .qx-cols, .qx-pair { display: grid; grid-template-columns: minmax(0, 1fr) 74px minmax(0, 1.25fr); }
   .qx-cols { padding: 0 12px 7px; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .qx-pair { align-items: center; padding: 10px 12px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; }
@@ -8561,7 +8567,23 @@ button.im-tx:hover { background: var(--border); color: var(--text); }
 .gsy > p, .gsy > h4 { margin: 0; }
 .gsy-lead, .gsy-none { font-size: 13.5px; line-height: 1.55; color: var(--muted); }
 .gsy p.gsy-none { margin: 0; padding: 30px 12px; text-align: center; }
-.gsy-conns { display: grid; gap: 8px; }
+/* A long list keeps to a frame that scrolls inside itself, and has a box to find one in: the connections past a handful, and
+   a tenant's glossaries always. */
+.gsy-fh { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.gsy-fh > p { margin: 0; }
+.gw-modal .gsy .gsy-fh input.gsy-find { width: 220px; max-width: 55%; }
+.gsy-conns { display: grid; gap: 8px; align-content: start; max-height: min(52vh, 428px); overflow-y: auto; overscroll-behavior: contain; }
+.gsy-conns .gsy-none, .gsy-gls .gsy-none { padding: 24px 12px; }
+.gsy-gls { position: relative; max-height: min(34vh, 238px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 10px; }
+.gsy label.gsy-gl { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 400; cursor: pointer; }
+.gsy-gls > label.gsy-gl:last-child { border-bottom: 0; }
+.gsy label.gsy-gl:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.gsy label.gsy-gl:hover:not(.has):not(:has(input:checked)) { background: color-mix(in srgb, var(--surface-up) 70%, transparent); }
+.gsy .gsy-gl input[type=radio] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; }
+.gsy-gl b { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
+.gsy-gl small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.gsy label.gsy-gl.has { cursor: default; }
+.gsy-gl.has b { color: var(--muted); font-weight: 500; }
 .gsy-conn { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 12px; }
 .gsy-conn:hover, .gsy-conn:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .gsy button.gsy-go { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; padding: 13px 16px; border: 0; border-radius: 12px; background: transparent;
@@ -27879,7 +27901,7 @@ async function irRunDataset(ds, sweep, body) {
     // An upload's file is kept until its first assessment, which reads it where it lies, in its own run folder.
     const runId = String(ds.resultPrefix || '').replace(/\/+$/, '').split('/').pop();
     switchTab('upload');
-    if (typeof selectSource === 'function') selectSource('file');
+    if (typeof selectSource === 'function') selectSource(uploadSourceOf(ds.name, ds.sourceFormat));   // a workbook's run plays on the Excel source
     const seq = srcRunBegin('file', { msg: `Assessing ${ds.name}`, at: 1, steps: SRC_FILE_STEPS, noSweep: !sweep,
       sub: 'Scoring against the 9 DAMA quality dimensions with the rules you reviewed.' });
     let trig;
@@ -32610,7 +32632,7 @@ const GD_SHOTS = {
   "glossary-metric": [1600, 1281, "1be277dce3"],
   "glossary-propose": [1600, 1651, "af68b50354"],
   "glossary-sync": [1600, 1263, "46ec25e0ae"],
-  "glossary-sync-add": [1328, 1092, "90499b6222"],
+  "glossary-sync-add": [1328, 1516, "36c1f22e9e"],
   "history-p": [1600, 1183, "f70264932c"],
   "history-q": [1600, 1010, "c20d4e379f"],
   "impact-card": [1600, 1202, "74fbcf38ad"],
@@ -32646,7 +32668,7 @@ const GD_SHOTS = {
   "pii-sky": [1600, 1111, "485fffa885"],
   "pii-start": [1600, 1063, "df74be1253"],
   "profile": [1600, 526, "0b00f8723c"],
-  "qlik-catalog": [1600, 1109, "1367f1e000"],
+  "qlik-catalog": [1600, 1109, "68657ccfb7"],
   "quality-space": [1600, 822, "fe0b7380a0"],
   "records-policy": [1600, 845, "06919475f7"],
   "rules-describe": [1388, 1078, "43caba8ab8"],
@@ -34568,7 +34590,7 @@ ${HDRS}
           (P ? p(`<b>Or use your organisation's sign-in.</b> Where an admin has saved a Qlik Cloud sign-in in the admin portal, under Global Credentials, the form offers it under ${ui('Connect with')}, above the key. Choose it and press ${ui('Test and connect')}: there is no address or key to type. The page then names the sign-in in place of a key's ending, and ${ui('Change sign-in')} takes the place of ${ui('Replace key')}. When an admin gives that sign-in a new key, this connection follows it; if they remove it, the page says so and asks you to connect again.`) : '') +
           p(pk(`Only one tenant is connected for an app, and anyone using the extension can connect it.`, `Only an admin can connect a tenant, link datasets or change anything here. Everyone else in the workspace sees what is linked and what was written.`)) },
       { h: 'Link your datasets', body:
-          p(`The board lists every dataset assessed in this ${SC}, each beside the dataset in Qlik it is linked to.`) +
+          p(`The board lists every dataset assessed in this ${SC}, each beside the dataset in Qlik it is linked to. A long list scrolls inside the board, under its headings, so the page stays the same length.`) +
           shot('qlik-catalog', `${n(1)} The tenant, who the key belongs to and when it runs out. ${n(2)} A dataset of yours with one of the same name in the catalogue: press ${ui('Link')}. ${n(3)} One that was linked but could not be written, and why. ${n(4)} What Qlik now shows for the dataset picked: their words and tags, and ours tinted.`) +
           steps(
             `Where the catalogue has a dataset of the same name, it is offered with ${ui('Same name')}. Press ${ui('Link')} to take it, or ${ui('Other')} to choose a different one.`,
@@ -34946,8 +34968,8 @@ ${HDRS}
           steps(`Press ${ui('Sync')}, then ${ui('Add glossary connection')}.`,
                 pk(`${ui('Sign in with')} names how the tenant is reached: with the API key saved on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page. No key is typed here, so connect that page first.`,
                    `Under ${ui('Sign in with')}, choose how the tenant is reached: with one of your organisation's Qlik Cloud sign-ins, which an admin saves in the admin portal under Global Credentials, or with the API key saved on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page. No key is typed here.`),
-                `Pick the ${ui('Glossary')} from those in that tenant and press ${ui('Connect')}.`) +
-          shot('glossary-sync-add', `${n(1)} The sign-in that reaches the tenant. ${n(2)} The glossary to send terms to.`) +
+                `Pick the ${ui('Glossary')} from those in that tenant and press ${ui('Connect')}. ${ui('Find a glossary')} narrows a long list as you type, by name or by space.`) +
+          shot('glossary-sync-add', `${n(1)} The sign-in that reaches the tenant. ${n(2)} Find a glossary by its name or its space. ${n(3)} The glossary to send terms to.`) +
           note(`The glossary has to be in Qlik Cloud already, and the person the API key belongs to needs the right to change it there. Up to 12 glossaries can be connected, and the × beside one removes its connection: what is in Qlik stays as it is.`) +
           p(`<b>Send terms.</b> Press ${ui('Sync')} and choose the glossary. It is read from Qlik Cloud there and then, and every term here is listed beside it:`) +
           shot('glossary-sync', `${n(1)} The glossary, its tenant, and when terms were last sent to it. ${n(2)} How the terms here stand against it. ${n(3)} A term that is there word for word: nothing to send. ${n(4)} A term that is written differently there. ${n(5)} Tick every term that can be sent. ${n(6)} Send the ticked ones.`) +
@@ -37951,7 +37973,7 @@ function pisStageFail(title, msg) {
  *  a Qlik app table is assessed in the app. */
 async function pisStart() {
   const d = pisDs(pis.sel); if (!d || pis.busy) return;
-  if (d.how === 'upload') { reUploadPrompt(d.name); return; }
+  if (d.how === 'upload') { reUploadPrompt(d.name, d.sourceFormat); return; }
   if (d.how === 'qlik') { reRunTable(d.name, 'qlik', d.resultPrefix || '', srcSweepHeaders(true, d.body || null)); return; }
   if ((d.settings || {}).off) { pisHint(`${d.name} is not swept with its assessments. Tick Sweep with each assessment first.`, 'err'); return; }
   pis.busy = true; pis.res = null; pisPaintPick(); pisHint('');
@@ -41498,6 +41520,7 @@ function glModalChange(e) {
   const t = e.target, f = document.getElementById('glForm');
   if (t.dataset.gsy) { if (t.checked) GSY.picked.add(t.dataset.gsy); else GSY.picked.delete(t.dataset.gsy); return glSyncFoot(); }
   if (t.name === 'gsySign' && GSY.add) { GSY.add.signin = t.value; return glSyncGlossaries(); }
+  if (t.name === 'gsyGloss' && GSY.add) { GSY.add.glossary = t.value; const b = document.getElementById('gsyConnect'); if (b) b.disabled = false; return; }
   if (f && t.name === 'domain') { GL.ed.g.category = ''; glEdCats(); const o = f.owner; const dm = (GL.doc.domains || []).find(x => x.id === t.value); if (o) o.placeholder = (dm || {}).owner || 'Their email'; glEdDirect(); }
   if (f && t.name === 'kind') f.querySelector('.gw-metric').hidden = t.value !== 'metric';
   if (f && t.name === 'status') { const u = f.querySelector('.gw-useinstead'); u.dataset.off = t.value === 'deprecated' ? '' : '1'; u.hidden = t.value !== 'deprecated'; }
@@ -41691,7 +41714,9 @@ async function glQtcRead() {
 // there. The ticked ones are sent, 25 a call, and the connection says when it was last synced. An admin's to do. The key
 // that reaches the tenant is one of the organisation's Qlik Cloud sign-ins, or the one saved for Qlik Talend Cloud: it
 // is never typed here and never comes to the browser.
-const GSY = { conns: [], signins: [], add: null, conn: null, terms: [], picked: new Set(), q: '', busy: false, said: null, wait: 3000 };
+const GSY = { conns: [], signins: [], add: null, conn: null, terms: [], picked: new Set(), q: '', cq: '', busy: false, said: null, wait: 3000 };
+const GSY_FIND_PAST = 6;      // connections past this many get a box to find one in (a tenant's glossaries always have one)
+const glSyncHas = (q, ...of) => !q || of.some(v => String(v || '').toLowerCase().includes(q));
 const GSY_SAYS = { same: 'Already in target glossary', new: 'Not in target glossary', differs: 'Differs from target glossary' };
 const GSY_IDLE = 'Sending a term adds it to the target glossary, or replaces its name and description there.';
 const glSyncWhen = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -41717,16 +41742,31 @@ async function glSync(said) {
 function glSyncList(said) {
   const box = glSyncBox(), foot = document.getElementById('gsyFoot');
   if (!box) return;
-  GSY.add = null;
+  GSY.add = null; GSY.cq = ''; GSY.ch = 0;
+  box.innerHTML = (GSY.conns.length
+    ? `<div class="gsy-fh"><p class="gsy-lead">Choose the glossary to send terms to.</p>` + (GSY.conns.length > GSY_FIND_PAST
+        ? `<span class="gsy-sp"></span><input type="text" class="gsy-find" id="gsyConnQ" placeholder="Find a glossary" aria-label="Find a connected glossary" autocomplete="off">` : '') +
+      `</div><div class="gsy-conns" id="gsyConns" role="list" aria-label="Glossary connections"></div>`
+    : `<p class="gsy-none">No Qlik Cloud glossary is connected yet. Add one to send terms to it.</p>`) +
+    `<p class="gl-msg${said && said.ok ? ' ok' : ''}" id="gsyMsg" role="status"${said ? '' : ' hidden'}>${said ? esc(said.text) : ''}</p>`;
+  const find = document.getElementById('gsyConnQ');
+  if (find) find.addEventListener('input', () => { GSY.cq = find.value; glSyncConnRows(); });
+  glSyncConnRows();
+  if (foot) foot.innerHTML = `<button type="button" class="gl-btn" data-gl="close">Close</button>` +
+    `<button type="button" class="gl-btn${GSY.conns.length ? '' : ' pri'}" data-gl="sync-add">Add glossary connection</button>`;
+}
+
+/** The connections listed: all of them, or those whose glossary, tenant or space has what was typed. */
+function glSyncConnRows() {
+  const el = document.getElementById('gsyConns'), q = GSY.cq.trim().toLowerCase();
+  if (!el) return;
   const row = c => `<div class="gsy-conn" role="listitem"><button type="button" class="gsy-go" data-gl="sync-open" data-id="${esc(c.id)}">` +
     `<b>${esc(c.glossaryName)}</b><small>${esc([c.host, c.space].filter(Boolean).join(' · '))}</small><small class="gsy-when">${esc(glSyncLast(c))}</small></button>` +
     `<button type="button" class="gl-x" data-gl="sync-remove" data-id="${esc(c.id)}" aria-label="Remove the connection to ${esc(c.glossaryName)}" title="Remove this connection">×</button></div>`;
-  box.innerHTML = (GSY.conns.length
-    ? `<p class="gsy-lead">Choose the glossary to send terms to.</p><div class="gsy-conns" role="list" aria-label="Glossary connections">${GSY.conns.map(row).join('')}</div>`
-    : `<p class="gsy-none">No Qlik Cloud glossary is connected yet. Add one to send terms to it.</p>`) +
-    `<p class="gl-msg${said && said.ok ? ' ok' : ''}" id="gsyMsg" role="status"${said ? '' : ' hidden'}>${said ? esc(said.text) : ''}</p>`;
-  if (foot) foot.innerHTML = `<button type="button" class="gl-btn" data-gl="close">Close</button>` +
-    `<button type="button" class="gl-btn${GSY.conns.length ? '' : ' pri'}" data-gl="sync-add">Add glossary connection</button>`;
+  el.innerHTML = GSY.conns.filter(c => glSyncHas(q, c.glossaryName, c.host, c.space)).map(row).join('') || '<p class="gsy-none">No connected glossary matches.</p>';
+  if (!document.getElementById('gsyConnQ')) return;
+  if (!GSY.ch && !q) GSY.ch = el.offsetHeight;            // the height with all of them listed, kept while one is found
+  if (GSY.ch) el.style.height = GSY.ch + 'px';
 }
 
 /** Adding a connection: the sign-in that reaches the tenant, then which of its glossaries. */
@@ -41741,15 +41781,46 @@ function glSyncAdd() {
     if (foot) foot.innerHTML = back + '<button type="button" class="gl-btn pri" data-gl="sync-qtc">Open Qlik Talend Cloud</button>';
     return;
   }
-  GSY.add = { signin: s.length === 1 ? s[0].id : '' };
+  GSY.add = { signin: s.length === 1 ? s[0].id : '', glossaries: null, glossary: '', q: '', h: 0 };
   box.innerHTML = `<h4 class="gsy-h">Add a glossary connection</h4>` +
     `<div class="gsy-f"><span class="gsy-l" id="gsySignL">Sign in with</span><div class="gsy-signs" role="radiogroup" aria-labelledby="gsySignL">${s.map(x =>
       `<label class="gsy-sign"><input type="radio" name="gsySign" value="${esc(x.id)}"${GSY.add.signin === x.id ? ' checked' : ''}><span><b>${esc(x.name)}</b><small>${esc(x.host)} · ${esc(x.kind)}</small></span></label>`).join('')}</div></div>` +
-    `<div class="gsy-f"><label class="gsy-l" for="gsyGloss">Glossary</label><div id="gsyGlossBox"><select id="gsyGloss" disabled><option>Choose a sign-in first</option></select></div></div>` +
+    `<div class="gsy-f"><div class="gsy-fh"><span class="gsy-l" id="gsyGlossL">Glossary</span><span class="gsy-sp"></span>` +
+      `<input type="text" class="gsy-find" id="gsyGlossQ" placeholder="Find a glossary" aria-label="Find a glossary" autocomplete="off" disabled></div>` +
+      `<div id="gsyGlossBox"><p class="gl-mut">Choose a sign-in first.</p></div></div>` +
     `<p class="gw-fn">Terms are sent as the person the sign-in's API key belongs to, who needs the right to change that glossary in Qlik Cloud. The key is never shown here.</p>` +
     `<p class="gl-msg" id="gsyMsg" role="alert" hidden></p>`;
   if (foot) foot.innerHTML = back + '<button type="button" class="gl-btn pri" data-gl="sync-connect" id="gsyConnect" disabled>Connect</button>';
+  const find = document.getElementById('gsyGlossQ'), a = GSY.add;
+  find.addEventListener('input', () => { if (GSY.add === a) { a.q = find.value; glSyncGlossRows(); } });
+  find.addEventListener('keydown', e => {                    // Enter takes the first one found that can be connected
+    if (e.key !== 'Enter' || GSY.add !== a) return;
+    e.preventDefault();
+    const first = glSyncGlossShown().find(g => !g.connected);
+    if (first) { a.glossary = first.id; glSyncGlossRows(true); }
+  });
   if (GSY.add.signin) glSyncGlossaries();
+}
+
+const glSyncGlossShown = () => { const a = GSY.add, q = ((a && a.q) || '').trim().toLowerCase(); return ((a && a.glossaries) || []).filter(g => glSyncHas(q, g.name, g.space)); };
+
+/** The tenant's glossaries, in a frame that keeps the height it had with all of them listed, so the window does not jump as
+    the list is narrowed. One already connected is named, and cannot be chosen a second time. Connect is for the one chosen
+    while it is among those shown; `show` brings it into the frame (when the list is first read, and on Enter). */
+function glSyncGlossRows(show) {
+  const box = document.getElementById('gsyGlossBox'), a = GSY.add, btn = document.getElementById('gsyConnect');
+  if (!box || !a || !a.glossaries) return;
+  const shown = glSyncGlossShown();
+  box.innerHTML = `<div class="gsy-gls" id="gsyGlossList" role="radiogroup" aria-labelledby="gsyGlossL">` + (shown.map(g => {
+    const under = [g.space, g.connected ? 'Already connected' : ''].filter(Boolean).join(' · ');
+    return `<label class="gsy-gl${g.connected ? ' has' : ''}"><input type="radio" name="gsyGloss" value="${esc(g.id)}"${a.glossary === g.id ? ' checked' : ''}${g.connected ? ' disabled' : ''}>` +
+      `<span><b>${esc(g.name)}</b>${under ? `<small>${esc(under)}</small>` : ''}</span></label>`; }).join('') || '<p class="gsy-none">No glossary matches.</p>') + `</div>`;
+  const list = document.getElementById('gsyGlossList');
+  if (!a.h && !a.q.trim()) a.h = list.offsetHeight;
+  if (a.h) list.style.height = a.h + 'px';
+  const on = show && list.querySelector('input:checked'), row = on && on.closest('.gsy-gl');
+  if (row && row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  if (btn) btn.disabled = !shown.some(g => g.id === a.glossary);
 }
 
 async function glSyncGlossaries() {
@@ -41758,28 +41829,27 @@ async function glSyncGlossaries() {
   const signin = a.signin, stale = () => GSY.add !== a || a.signin !== signin || !box.isConnected;
   if (msg) msg.hidden = true;
   if (btn) btn.disabled = true;
+  { const find = document.getElementById('gsyGlossQ'); if (find) { find.value = ''; find.disabled = true; } a.glossaries = null; a.glossary = ''; }
   box.innerHTML = '<span class="gl-mut">Reading the tenant’s glossaries…</span>';
   try {
     const r = await glCall({ action: 'sync-glossaries', signin });
     if (stale()) return;                               // another sign-in was chosen meanwhile
-    const gs = r.glossaries || [], free = gs.filter(g => !g.connected);
-    box.innerHTML = gs.length
-      ? `<select id="gsyGloss">${gs.map(g => `<option value="${esc(g.id)}"${g.connected ? ' disabled' : ''}>${esc(g.name)}${g.space ? ` (${esc(g.space)})` : ''}${g.connected ? ', already connected' : ''}</option>`).join('')}</select>`
-      : '<span class="gl-mut">The key’s owner can see no glossary in that tenant. Make one in Qlik Cloud first.</span>';
-    const sel = document.getElementById('gsyGloss');
-    if (sel && free.length) sel.value = free[0].id;
-    if (btn) btn.disabled = !free.length;
+    const gs = r.glossaries || [], free = gs.filter(g => !g.connected), find = document.getElementById('gsyGlossQ');
+    Object.assign(a, { glossaries: gs, glossary: free.length ? free[0].id : '', q: '', h: 0 });
+    if (find) { find.value = ''; find.disabled = !gs.length; }
+    if (gs.length) glSyncGlossRows(true);
+    else box.innerHTML = '<span class="gl-mut">The key’s owner can see no glossary in that tenant. Make one in Qlik Cloud first.</span>';
   } catch (e) {
     if (!stale()) box.innerHTML = `<p class="gl-msg">${esc((e && e.message) || 'The tenant could not be read.')}</p>`;
   }
 }
 
 async function glSyncConnect(btn) {
-  const sel = document.getElementById('gsyGloss'), a = GSY.add, msg = document.getElementById('gsyMsg');
-  if (!sel || !a || !a.signin || !sel.value) return;
+  const a = GSY.add, msg = document.getElementById('gsyMsg');
+  if (!a || !a.signin || !a.glossary) return;
   btn.disabled = true;
   try {
-    const r = await glCall({ action: 'sync-add', signin: a.signin, glossary_id: sel.value });
+    const r = await glCall({ action: 'sync-add', signin: a.signin, glossary_id: a.glossary });
     GSY.conns = r.connections || [];
     glSyncList({ ok: true, text: `${r.connection.glossaryName} is connected. Choose it to send terms to it.` });
   } catch (e) {
@@ -43008,9 +43078,9 @@ function qxBoardHtml() {
   const f = (id, label) => `<button type="button" class="lngb" role="radio" aria-checked="${QX.filter === id}" data-qx="filter" data-f="${id}">${label}<b>${n[id]}</b></button>`;
   return `<div class="card" id="qxBoard"><div class="qx-h"><h3>Datasets</h3><span class="n">${n.linked} of ${n.all} linked</span><span class="sp"></span>
       <span class="qx-f" role="radiogroup" aria-label="Which datasets to list">${f('all', 'All')}${f('linked', 'Linked')}${f('tolink', 'To link')}${n.bad ? f('bad', 'Not written') : ''}</span></div>
-    <div class="qx-cols" aria-hidden="true"><span>In Data Assurance</span><span></span><span>In Qlik Talend Cloud</span></div>
+    <div class="qx-list" id="qxList"><div class="qx-cols" aria-hidden="true"><span>In Data Assurance</span><span></span><span>In Qlik Talend Cloud</span></div>
     <div role="list" aria-label="Datasets, and the dataset in Qlik Talend Cloud each is linked to">${rows.map(qxPairHtml).join('') ||
-      `<p class="qx-none">${all.length ? 'None of them.' : 'No dataset has been assessed here yet. Assess one, and it can be linked.'}</p>`}</div>
+      `<p class="qx-none">${all.length ? 'None of them.' : 'No dataset has been assessed here yet. Assess one, and it can be linked.'}</p>`}</div></div>
     ${QX.capped ? '<p class="hint" style="margin:12px 2px 0">Your catalogue is large: only its first 1,000 datasets were looked through for matching names. Use Pick one to search all of it.</p>' : ''}</div>`;
 }
 
@@ -43050,9 +43120,43 @@ function qxPaint() {
   }
   const all = qxOurs();
   if (!all.some(d => d.key === QX.sel)) QX.sel = ((all.find(d => QX.links[d.key]) || all[0] || {}).key) || '';
+  const was = $('#qxList'), y = was && !QX.show ? was.scrollTop : null;
   root.innerHTML = (QX.form ? qxFormHtml() : qxTenantHtml()) + said + `<div class="qx-grid">${qxBoardHtml()}${qxSeeHtml()}</div>`;
+  const list = $('#qxList');
+  qxFit();
+  if (list) { if (y != null) list.scrollTop = y; else qxShowSel(list); }      // drawn again, the list keeps its place; drawn first, or for a dataset asked for, it shows the one picked
+  QX.show = false;
   qxPeek(QX.sel);
 }
+/** The picked dataset brought into the list's frame (the frame scrolls, never the page). */
+function qxShowSel(list) {
+  const r = list.querySelector('.qx-pair.sel'), head = (list.querySelector('.qx-cols') || {}).offsetHeight || 0;
+  if (!r) return;
+  if (r.offsetTop < list.scrollTop + head || r.offsetTop + r.offsetHeight > list.scrollTop + list.clientHeight)
+    list.scrollTop = Math.max(0, r.offsetTop - head - (list.clientHeight - head - r.offsetHeight) / 2);
+}
+/** The board alone drawn again where it stands: its list keeps its place. */
+function qxBoardAgain() { const b = $('#qxBoard'), l = $('#qxList'), y = l ? l.scrollTop : 0; if (!b) return; b.outerHTML = qxBoardHtml(); qxFit(); const n = $('#qxList'); if (n) n.scrollTop = y; }
+/** The list's frame ends where the window ends: what stands above it on the page and what comes under it are taken off the
+    window's height, so the whole board is on screen and only the list scrolls. A short window keeps a frame of four rows,
+    and one column (a narrow frame, where what Qlik shows comes under the board) keeps the height its style gives it. */
+const QX_LIST_MIN = 280;
+let _qxFitQ = 0;
+function qxFit() {
+  const list = $('#qxList'), card = $('#qxBoard'), see = $('#qxSee');
+  if (!list || !card || !list.offsetParent) return;
+  const cb = card.getBoundingClientRect(), lb = list.getBoundingClientRect(), px = v => parseFloat(v) || 0;
+  if (see && see.getBoundingClientRect().top >= cb.bottom - 1) { if (list.style.maxHeight) list.style.maxHeight = ''; return; }
+  let under = cb.bottom - lb.bottom + px(getComputedStyle(card).marginBottom);
+  for (let el = card.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    under += px(cs.paddingBottom) + px(cs.borderBottomWidth) + px(cs.marginBottom);
+  }
+  const h = Math.max(QX_LIST_MIN, Math.floor(window.innerHeight - (lb.top + window.scrollY) - under)) + 'px';
+  if (list.style.maxHeight !== h) list.style.maxHeight = h;
+}
+/** Fitted again on the next frame, when the window or anything above the board changes height (never inside the observer). */
+function qxFitSoon() { if (_qxFitQ) return; _qxFitQ = requestAnimationFrame(() => { _qxFitQ = 0; qxFit(); }); }
 /** The picked dataset as it reads in the catalogue right now (an admin's to see: it is read as the key's owner). */
 function qxPeek(dk) {
   if (!dk || !QX.can || !QX.conn || !QX.links[dk] || QX.peek[dk] !== undefined) return;
@@ -43070,10 +43174,11 @@ function qxSuggest() {
   QX.sugState = 'loading';
   qxCall('suggest', { names }).then(r => { QX.sug = r.suggested || {}; QX.capped = !!r.capped; QX.sugState = 'done'; })
     .catch(() => { QX.sugState = 'failed'; })
-    .then(() => { const b = $('#qxBoard'); if (b) b.outerHTML = qxBoardHtml(); });
+    .then(qxBoardAgain);
 }
 async function renderQlikCatalogTab() {
   qxWire();
+  QX.show = true;                                // coming to the tab, the list shows the dataset that is picked
   qxPaint();
   if (!(dashDatasetsAll || []).length) { try { await loadDashboard(); } catch (e) { /* the board says there is nothing to link */ } }
   await qxLoad(true);
@@ -43166,6 +43271,9 @@ function qxWire() {
   if (_qxWired) return; _qxWired = true;
   const guide = $('#qxGuide'); if (guide) guide.addEventListener('click', () => { switchTab('guides'); openGuide('qlik-catalog'); });
   const root = $('#qxRoot');
+  window.addEventListener('resize', qxFitSoon);
+  if (window.ResizeObserver) new ResizeObserver(qxFitSoon).observe(document.body);     // a banner arriving above the board moves it
+  root.addEventListener('scroll', e => { const l = e.target; if (l && l.id === 'qxList') l.classList.toggle('scr', l.scrollTop > 0); }, true);
   root.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'qxKey' || e.target.id === 'qxTenant')) { e.preventDefault(); const b = root.querySelector('[data-qx="connect"]'); if (b) b.click(); } });
   root.addEventListener('change', e => {
     if (e.target.name !== 'qxVia') return;
@@ -43185,7 +43293,7 @@ function qxWire() {
       switch (act) {
         case 'sel': if (dk && dk !== QX.sel) { QX.sel = dk; root.querySelectorAll('.qx-pair').forEach(r => { const on = r.dataset.qxRow === dk; r.classList.toggle('sel', on); const nb = r.querySelector('.qx-name'); if (nb) nb.setAttribute('aria-pressed', String(on)); });
           const see = $('#qxSee'); if (see) see.outerHTML = qxSeeHtml(); qxPeek(dk); } break;
-        case 'filter': QX.filter = b.dataset.f; { const bd = $('#qxBoard'); if (bd) bd.outerHTML = qxBoardHtml(); } break;
+        case 'filter': QX.filter = b.dataset.f; { const bd = $('#qxBoard'); if (bd) bd.outerHTML = qxBoardHtml(); qxFit(); } break;
         case 'guide': switchTab('guides'); openGuide('qlik-catalog'); break;
         case 'formon': QX.form = true; QX.via = (QX.conn && QX.conn.signin && QX.conn.signin.id) || ''; qxPaint(); { const k = $('#qxKey'); if (k && !qxVia()) k.focus(); } break;
         case 'formoff': QX.form = false; qxPaint(); break;
@@ -43925,20 +44033,24 @@ async function assessEntireApp() {
 const _SRC_CARD_BY_FMT = { redshift: 'redshift', snowflake: 'snowflake', databricks: 'databricks',
   oracle: 'oracle', postgres: 'postgres', mysql: 'mysql', sqlserver: 'sqlserver', progress: 'progress', synapse: 'synapse', fabric: 'fabric', bigquery: 'bigquery',
   gcs: 'gcs', azureblob: 'azureblob', qlikcloud: 'qlikcloud', r2: 'r2', sharepoint: 'sharepoint', s3: 's3' };
+// Which upload source an uploaded dataset came through. An Excel workbook has a source of its own (the same form, with its
+// worksheet box and only workbooks offered); every other file shares Local File.
+const uploadSourceOf = (name, fmt) => (String(fmt || '').toLowerCase() === 'excel' || _isExcelName(name)) ? 'excel' : 'file';
 // Send the user to the upload form to re-assess an uploaded dataset, and tell them the one
 // thing that decides whether they get a NEW RUN of this dataset or a whole new dataset.
-function reUploadPrompt(datasetName) {
+function reUploadPrompt(datasetName, fmt) {
+  const excel = uploadSourceOf(datasetName, fmt) === 'excel';
   switchTab('upload');
-  if (typeof selectSource === 'function') selectSource('file');
-  srcShowFace('file', 'form');                           // the note and the file picker are on the form
+  if (typeof selectSource === 'function') selectSource(excel ? 'excel' : 'file');
+  srcShowFace('file', 'form');                           // the note and the file picker are on the form (Excel shares it)
   const note = $('#reuploadNote');
   if (note) {
     note.style.display = 'block';
     note.innerHTML = `<strong>Re-assessing ${esc(datasetName || 'this dataset')}.</strong> ` +
-      `Choose the file again (or an updated version of it) and upload it. ` +
+      `Choose the ${excel ? 'workbook' : 'file'} again (or an updated version of it) and upload it. ` +
       `<br>Keep the <strong>filename exactly the same</strong>: a dataset is identified by its ` +
       `filename, so a different name is recorded as a separate dataset instead of another run ` +
-      `of this one.`;
+      `of this one.` + (excel ? ` If you named a worksheet last time, name it again below.` : '');
     note.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   const f = $('#file');
@@ -43973,7 +44085,7 @@ async function reRunTable(tableName, sourceFormat, resultPrefix, hdrs, opts) {
   // An UPLOADED file has nothing to re-run from: no saved connection, and the file itself is
   // discarded once assessed. Its format is the FILE format (csv/parquet/...), so the connector
   // fallback below would send it to the S3 form and fail there. Send it to the upload form.
-  if (String(resultPrefix || '').includes('/_uploads/')) { reUploadPrompt(tableName); return; }
+  if (String(resultPrefix || '').includes('/_uploads/')) { reUploadPrompt(tableName, fmt); return; }
   if (fmt && fmt !== 'qlik') {
     // Saved credentials? Re-run this exact dataset directly (server reconstructs the config
     // from the run's own table/schema + the saved connection). Otherwise redirect to re-enter.
