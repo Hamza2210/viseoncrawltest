@@ -8679,9 +8679,10 @@ button.im-tx:hover { background: var(--border); color: var(--text); }
 .gl-res ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .gl-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .gl-pick select { width: auto; min-width: 240px; }
-/* the glossary, sent to a glossary in Qlik Cloud (glSync): the connections, then every term here beside the target's.
-   The list of terms keeps one height and scrolls inside itself, so the window is the same size with five terms or five
-   hundred. A term already in the target is greyed, and its box cannot be ticked. */
+/* the glossary, synced with a glossary in Qlik Cloud (glSync): the connections, then the terms of one side beside the
+   other's, pushed to Qlik or retrieved from it. The list of terms keeps one height and scrolls inside itself, so the
+   window is the same size with five terms or five hundred. A term with nothing to bring is greyed, and its box cannot
+   be ticked. */
 .modal.gw-modal.gsy-m2 { width: min(860px, 94vw); }
 .gsy { display: grid; gap: 14px; padding: 20px 26px 22px; }
 .gsy > p, .gsy > h4 { margin: 0; }
@@ -8726,6 +8727,14 @@ button.im-tx:hover { background: var(--border); color: var(--text); }
 .gsy-sign small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .gsy-where { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
 .gsy-last { color: var(--text); font-weight: 600; }
+/* Which way the sync goes: two buttons, the one in use filled. */
+.gsy-dir { display: inline-flex; justify-self: start; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-2); }
+.gsy-dir button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.gsy-dir button:hover:not(:disabled) { color: var(--text); }
+.gsy-dir button[aria-pressed="true"] { background: var(--btn); color: var(--accent-fg); }
+.gsy-dir button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gsy-dir button:disabled { cursor: default; }
 #gsyMain { display: grid; gap: 10px; }
 #gsyMain > p { margin: 0; }
 .gsy-wait { padding: 30px 12px; text-align: center; }
@@ -33172,12 +33181,13 @@ const GD_SHOTS = {
   "glossary-desk": [1600, 1156, "2a17b6f612"],
   "glossary-editor": [1600, 1646, "0d6f1e1687"],
   "glossary-entry": [1600, 1647, "8e8d587e47"],
-  "glossary-import": [1600, 1184, "fbea4d5b53"],
+  "glossary-import": [1600, 1011, "d273f7d136"],
   "glossary-index": [1600, 1623, "772611547d"],
   "glossary-metric": [1600, 1281, "1be277dce3"],
   "glossary-propose": [1600, 1651, "af68b50354"],
-  "glossary-sync": [1600, 1263, "46ec25e0ae"],
-  "glossary-sync-add": [1328, 1516, "36c1f22e9e"],
+  "glossary-sync": [1600, 1361, "a7110311c6"],
+  "glossary-sync-add": [1328, 1516, "1e034d913c"],
+  "glossary-sync-retrieve": [1600, 1361, "56cc1c9388"],
   "history-p": [1600, 1183, "f70264932c"],
   "history-q": [1600, 1010, "c20d4e379f"],
   "impact-card": [1600, 1202, "74fbcf38ad"],
@@ -35510,14 +35520,14 @@ ${HDRS}
   G.push({
     id: 'glossary', cat: 'Governance', icon: 'book', tint: '#fbbf24',
     title: 'The business glossary', sub: 'Your business terms, who answers for them, the columns that carry them, and your critical data elements',
-    keywords: 'glossary business term terms definition meaning owner steward domain domains category categories synonym synonyms also called related describes confused deprecated draft verified verify review reviewed approve approval propose proposal change history metric formula measure target critical data element elements cde register critical only below the bar 99 link column columns metadata import export csv excel xlsx qlik talend cloud ai suggest suggestions catalogue dictionary sync send push target connection api key sign-in last synced',
+    keywords: 'glossary business term terms definition meaning owner steward domain domains category categories synonym synonyms also called related describes confused deprecated draft verified verify review reviewed approve approval propose proposal change history metric formula measure target critical data element elements cde register critical only below the bar 99 link column columns metadata import export csv excel xlsx qlik talend cloud ai suggest suggestions catalogue dictionary sync send push target retrieve pull bring in connection api key sign-in last synced',
     open: { tab: 'glossary', label: 'Open the Glossary' },
     sections: [
       { h: 'What it is for', body:
           p(`${go('glossary', 'Glossary')}, under Govern, is where your organisation says what its business terms mean: Customer ID, Net sales, Average order value. Each term has a definition, the other names it goes by, how it relates to other terms, and an owner who answers for what it means. Terms are sorted into domains, areas of the business such as Sales or Finance, and each domain into categories. Link a term to the columns that carry it, in any dataset, and the glossary shows everywhere it lives and how each of those columns stands.`) +
           p(`Mark a term <b>critical</b> and every column linked to it becomes a <b>critical data element</b>: data the business cannot afford to get wrong. Critical data elements are held to a higher standard, and named wherever the dataset's quality is reported.`) +
           p(pk(`There is one glossary for the app, and anyone using the extension can change it.`,
-               `There is one glossary for the workspace. Everyone in it can read it and propose changes. A term's owner, or its domain's owner when it has none, changes it straight away and approves what others propose. An admin can change any term, and only an admin marks a term critical, removes one, links columns to terms, imports, sends terms to Qlik Cloud, or sets out the domains.`)) },
+               `There is one glossary for the workspace. Everyone in it can read it and propose changes. A term's owner, or its domain's owner when it has none, changes it straight away and approves what others propose. An admin can change any term, and only an admin marks a term critical, removes one, links columns to terms, imports, syncs with Qlik Cloud, or sets out the domains.`)) },
       { h: 'The index', body:
           shot('glossary-index', `${n(1)} How many terms, how many are verified and critical, how many columns are linked, and how many critical columns are below the bar. ${n(2)} The domains, each with how many terms it has. ${n(3)} Jump to a letter. ${n(4)} A term with a change waiting. ${n(5)} A critical term with a column below the bar. ${n(6)} What waits for you to review.`) +
           p(`Every term is listed A to Z, with what it means, its domain, and how many columns carry it. The marks beside its name say whether it is verified or a draft, critical, a metric, or personal data; the key at the foot of the list names each. A tag says where it stands when that needs someone: ${ui('A change waiting')}, ${ui('Below the bar')}, ${ui('Draft')}, or ${ui('Deprecated')} with the term to use instead.`) +
@@ -35555,7 +35565,7 @@ ${HDRS}
                 `Tick ${ui('A critical data element')} if the columns that carry it must be right, and ${ui('Personal data')} if it names or describes people.`,
                 `Press ${ui('Save as a draft')} or ${ui('Save and send to verify')}. For a term already there, ${ui('Save')} makes the change straight away and writes it in its history.`) +
           p(`${ui('Remove the term')}, in the editor, takes it out of the glossary and unlinks every column linked to it. The × beside a column under ${ui('Where it lives')} unlinks just that one.`) +
-          p(`When a term's definition changes, its owner and its steward are each sent an email: what it said, what it says now, who changed it and when, how many columns and datasets are linked to it, and a link to it. Whoever made the change is not sent one, and a term with no owner tells its domain's owner. It is the same whichever way the change was made: here, by approving a proposal, from a file, from Qlik Talend Cloud or over the API. Only an owner or steward given as an email address can be told.`) +
+          p(`When a term's definition changes, its owner and its steward are each sent an email: what it said, what it says now, who changed it and when, how many columns and datasets are linked to it, and a link to it. Whoever made the change is not sent one, and a term with no owner tells its domain's owner. It is the same whichever way the change was made: here, by approving a proposal, from a file, retrieved from Qlik or over the API. Only an owner or steward given as an email address can be told.`) +
           note(`If someone else changed the glossary while you had it open, saving says so and reads it again, so nothing they did is lost. Make your change again.`) },
       { h: 'Propose a change', body:
           shot('glossary-propose', `${n(1)} Why, for whoever approves it. ${n(2)} Who it goes to.`) +
@@ -35598,31 +35608,43 @@ ${HDRS}
           p(`${ui('Export')} downloads every term as a CSV file: its name, definition, other names, owner, steward, whether it is critical or personal data, its status, its domain and category by name, whether it is a term or a metric, its details, and how often it is reviewed.`) },
       { h: 'Import terms', body:
           p(`${ui('Import')} brings in terms you already keep somewhere else. You see what would change first, term by term, and nothing is kept until you say so.`) +
-          shot('glossary-import', `${n(1)} A CSV or Excel file of terms. ${n(2)} A glossary in your Qlik Talend Cloud tenant. ${n(3)} What it would change, before anything is kept.`) +
+          shot('glossary-import', `${n(1)} A CSV or Excel file of terms. ${n(2)} What it would change, before anything is kept. ${n(3)} Terms in Qlik: retrieved through Sync.`) +
           p(`<b>From a file</b>: a CSV or Excel workbook (.xlsx) whose first row names its columns. It needs a ${ui('Name')} (or Term) column; ${ui('Definition')}, ${ui('Also called')}, ${ui('Owner')}, ${ui('Steward')}, ${ui('Critical')} (yes or no), ${ui('Domain')}, ${ui('Category')}, ${ui('Status')} and ${ui('Details')} are read where they are present. A term already in the glossary is matched by its name and takes what the file says; an empty cell, and anything the file has no column for, stays as it is. A domain or category the glossary has not got is made. Press ${ui('Import them')} to keep it.`) +
-          p(`<b>From Qlik Talend Cloud</b>: with your tenant connected on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page, press ${ui('Choose a glossary')}, pick one of your tenant's glossaries, and press ${ui('Read it')}. Its terms come in with their descriptions, abbreviations and status: a draft there is a draft here, a term tagged Critical there comes in critical, and a deprecated one is left out. Where a dataset linked on that page has a field linked to a term in Qlik, its column is linked to the term here too. Press ${ui('Bring them in')} to keep it.`) +
-          tip(`Reading the same file or glossary again changes nothing that has not changed, so bring in the latest copy whenever it is updated.`) },
-      { h: 'Send terms to a Qlik Cloud glossary', body:
-          p(`${ui('Sync')} sends terms from here to a glossary in your Qlik Cloud tenant, so the people who work in Qlik read the same definitions. It reads that glossary first, shows how every term here stands against it, and sends only the terms you tick. ${pk(`Anyone using the extension can do it.`, `Only an admin can do it.`)}`) +
+          p(`<b>From Qlik</b>: terms in a glossary in Qlik Cloud or Qlik Talend Cloud are retrieved through ${ui('Sync')}, where you see each one beside the glossary here and tick the ones to bring in. ${ui('Open Sync')} takes you there: see Sync with a Qlik Cloud glossary, below.`) +
+          tip(`Reading the same file again changes nothing that has not changed, so bring in the latest copy whenever it is updated.`) },
+      { h: 'Sync with a Qlik Cloud glossary', body:
+          p(`${ui('Sync')} keeps the glossary here and a glossary in your Qlik Cloud tenant in step, both ways. ${ui('Push to Qlik')} sends terms from here, so the people who work in Qlik read the same definitions. ${ui('Retrieve from Qlik')} brings terms from there into the glossary here. Either way it reads that glossary first, shows how every term stands, and moves only the terms you tick. ${pk(`Anyone using the extension can do it.`, `Only an admin can do it.`)}`) +
           p(`<b>Connect the glossary once.</b>`) +
           steps(`Press ${ui('Sync')}, then ${ui('Add glossary connection')}.`,
                 pk(`${ui('Sign in with')} names how the tenant is reached: with the API key saved on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page. No key is typed here, so connect that page first.`,
                    `Under ${ui('Sign in with')}, choose how the tenant is reached: with one of your organisation's Qlik Cloud sign-ins, which an admin saves in the admin portal under Global Credentials, or with the API key saved on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page. No key is typed here.`),
                 `Pick the ${ui('Glossary')} from those in that tenant and press ${ui('Connect')}. ${ui('Find a glossary')} narrows a long list as you type, by name or by space.`) +
-          shot('glossary-sync-add', `${n(1)} The sign-in that reaches the tenant. ${n(2)} Find a glossary by its name or its space. ${n(3)} The glossary to send terms to.`) +
-          note(`The glossary has to be in Qlik Cloud already, and the person the API key belongs to needs the right to change it there. Up to 12 glossaries can be connected, and the × beside one removes its connection: what is in Qlik stays as it is.`) +
-          p(`<b>Send terms.</b> Press ${ui('Sync')} and choose the glossary. It is read from Qlik Cloud there and then, and every term here is listed beside it:`) +
-          shot('glossary-sync', `${n(1)} The glossary, its tenant, and when terms were last sent to it. ${n(2)} How the terms here stand against it. ${n(3)} A term that is there word for word: nothing to send. ${n(4)} A term that is written differently there. ${n(5)} Tick every term that can be sent. ${n(6)} Send the ticked ones.`) +
+          shot('glossary-sync-add', `${n(1)} The sign-in that reaches the tenant. ${n(2)} Find a glossary by its name or its space. ${n(3)} The glossary to sync with.`) +
+          note(`The glossary has to be in Qlik Cloud already. The person the API key belongs to needs the right to read it there, and to change it for terms to be pushed. Up to 12 glossaries can be connected, and the × beside one removes its connection: what is in Qlik, and what was retrieved from it, stays as it is.`) +
+          p(`<b>Push terms to Qlik.</b> Press ${ui('Sync')} and choose the glossary. It is read from Qlik Cloud there and then, and opens at ${ui('Push to Qlik')}, with every term here listed beside it:`) +
+          shot('glossary-sync', `${n(1)} The glossary, its tenant, and when it was last synced. ${n(2)} Push to Qlik, or Retrieve from Qlik. ${n(3)} How the terms here stand against it. ${n(4)} A term that is there word for word: nothing to push. ${n(5)} A term that is written differently there. ${n(6)} Tick every term that can be pushed. ${n(7)} Push the ticked ones.`) +
           table(['A term says', 'What it means'], [
             [ui('Already in target glossary'), 'Its name and description there are exactly its name and definition here. It is greyed out and cannot be ticked: there is nothing to send.'],
-            [ui('Not in target glossary'), 'It is not there yet. Sending it adds it, as a draft for that glossary\'s stewards to verify.'],
-            [ui('Differs from target glossary'), 'It is there, with another description or written another way. Sending it replaces its name and description there with those here.'],
+            [ui('Not in target glossary'), 'It is not there yet. Pushing it adds it, as a draft for that glossary\'s stewards to verify.'],
+            [ui('Differs from target glossary'), 'It is there, with another description or written another way. Pushing it replaces its name and description there with those here.'],
           ]) +
-          steps(`Tick the terms to send, or press ${ui('Select all')} for every one that can be sent. ${ui('Find a term')} narrows a long list, and ${ui('Select all')} then ticks the ones shown.`,
-                `Press ${ui('Sync')}. Each term says ${ui('Added just now')} or ${ui('Updated just now')} as it goes, and one the tenant will not take says why.`,
+          steps(`Tick the terms to push, or press ${ui('Select all')} for every one that can be pushed. ${ui('Find a term')} narrows a long list, and ${ui('Select all')} then ticks the ones shown.`,
+                `Press ${ui('Push')}. Each term says ${ui('Added just now')} or ${ui('Updated just now')} as it goes, and one the tenant will not take says why.`,
                 `The glossary then says when it was last synced, and by whom, here and in the list of connections.`) +
-          p(`Only a term's name and its definition are sent, the definition as its description in Qlik. Its tags, stewards, links and status there are left alone, a term with no definition yet sends its name and never empties a description, and no term is ever removed from the Qlik glossary. Nothing is read into this glossary: ${ui('Import')} does that.`) +
-          note(`A long list is sent 25 terms at a time, and a tenant that limits requests is waited for. Closing the window stops what has not gone yet; what has gone stays. A verified term in Qlik can be changed only by one of its stewards, so the key's owner must be one.${P ? ' Connecting a glossary, removing its connection and each sync are recorded in the activity log.' : ''}`) },
+          p(`Only a term's name and its definition are pushed, the definition as its description in Qlik. Its tags, stewards, links and status there are left alone, a term with no definition yet pushes its name and never empties a description, and no term is ever removed from the Qlik glossary.`) +
+          note(`A long list is pushed 25 terms at a time, and a tenant that limits requests is waited for. Closing the window stops what has not gone yet; what has gone stays. A verified term in Qlik can be changed only by one of its stewards, so the key's owner must be one.`) +
+          p(`<b>Retrieve terms from Qlik.</b> Press ${ui('Retrieve from Qlik')} at the top of the window, or ${ui('Open Sync')} in the ${ui('Import')} window, which opens the glossary you choose this way. Every term in the Qlik glossary is listed beside the glossary here. One deprecated there is left out, and counted.`) +
+          shot('glossary-sync-retrieve', `${n(1)} Retrieve from Qlik. ${n(2)} How the terms there stand against the glossary here. ${n(3)} A term written differently here, and what retrieving it would change. ${n(4)} A term not here yet, and the column here it would be linked to. ${n(5)} Retrieve the ticked ones.`) +
+          table(['A term says', 'What it means'], [
+            [ui('Already in Data Assurance'), 'Retrieving it would change nothing here. It is greyed out and cannot be ticked.'],
+            [ui('Not in Data Assurance'), 'It is not here yet. Retrieving it adds it, with its description, abbreviations and status: a draft there is a draft here, and a term tagged Critical there is critical here.'],
+            [ui('Differs from Data Assurance'), 'It is here, and retrieving it would change something: its name, its definition, an abbreviation to add, the critical mark, or a column to link. The row says which.'],
+            [ui('Its name is taken here'), 'Another term here already has its name, so it cannot be brought in. The row says which term. Rename one of the two first.'],
+          ]) +
+          steps(`Tick the terms to bring in, or press ${ui('Select all')} for every one that can be.`,
+                `Press ${ui('Retrieve')}. Each term says ${ui('Added just now')} or ${ui('Updated just now')}, one that could not be kept says why, and the glossary behind the window is read again.`) +
+          p(`Retrieving never changes the status of a term already here, never empties a definition here with an empty description there, adds abbreviations to the ones a term has, and never takes a term, an abbreviation or the critical mark away. Where a field of a dataset in Qlik is linked to the term there, and that dataset is linked to one here on the ${go('qlikcatalog', 'Qlik Talend Cloud')} page, the matching column here is linked to the term too, if it carries no term yet. A definition changed this way is emailed to its owner and steward, as any change is. Nothing is changed in Qlik.`) +
+          note(`A term retrieved, or pushed, is paired with its term in Qlik from then on, so the next push or retrieve finds the same one even after a rename. A push or a retrieve is a sync: the glossary says when the later of the two was made.${P ? ' Connecting a glossary, removing its connection, each push and each retrieve are recorded in the activity log.' : ''}`) },
       { h: 'From another tool, over the API', body:
           p(`A catalogue, a report or a script can read the glossary with an API key: every term with its definition, its owner and the columns that carry it, the critical data elements alone, or one term in full. It can add a term or change one too, ${pk(`as anyone using the extension can`, `with the same rights the key's owner has here`)}. The calls are <code>/data-quality/glossary-terms</code> and <code>/data-quality/glossary-save-term</code>, set out field by field with a form to try them. ${see('api', 'Use the API in a pipeline')}`) },
     ],
@@ -35949,7 +35971,7 @@ dq-agent-service.cmd RESTART`) +
                 `Give its sign-in: a user and password, an access token, a key, a service account key file or a client secret, as the source signs in. ${ui('Load the key file')} reads a Google service account key from your computer.`,
                 `Press ${ui('Save credential')}. From then on, ${ui('Connect with')} on that source's form offers it under ${ui('Your organisation’s sign-ins')}. ${see('credential-profiles', 'Save and reuse connections')}`,
                 `${ui('Change')} renames it or gives it a new sign-in. A secret left blank keeps the one stored. ${ui('Remove')} deletes it, and its secrets, for good: it asks first.`) +
-          p(`One kind serves more than a data source. ${ui('Qlik Cloud: files, glossary, Qlik Talend Cloud')} holds a tenant's address and an API key, and is offered in three places: on the form for files in a Qlik Cloud space, when the glossary's ${ui('Sync')} connects a glossary to send terms to, and on the Qlik Talend Cloud page in place of a key typed there. Give it a new key and all three use it from then on. Remove it and the Qlik Talend Cloud connection and the glossary connections made with it stop working until someone connects them again.`) +
+          p(`One kind serves more than a data source. ${ui('Qlik Cloud: files, glossary, Qlik Talend Cloud')} holds a tenant's address and an API key, and is offered in three places: on the form for files in a Qlik Cloud space, when the glossary's ${ui('Sync')} connects a glossary to push terms to or retrieve terms from, and on the Qlik Talend Cloud page in place of a key typed there. Give it a new key and all three use it from then on. Remove it and the Qlik Talend Cloud connection and the glossary connections made with it stop working until someone connects them again.`) +
           note(`A secret is never shown again once it is saved, here or anywhere: it can only be replaced. A dataset run with a credential signs in the way it is set now each time it runs, so changing one changes it for every dataset that uses it. Adding, changing and removing one, and every run made with one, are recorded in the activity log.`) },
       { h: 'Global rules', body:
           p(`A global rule is a named set of checks for one type of field, such as “Email address” or “Username”, kept once for your organisation. A field of any dataset can be put on one in place of rules of its own, so the same kind of field is scored against the same standard everywhere, and changing the rule changes it for every field on it. ${see('rules', 'Rules guide')}`) +
@@ -41825,7 +41847,7 @@ function glPaintIndex() {
     `${c.below ? glOnlyBtn('below', c.below, `<b>${c.below}</b> below the ${GL_BAR}% bar`, 'Only the critical data elements with a column below the bar', 'lo') : ''}</span>` +
     `<span class="gl-acts">${d.canPropose ? `<button type="button" class="gl-btn gw-rev" data-gl="desk">To review${d.toReview ? `<b>${d.toReview}</b>` : ''}</button>` : ''}` +
     `${me ? '<button type="button" class="gl-btn" data-gl="import">Import</button>' : ''}<button type="button" class="gl-btn" data-gl="export">Export</button>` +
-    `${me ? '<button type="button" class="gl-btn" data-gl="sync" data-tip="Send terms to a glossary in Qlik Cloud">Sync</button>' : ''}` +
+    `${me ? '<button type="button" class="gl-btn" data-gl="sync" data-tip="Push terms to a glossary in Qlik Cloud, or retrieve terms from one">Sync</button>' : ''}` +
     `${me ? '<button type="button" class="gl-btn" data-gl="domains">Domains</button>' : ''}` +
     `${d.canPropose ? `<button type="button" class="gl-btn pri" data-gl="add">${me || (d.domains || []).some(x => x.owner && x.owner.toLowerCase() === String(d.me || '').toLowerCase()) ? 'Add a term' : 'Propose a term'}</button>` : ''}</span></div>`;
   const doms = d.domains || [], none = d.terms.filter(t => !t.domain).length;
@@ -42177,7 +42199,7 @@ async function glRemove() {
 
 function glModalChange(e) {
   const t = e.target, f = document.getElementById('glForm');
-  if (t.dataset.gsy) { if (t.checked) GSY.picked.add(t.dataset.gsy); else GSY.picked.delete(t.dataset.gsy); return glSyncFoot(); }
+  if (t.dataset.gsy) { const p = glSyncTicked(); if (t.checked) p.add(t.dataset.gsy); else p.delete(t.dataset.gsy); return glSyncFoot(); }
   if (t.name === 'gsySign' && GSY.add) { GSY.add.signin = t.value; return glSyncGlossaries(); }
   if (t.name === 'gsyGloss' && GSY.add) { GSY.add.glossary = t.value; const b = document.getElementById('gsyConnect'); if (b) b.disabled = false; return; }
   if (f && t.name === 'domain') { GL.ed.g.category = ''; glEdCats(); const o = f.owner; const dm = (GL.doc.domains || []).find(x => x.id === t.value); if (o) o.placeholder = (dm || {}).owner || 'Their email'; glEdDirect(); }
@@ -42203,11 +42225,8 @@ async function glModalClick(e) {
   if (t.dataset.glDsave) return glDomainSave(t.closest('.gw-drow'));
   if (t.dataset.glDdel) return glDomainRemove(t.dataset.glDdel);
   if (a === 'imp-apply') return glApply('imp');
-  if (a === 'qtc-apply') return glApply('qtc');
   if (a === 'imp-cancel') { GL.imp = null; const f = document.getElementById('glFile'); if (f) f.value = ''; document.getElementById('glImpRes').innerHTML = ''; return; }
-  if (a === 'qtc-cancel') { GL.qtc = null; document.getElementById('glQtcRes').innerHTML = ''; return; }
-  if (a === 'qtc-list') return glQtcList();
-  if (a === 'qtc-read') return glQtcRead();
+  if (a === 'sync-from-import') return glSync(null, 'pull');
   if (a === 'sync-add') return glSyncAdd();
   if (a === 'sync-back') return glSyncList();
   if (a === 'sync-list') return glSync();
@@ -42215,9 +42234,12 @@ async function glModalClick(e) {
   if (a === 'sync-connect') return glSyncConnect(t);
   if (a === 'sync-remove') return glSyncRemove(t.dataset.id);
   if (a === 'sync-open') return glSyncOpen(t.dataset.id);
-  if (a === 'sync-reread') return GSY.conn && glSyncOpen(GSY.conn.id);
+  if (a === 'sync-reread') return GSY.conn && glSyncRead(GSY.conn);
+  if (a === 'sync-dir') return glSyncTurn(t.dataset.dir);
   if (a === 'sync-all') return glSyncAll();
+  if (a === 'sync-go') return GSY.dir === 'pull' ? glSyncPull() : glSyncPush();
   if (a === 'sync-push') return glSyncPush();
+  if (a === 'sync-pull') return glSyncPull();
 }
 
 // ---------------------------------------------------------------------------------------------------- domains
@@ -42270,15 +42292,12 @@ async function glExport() {
 
 // ---------------------------------------------------------------------------------------------------- import
 function glImport() {
-  const q = GL.doc.qtc;
-  GL.imp = null; GL.qtc = null;
+  GL.imp = null;
   glModal('Import terms', `<div class="gl-imp gw-imp">` +
     `<h4>From a file</h4><p>A CSV or Excel file (.xlsx) whose first row names its columns: Name (or Term), and any of Definition, Also called, Owner, Steward, Critical (yes or no), Domain, Category, Status and Details. A term already here is matched by its name and takes what the file says; an empty cell, and anything the file has no column for, stays as it is. A domain or category the glossary has not got is made. You see what would change before anything is kept.</p>` +
     `<div class="gl-pick"><input type="file" id="glFile" accept=".csv,.tsv,.txt,.xlsx" aria-label="A CSV or Excel file of terms"></div><div id="glImpRes"></div>` +
-    `<h4>From Qlik Talend Cloud</h4>` +
-    (q ? `<p>Bring in the terms of one of your tenant's glossaries: their names, descriptions, abbreviations and status. A term tagged Critical there comes in critical. Where a dataset linked on the Qlik catalogue page has a field linked to a term there, its column is linked here too. A deprecated term is left out.</p>` +
-         `<div class="gl-pick" id="glQtcPick"><button type="button" class="gl-btn" data-gl="qtc-list">Choose a glossary</button></div><div id="glQtcRes"></div>`
-       : `<p>Connect your Qlik Talend Cloud tenant on the Qlik catalogue page, and its glossaries can be brought in here.</p>`) + `</div>`,
+    `<h4>From Qlik</h4><p>Terms in a glossary in Qlik Cloud or Qlik Talend Cloud are retrieved through Sync: choose the glossary, then Retrieve from Qlik, and tick the terms to bring in.</p>` +
+    `<div class="gl-pick"><button type="button" class="gl-btn" data-gl="sync-from-import">Open Sync</button></div></div>`,
     '<span class="gl-fa"><button type="button" class="gl-btn" data-gl="close">Close</button></span>', true);
 }
 
@@ -42328,15 +42347,13 @@ async function glImportFile(file) {
 }
 
 async function glApply(what) {
-  const box = document.getElementById(what === 'imp' ? 'glImpRes' : 'glQtcRes');
+  const box = document.getElementById('glImpRes');
   const b = box && box.querySelector(`[data-gl="${what}-apply"]`);
   if (b) b.disabled = true;
   try {
-    const r = what === 'imp'
-      ? await glCall(Object.assign({ action: 'import', rev: GL.doc.rev, apply: true }, GL.imp))
-      : await glCall({ action: 'qtc-pull', rev: GL.doc.rev, glossary_id: GL.qtc, apply: true });
+    const r = await glCall(Object.assign({ action: 'import', rev: GL.doc.rev, apply: true }, GL.imp));
     const res = r.result || {};
-    GL.imp = null; GL.qtc = null; GL.view = 'index';
+    GL.imp = null; GL.view = 'index';
     return glAfter(`${glS((res.added || []).length, 'term')} added and ${(res.updated || []).length} changed${r.linksAdded ? `, ${glS(r.linksAdded, 'column')} linked` : ''}.`);
   } catch (e) {
     if (b) b.disabled = false;
@@ -42344,48 +42361,34 @@ async function glApply(what) {
   }
 }
 
-async function glQtcList() {
-  const pick = document.getElementById('glQtcPick');
-  if (!pick) return;
-  pick.innerHTML = '<span class="gl-mut">Reading your tenant\'s glossaries…</span>';
-  try {
-    const r = await glCall({ action: 'qtc-glossaries', rev: GL.doc.rev });
-    const gs = r.glossaries || [];
-    pick.innerHTML = gs.length
-      ? `<select id="glQtcSel" aria-label="A glossary in Qlik Talend Cloud">${gs.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button type="button" class="gl-btn" data-gl="qtc-read">Read it</button>`
-      : '<span class="gl-mut">The key\'s owner can see no glossary there.</span>';
-  } catch (e) { pick.innerHTML = `<p class="gl-msg">${esc((e && e.message) || 'The tenant could not be read.')}</p>`; }
-}
-
-async function glQtcRead() {
-  const sel = document.getElementById('glQtcSel'), out = document.getElementById('glQtcRes');
-  if (!sel || !out) return;
-  GL.qtc = sel.value;
-  out.innerHTML = '<p class="gl-mut">Reading its terms…</p>';
-  try { out.innerHTML = glResult(await glCall({ action: 'qtc-pull', rev: GL.doc.rev, glossary_id: GL.qtc }), 'qtc'); }
-  catch (e) { GL.qtc = null; out.innerHTML = `<p class="gl-msg">${esc((e && e.message) || 'That glossary could not be read.')}</p>`; }
-}
-
-// ---------------------------------------------------------------------------------------------------- sync to Qlik Cloud
-// The glossary, sent to a glossary in Qlik Cloud (the API's sync- actions; glossary.py sync_plan holds the rules). "Sync"
-// opens the workspace's glossary connections, or the way to add one. Choosing a connection reads that glossary back and
-// lists every term here beside it: already in the target (greyed, nothing to send), written differently there, or not
-// there. The ticked ones are sent, 25 a call, and the connection says when it was last synced. An admin's to do. The key
-// that reaches the tenant is one of the organisation's Qlik Cloud sign-ins, or the one saved for Qlik Talend Cloud: it
-// is never typed here and never comes to the browser.
-const GSY = { conns: [], signins: [], add: null, conn: null, terms: [], picked: new Set(), q: '', cq: '', busy: false, said: null, wait: 3000 };
+// ---------------------------------------------------------------------------------------------------- sync with Qlik Cloud
+// The glossary, synced with a glossary in Qlik Cloud (the API's sync- actions; glossary.py sync_plan and pull_plan hold the
+// rules). "Sync" opens the workspace's glossary connections, or the way to add one. Choosing a connection reads that
+// glossary and offers both ways. Push to Qlik lists every term here beside it: already in the target (greyed, nothing to
+// send), written differently there, or not there; the ticked ones are sent, 25 a call. Retrieve from Qlik lists every
+// term there beside ours, the same way round; the ticked ones are brought here in one call. The connection says when it
+// was last synced. An admin's to do. The key that reaches the tenant is one of the organisation's Qlik Cloud sign-ins,
+// or the one saved for Qlik Talend Cloud: it is never typed here and never comes to the browser.
+const GSY = { conns: [], signins: [], add: null, conn: null, terms: [], incoming: [], deprecated: 0, picked: new Set(), pickedIn: new Set(), dir: 'push',
+  q: '', cq: '', busy: false, loading: false, stale: false, said: null, wait: 3000 };
 const GSY_FIND_PAST = 6;      // connections past this many get a box to find one in (a tenant's glossaries always have one)
 const glSyncHas = (q, ...of) => !q || of.some(v => String(v || '').toLowerCase().includes(q));
 const GSY_SAYS = { same: 'Already in target glossary', new: 'Not in target glossary', differs: 'Differs from target glossary' };
 const GSY_IDLE = 'Sending a term adds it to the target glossary, or replaces its name and description there.';
+const GSY_SAYS_IN = { same: 'Already in Data Assurance', new: 'Not in Data Assurance', differs: 'Differs from Data Assurance', clash: 'Its name is taken here' };
+const GSY_IDLE_IN = 'Retrieving a term adds it here, or brings its name, description and abbreviations here from Qlik. Nothing is changed in Qlik.';
 const glSyncWhen = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
-const glSyncLast = c => c.last && c.last.at ? `Last synced ${glSyncWhen(c.last.at)}` : 'Not synced yet';
+/** The later of when terms were last sent there and last retrieved from there: either is a sync. */
+const glSyncLatest = c => [c.last, c.pulled].filter(x => x && x.at).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0] || null;
+const glSyncLast = c => { const l = glSyncLatest(c); return l ? `Last synced ${glSyncWhen(l.at)}` : 'Not synced yet'; };
 const glSyncBox = () => document.getElementById('gsyBody');
 
-/** The first window: which glossary to send to, or the way to connect one. */
-async function glSync(said) {
-  Object.assign(GSY, { add: null, conn: null, terms: [], picked: new Set(), q: '', busy: false, said: null });
-  glModal('Sync to a Qlik Cloud glossary', '<div class="gsy" id="gsyBody"><p class="gl-mut">Reading your glossary connections…</p></div>',
+/** The first window: which glossary to sync with, or the way to connect one. `dir`: which way the glossary chosen opens
+    (from Import: Retrieve from Qlik); left out, the way it was. */
+async function glSync(said, dir) {
+  Object.assign(GSY, { add: null, conn: null, terms: [], incoming: [], picked: new Set(), pickedIn: new Set(), q: '', busy: false, loading: false, said: null },
+    dir === 'push' || dir === 'pull' ? { dir } : {});
+  glModal('Sync with a Qlik Cloud glossary', '<div class="gsy" id="gsyBody"><p class="gl-mut">Reading your glossary connections…</p></div>',
     `<span class="gl-fa" id="gsyFoot"><button type="button" class="gl-btn" data-gl="close">Close</button></span>`, 'gsy-m');
   try {
     const r = await glCall({ action: 'sync-get' });
@@ -42403,10 +42406,10 @@ function glSyncList(said) {
   if (!box) return;
   GSY.add = null; GSY.cq = ''; GSY.ch = 0;
   box.innerHTML = (GSY.conns.length
-    ? `<div class="gsy-fh"><p class="gsy-lead">Choose the glossary to send terms to.</p>` + (GSY.conns.length > GSY_FIND_PAST
+    ? `<div class="gsy-fh"><p class="gsy-lead">Choose the glossary to sync with.</p>` + (GSY.conns.length > GSY_FIND_PAST
         ? `<span class="gsy-sp"></span><input type="text" class="gsy-find" id="gsyConnQ" placeholder="Find a glossary" aria-label="Find a connected glossary" autocomplete="off">` : '') +
       `</div><div class="gsy-conns" id="gsyConns" role="list" aria-label="Glossary connections"></div>`
-    : `<p class="gsy-none">No Qlik Cloud glossary is connected yet. Add one to send terms to it.</p>`) +
+    : `<p class="gsy-none">No Qlik Cloud glossary is connected yet. Add one to push terms to it or retrieve terms from it.</p>`) +
     `<p class="gl-msg${said && said.ok ? ' ok' : ''}" id="gsyMsg" role="status"${said ? '' : ' hidden'}>${said ? esc(said.text) : ''}</p>`;
   const find = document.getElementById('gsyConnQ');
   if (find) find.addEventListener('input', () => { GSY.cq = find.value; glSyncConnRows(); });
@@ -42447,7 +42450,7 @@ function glSyncAdd() {
     `<div class="gsy-f"><div class="gsy-fh"><span class="gsy-l" id="gsyGlossL">Glossary</span><span class="gsy-sp"></span>` +
       `<input type="text" class="gsy-find" id="gsyGlossQ" placeholder="Find a glossary" aria-label="Find a glossary" autocomplete="off" disabled></div>` +
       `<div id="gsyGlossBox"><p class="gl-mut">Choose a sign-in first.</p></div></div>` +
-    `<p class="gw-fn">Terms are sent as the person the sign-in's API key belongs to, who needs the right to change that glossary in Qlik Cloud. The key is never shown here.</p>` +
+    `<p class="gw-fn">Qlik Cloud is reached as the person the sign-in's API key belongs to, who needs the right to read that glossary, and to change it for terms to be pushed. The key is never shown here.</p>` +
     `<p class="gl-msg" id="gsyMsg" role="alert" hidden></p>`;
   if (foot) foot.innerHTML = back + '<button type="button" class="gl-btn pri" data-gl="sync-connect" id="gsyConnect" disabled>Connect</button>';
   const find = document.getElementById('gsyGlossQ'), a = GSY.add;
@@ -42510,7 +42513,7 @@ async function glSyncConnect(btn) {
   try {
     const r = await glCall({ action: 'sync-add', signin: a.signin, glossary_id: a.glossary });
     GSY.conns = r.connections || [];
-    glSyncList({ ok: true, text: `${r.connection.glossaryName} is connected. Choose it to send terms to it.` });
+    glSyncList({ ok: true, text: `${r.connection.glossaryName} is connected. Choose it to push terms to it or retrieve terms from it.` });
   } catch (e) {
     btn.disabled = false;
     if (msg) { msg.textContent = (e && e.message) || 'The glossary could not be connected.'; msg.hidden = false; }
@@ -42519,7 +42522,7 @@ async function glSyncConnect(btn) {
 
 async function glSyncRemove(id) {
   const c = GSY.conns.find(x => x.id === id);
-  if (!c || !await dqConfirm(`Terms can no longer be sent to ${c.glossaryName} from here. What is already in that glossary in Qlik Cloud stays as it is.`,
+  if (!c || !await dqConfirm(`Terms can no longer be pushed to ${c.glossaryName} or retrieved from it here. What is in that glossary in Qlik Cloud, and what was retrieved from it, stays as it is.`,
     { title: 'Remove this glossary connection?', okLabel: 'Remove it', danger: true })) return;
   try {
     const r = await glCall({ action: 'sync-remove', connection_id: id });
@@ -42528,93 +42531,167 @@ async function glSyncRemove(id) {
   } catch (e) { glSyncList({ text: (e && e.message) || 'The connection could not be removed.' }); }
 }
 
-/** The second window: the target glossary read back, and every term here beside it. */
+/** The second window: the glossary in Qlik read once, and the two ways a sync goes. Push to Qlik lists every term here
+    beside it; Retrieve from Qlik lists every term there beside ours. Both lists come with one read, so turning from one
+    to the other is at once; after a push has changed terms there, they are read again before any is retrieved. */
 async function glSyncOpen(id) {
   const c = GSY.conns.find(x => x.id === id);
   if (!c) return;
-  Object.assign(GSY, { add: null, conn: c, terms: [], picked: new Set(), q: '', busy: false, said: null });
-  glModal(`Sync to ${esc(c.glossaryName)}`,
-    `<div class="gsy" id="gsyBody"><p class="gsy-where" id="gsyWhere"></p><div id="gsyMain"><p class="gl-mut gsy-wait">Reading ${esc(c.glossaryName)} from Qlik Cloud…</p></div></div>`,
+  Object.assign(GSY, { add: null, conn: c, terms: [], incoming: [], deprecated: 0, picked: new Set(), pickedIn: new Set(), q: '', busy: false, loading: false,
+    stale: false, said: null });
+  glModal(`Sync with ${esc(c.glossaryName)}`,
+    `<div class="gsy" id="gsyBody"><p class="gsy-where" id="gsyWhere"></p><div class="gsy-dir" id="gsyDir" role="group" aria-label="Which way to sync"></div>` +
+    `<div id="gsyMain"></div></div>`,
     `<p class="gw-fn" id="gsyNote"></p><span class="gl-fa"><button type="button" class="gl-btn" data-gl="sync-list">Back</button>` +
-    `<button type="button" class="gl-btn pri" data-gl="sync-push" id="gsyGo" disabled>Sync</button></span>`, 'gsy-m2');
-  glSyncWhere();
-  try {
-    const r = await glCall({ action: 'sync-read', connection_id: id });
-    if (GSY.conn !== c || !document.getElementById('gsyMain')) return;       // closed, or another opened, meanwhile
-    Object.assign(c, r.connection || {});
-    GSY.terms = (r.terms || []).map(t => Object.assign({}, t));
-  } catch (e) {
+    `<button type="button" class="gl-btn pri" data-gl="sync-go" id="gsyGo" disabled>${GSY.dir === 'pull' ? 'Retrieve' : 'Push'}</button></span>`, 'gsy-m2');
+  glSyncWhere(); glSyncDir();
+  await glSyncRead(c);
+}
+
+/** Read the glossary in Qlik, both ways: the way chosen is kept, and so is each tick that can still be ticked. */
+async function glSyncRead(c) {
+  if (!document.getElementById('gsyMain') || GSY.conn !== c) return;
+  GSY.loading = true;
+  document.getElementById('gsyMain').innerHTML = `<p class="gl-mut gsy-wait">Reading ${esc(c.glossaryName)} from Qlik Cloud…</p>`;
+  glSyncFoot();
+  let r;
+  try { r = await glCall({ action: 'sync-read', connection_id: c.id }); }
+  catch (e) {
+    if (GSY.conn !== c) return;
+    GSY.loading = false;
     const m = document.getElementById('gsyMain');
-    if (m && GSY.conn === c) m.innerHTML = `<p class="gl-msg">${esc((e && e.message) || 'That glossary could not be read.')}</p>` +
+    if (m) m.innerHTML = `<p class="gl-msg">${esc((e && e.message) || 'That glossary could not be read.')}</p>` +
       `<div class="gl-fa"><button type="button" class="gl-btn" data-gl="sync-reread">Try again</button></div>`;
-    return;
+    return glSyncFoot();
   }
+  if (GSY.conn !== c || !document.getElementById('gsyMain')) return;       // closed, or another opened, meanwhile
+  GSY.loading = false;
+  glSyncTake(c, r);
   glSyncWhere(); glSyncPaint();
+}
+
+/** An answer that carries both lists (sync-read, sync-pull), taken: `did` is what each term there has just done. */
+function glSyncTake(c, r, did) {
+  Object.assign(c, r.connection || {});
+  GSY.terms = (r.terms || []).map(t => Object.assign({}, t));
+  GSY.incoming = (r.incoming || []).map(t => Object.assign({}, t, (did || {})[t.id] || {}));
+  GSY.deprecated = r.deprecated || 0;
+  GSY.stale = false;
+  const can = list => new Set(list.filter(glSyncCan).map(t => t.id)), a = can(GSY.terms), b = can(GSY.incoming);
+  GSY.picked = new Set([...GSY.picked].filter(x => a.has(x)));
+  GSY.pickedIn = new Set([...GSY.pickedIn].filter(x => b.has(x)));
 }
 
 function glSyncWhere() {
   const el = document.getElementById('gsyWhere'), c = GSY.conn;
   if (!el || !c) return;
+  const l = glSyncLatest(c);
   el.innerHTML = `<span>${esc([c.host, c.space].filter(Boolean).join(' · '))}</span>` +
-    `<span class="gsy-last" id="gsyLast">${esc(glSyncLast(c) + (c.last && c.last.by ? ` by ${c.last.by}` : ''))}</span>`;
+    `<span class="gsy-last" id="gsyLast">${esc(glSyncLast(c) + (l && l.by ? ` by ${l.by}` : ''))}</span>`;
 }
 
-const glSyncCan = t => t.state !== 'same';
-const glSyncShown = () => { const q = GSY.q.trim().toLowerCase(); return GSY.terms.filter(t => !q || t.name.toLowerCase().includes(q) || String(t.definition || '').toLowerCase().includes(q)); };
+/** The two ways, as two buttons, the one in use pressed. Neither is pressed while terms are on their way. */
+function glSyncDir() {
+  const el = document.getElementById('gsyDir');
+  if (!el) return;
+  if (!el.children.length) el.innerHTML = [['push', 'Push to Qlik'], ['pull', 'Retrieve from Qlik']]
+    .map(([d, label]) => `<button type="button" data-gl="sync-dir" data-dir="${d}">${label}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(GSY.dir === b.dataset.dir)); b.disabled = !!GSY.busy; });
+}
+
+function glSyncTurn(d) {
+  if (GSY.busy || GSY.dir === d || (d !== 'push' && d !== 'pull')) return;
+  Object.assign(GSY, { dir: d, q: '', said: null });
+  glSyncDir();
+  if (d === 'pull' && GSY.stale && GSY.conn && !GSY.loading) return glSyncRead(GSY.conn);
+  glSyncPaint(); glSyncFoot();
+}
+
+const glSyncCan = t => t.state !== 'same' && t.state !== 'clash';
+const glSyncOf = () => GSY.dir === 'pull' ? GSY.incoming : GSY.terms;
+const glSyncTicked = () => GSY.dir === 'pull' ? GSY.pickedIn : GSY.picked;
+const glSyncShown = () => { const q = GSY.q.trim().toLowerCase(); return glSyncOf().filter(t => !q || t.name.toLowerCase().includes(q) || String(t.definition || '').toLowerCase().includes(q)); };
 
 function glSyncPaint() {
   const m = document.getElementById('gsyMain');
-  if (!m) return;
-  const all = GSY.terms;
-  if (!all.length) { m.innerHTML = '<p class="gsy-none">The glossary here has no terms yet. Add one, and it can be sent.</p>'; return glSyncFoot(); }
+  if (!m || GSY.loading) return;
+  const all = glSyncOf(), pull = GSY.dir === 'pull';
+  if (!all.length) {
+    m.innerHTML = `<p class="gsy-none">${pull
+      ? `${esc(GSY.conn.glossaryName)} has no terms to retrieve${GSY.deprecated ? `: its ${glS(GSY.deprecated, 'deprecated term')} ${GSY.deprecated === 1 ? 'is' : 'are'} left out` : ''}.`
+      : 'The glossary here has no terms yet. Add one, and it can be sent.'}</p>`;
+    return glSyncFoot();
+  }
   m.innerHTML = `<div class="gsy-bar"><span class="gsy-n" id="gsyCounts"></span><span class="gsy-sp"></span>` +
     (all.length > 10 ? `<input type="text" class="gsy-find" id="gsyFind" placeholder="Find a term" aria-label="Find a term" value="${esc(GSY.q)}" autocomplete="off">` : '') +
     `<button type="button" class="gl-btn sm gsy-all" data-gl="sync-all" id="gsyAll">Select all</button></div>` +
     `<p class="gsy-said" id="gsySaid" role="status" aria-live="polite"></p>` +
-    `<div class="gsy-list" id="gsyList" role="list" aria-label="The terms here, and whether each is in the target glossary"></div>`;
+    `<div class="gsy-list" id="gsyList" role="list" aria-label="${pull ? 'The terms in the Qlik glossary, and whether each is here' : 'The terms here, and whether each is in the target glossary'}"></div>`;
   const find = document.getElementById('gsyFind');
   if (find) find.addEventListener('input', () => { GSY.q = find.value; glSyncRows(); glSyncFoot(); });
   glSyncRows(); glSyncFoot(); glSyncSay();
 }
 
+/** What a row says under how it stands: what is written differently, and what else retrieving it brings. */
+function glSyncWhat(t) {
+  const f = t.fields || [];
+  if (GSY.dir !== 'pull') return t.state === 'differs' ? (f.length > 1 ? 'its name and its description' : f[0] === 'name' ? `its name, “${(t.theirs || {}).name || ''}” there` : 'its description') : '';
+  if (t.state === 'clash') return `by “${t.clash || ''}”`;
+  const o = t.ours || {}, cols = t.columnCount ? `${glS(t.columnCount, 'column')} to link` : '';
+  if (t.state === 'new') return cols;
+  if (t.state !== 'differs') return '';
+  return [f.includes('name') ? `its name, “${o.name || ''}” here` : '', f.includes('definition') ? (o.definition ? 'its description' : 'a description, none here') : '',
+    f.includes('also') ? 'its abbreviations' : '', f.includes('critical') ? 'critical there' : '', f.includes('columns') ? cols : ''].filter(Boolean).join(', ');
+}
+
 function glSyncRows() {
-  const el = document.getElementById('gsyList');
+  const el = document.getElementById('gsyList'), pull = GSY.dir === 'pull', ticked = glSyncTicked();
   if (!el) return;
   el.innerHTML = glSyncShown().map(t => {
-    const can = glSyncCan(t), f = t.fields || [];
-    const what = t.state === 'differs' ? (f.length > 1 ? 'its name and its description' : f[0] === 'name' ? `its name, “${(t.theirs || {}).name || ''}” there` : 'its description') : '';
+    const can = glSyncCan(t), what = glSyncWhat(t);
     const sent = t.sent === 'created' ? 'Added just now' : t.sent === 'updated' ? 'Updated just now' : '';
+    const badge = pull ? (t.status === 'verified' ? '' : '<i>Draft</i>') + (t.critical ? '<i>Critical</i>' : '')
+      : t.status === 'verified' ? '' : `<i>${t.status === 'deprecated' ? 'Deprecated' : 'Draft'}</i>`;
     return `<div role="listitem"><label class="gsy-row${can ? '' : ' same'}" data-state="${t.state}" data-term="${esc(t.id)}">` +
-      `<input type="checkbox" data-gsy="${esc(t.id)}"${can && GSY.picked.has(t.id) ? ' checked' : ''}${can && !GSY.busy ? '' : ' disabled'}>` +
-      `<span class="gsy-t"><b>${esc(t.name)}${t.status === 'verified' ? '' : `<i>${t.status === 'deprecated' ? 'Deprecated' : 'Draft'}</i>`}</b>` +
-      `<small>${t.definition ? esc(t.definition) : 'No definition yet: its name alone is sent'}</small></span>` +
-      `<span class="gsy-st">${GSY_SAYS[t.state] || ''}${what ? `<small>${esc(what)}</small>` : ''}${sent ? `<small class="ok">${sent}</small>` : ''}` +
-      `${t.failed ? `<small class="err">Not sent: ${esc(t.failed)}</small>` : ''}</span></label></div>`;
+      `<input type="checkbox" data-gsy="${esc(t.id)}"${can && ticked.has(t.id) ? ' checked' : ''}${can && !GSY.busy ? '' : ' disabled'}>` +
+      `<span class="gsy-t"><b>${esc(t.name)}${badge}</b>` +
+      `<small>${t.definition ? esc(t.definition) : pull ? 'No description there' : 'No definition yet: its name alone is sent'}</small></span>` +
+      `<span class="gsy-st">${(pull ? GSY_SAYS_IN : GSY_SAYS)[t.state] || ''}${what ? `<small>${esc(what)}</small>` : ''}${sent ? `<small class="ok">${sent}</small>` : ''}` +
+      `${t.failed ? `<small class="err">Not ${pull ? 'retrieved' : 'sent'}: ${esc(t.failed)}</small>` : ''}</span></label></div>`;
   }).join('') || '<p class="gsy-none">No term matches.</p>';
 }
 
-/** What follows the list: how the terms stand against the target, how many are ticked, and what the buttons say. */
+/** What follows the list: how the terms stand, how many are ticked, and what the buttons say, for the way chosen. */
 function glSyncFoot() {
   const go = document.getElementById('gsyGo'), note = document.getElementById('gsyNote'), all = document.getElementById('gsyAll'), cn = document.getElementById('gsyCounts');
-  const can = GSY.terms.filter(glSyncCan), n = can.filter(t => GSY.picked.has(t.id)).length, shown = glSyncShown().filter(glSyncCan);
-  const cnt = s => GSY.terms.filter(t => t.state === s).length;
-  if (cn) cn.textContent = [glS(GSY.terms.length, 'term'), cnt('new') ? `${cnt('new')} not in the target` : '', cnt('differs') ? `${cnt('differs')} ${cnt('differs') === 1 ? 'differs' : 'differ'}` : '',
-    cnt('same') ? `${cnt('same')} already there` : ''].filter(Boolean).join(' · ');
-  if (go) { go.disabled = !n || GSY.busy; go.textContent = GSY.busy ? 'Syncing…' : n ? `Sync ${glS(n, 'term')}` : 'Sync'; }
-  if (note) note.textContent = !GSY.terms.length ? '' : can.length ? `${n} of ${can.length} selected` : 'Every term here is already in the target glossary.';
-  if (all) { all.disabled = !shown.length || GSY.busy; all.textContent = shown.length && shown.every(t => GSY.picked.has(t.id)) ? 'Select none' : 'Select all'; }
+  const pull = GSY.dir === 'pull', list = glSyncOf(), ticked = glSyncTicked();
+  const can = list.filter(glSyncCan), n = can.filter(t => ticked.has(t.id)).length, shown = glSyncShown().filter(glSyncCan);
+  const cnt = s => list.filter(t => t.state === s).length, differ = k => `${k} ${k === 1 ? 'differs' : 'differ'}`;
+  if (cn) cn.textContent = (pull
+    ? [`${glS(list.length, 'term')} there`, cnt('new') ? `${cnt('new')} not here` : '', cnt('differs') ? differ(cnt('differs')) : '', cnt('same') ? `${cnt('same')} already here` : '',
+       cnt('clash') ? `${cnt('clash')} with a name taken` : '', GSY.deprecated ? `${GSY.deprecated} deprecated, left out` : '']
+    : [glS(list.length, 'term'), cnt('new') ? `${cnt('new')} not in the target` : '', cnt('differs') ? differ(cnt('differs')) : '', cnt('same') ? `${cnt('same')} already there` : ''])
+    .filter(Boolean).join(' · ');
+  const verb = pull ? 'Retrieve' : 'Push';
+  if (go) { go.disabled = !n || GSY.busy || GSY.loading; go.textContent = GSY.busy ? (pull ? 'Retrieving…' : 'Pushing…') : n ? `${verb} ${glS(n, 'term')}` : verb; }
+  if (note) note.textContent = GSY.loading || !list.length ? '' : can.length ? `${n} of ${can.length} selected`
+    : pull ? 'Every term there is already here.' : 'Every term here is already in the target glossary.';
+  if (all) { all.disabled = !shown.length || GSY.busy; all.textContent = shown.length && shown.every(t => ticked.has(t.id)) ? 'Select none' : 'Select all'; }
 }
 
 function glSyncSay(text, kind) {
   if (text !== undefined) GSY.said = text ? { text, kind: kind || '' } : null;
   const el = document.getElementById('gsySaid');
-  if (el) { el.textContent = GSY.said ? GSY.said.text : GSY.terms.some(glSyncCan) ? GSY_IDLE : ''; el.className = 'gsy-said' + (GSY.said && GSY.said.kind ? ' ' + GSY.said.kind : ''); }
+  if (el) {
+    el.textContent = GSY.said ? GSY.said.text : glSyncOf().some(glSyncCan) ? (GSY.dir === 'pull' ? GSY_IDLE_IN : GSY_IDLE) : '';
+    el.className = 'gsy-said' + (GSY.said && GSY.said.kind ? ' ' + GSY.said.kind : '');
+  }
 }
 
-/** Select all: every term that can be sent, of those listed; pressed again with all of them ticked, none. */
+/** Select all: every term that can be brought, of those listed; pressed again with all of them ticked, none. */
 function glSyncAll() {
-  const shown = glSyncShown().filter(glSyncCan), every = shown.length && shown.every(t => GSY.picked.has(t.id));
-  shown.forEach(t => { if (every) GSY.picked.delete(t.id); else GSY.picked.add(t.id); });
+  const ticked = glSyncTicked(), shown = glSyncShown().filter(glSyncCan), every = shown.length && shown.every(t => ticked.has(t.id));
+  shown.forEach(t => { if (every) ticked.delete(t.id); else ticked.add(t.id); });
   glSyncRows(); glSyncFoot();
 }
 
@@ -42629,7 +42706,7 @@ async function glSyncPush() {
   let idle = 0, stopped = '';
   GSY.busy = true;
   GSY.terms.forEach(t => { delete t.failed; delete t.sent; });
-  glSyncRows(); glSyncFoot();
+  glSyncDir(); glSyncRows(); glSyncFoot();
   try {
     while (queue.length) {
       const done = total - queue.length;
@@ -42644,6 +42721,7 @@ async function glSyncPush() {
         tot[x.did] = (tot[x.did] || 0) + 1;
         if (!t) return;
         if (x.did === 'failed') { t.failed = x.message || 'the tenant refused it'; return; }
+        if (x.did !== 'same') GSY.stale = true;                 // the terms there have changed: read them again before retrieving
         Object.assign(t, { state: 'same', fields: [], theirId: x.theirId, sent: x.did === 'same' ? '' : x.did });
         GSY.picked.delete(t.id);
       });
@@ -42658,14 +42736,55 @@ async function glSyncPush() {
         if (!here()) return;
       }
     }
-  } finally { GSY.busy = false; }
+  } finally { GSY.busy = false; glSyncDir(); }
   const sent = [tot.created ? `${tot.created} added` : '', tot.updated ? `${tot.updated} updated` : ''].filter(Boolean).join(' and ');
   const parts = [sent ? `${sent} in ${c.glossaryName}.` : '', tot.same ? `${tot.same} already there.` : '',
     tot.failed ? `${tot.failed} could not be sent: ${tot.failed === 1 ? 'it says' : 'each says'} why in the list.` : '',
-    stopped ? `${glS(queue.length, 'term')} not sent yet. ${stopped} Press Sync to send ${queue.length === 1 ? 'it' : 'them'}.` : ''].filter(Boolean);
+    stopped ? `${glS(queue.length, 'term')} not sent yet. ${stopped} Press Push to send ${queue.length === 1 ? 'it' : 'them'}.` : ''].filter(Boolean);
   glSyncSay(parts.join(' ') || 'Nothing was sent.', stopped || (tot.failed && !sent) ? 'err' : tot.failed ? '' : 'ok');
   glSyncRows(); glSyncFoot(); glSyncWhere();
 }
+
+/** Retrieve the ticked terms there, in one call. The glossary here changes as an import changes it (a changed definition
+    is emailed to its owner and steward), and is read again behind the window; both lists come back fresh. */
+async function glSyncPull() {
+  const c = GSY.conn;
+  if (!c || GSY.busy || GSY.loading) return;
+  const ids = GSY.incoming.filter(t => glSyncCan(t) && GSY.pickedIn.has(t.id)).map(t => t.id);
+  if (!ids.length) return;
+  const here = () => GSY.conn === c && !!document.getElementById('gsyMain');
+  GSY.busy = true;
+  GSY.incoming.forEach(t => { delete t.failed; delete t.sent; });
+  glSyncDir(); glSyncRows(); glSyncFoot();
+  glSyncSay(`Retrieving ${glS(ids.length, 'term')} from ${c.glossaryName}…`);
+  let r;
+  try { r = await glCall({ action: 'sync-pull', connection_id: c.id, term_ids: ids, rev: GL.doc ? GL.doc.rev : undefined }); }
+  catch (e) {
+    GSY.busy = false;
+    if (!here()) return;
+    glSyncDir(); glSyncRows(); glSyncFoot();
+    const stale = e && e.status === 409;
+    glSyncSay(((e && e.message) || 'The terms could not be retrieved.') + (stale ? ' Press Retrieve again.' : ''), 'err');
+    if (stale) { glColsStale(); glLoad(); }
+    return;
+  }
+  GSY.busy = false;
+  if (GL.doc && r.rev != null) GL.doc.rev = r.rev;
+  if ((r.results || []).some(x => x.did === 'created' || x.did === 'updated')) { glColsStale(); glLoad(); }
+  if (!here()) return;
+  const did = {}, tot = { created: 0, updated: 0, same: 0, failed: 0 };
+  (r.results || []).forEach(x => {
+    tot[x.did] = (tot[x.did] || 0) + 1;
+    did[x.id] = x.did === 'failed' ? { failed: x.message || 'it could not be kept' } : x.did === 'same' ? {} : { sent: x.did };
+  });
+  glSyncTake(c, r, did);
+  glSyncWhere(); glSyncDir(); glSyncPaint();
+  const got = [tot.created ? `${tot.created} added` : '', tot.updated ? `${tot.updated} updated` : ''].filter(Boolean).join(' and ');
+  const parts = [got ? `${got} here.` : '', tot.same ? `${tot.same} already here.` : '',
+    tot.failed ? `${tot.failed} could not be retrieved: ${tot.failed === 1 ? 'it says' : 'each says'} why in the list.` : ''].filter(Boolean);
+  glSyncSay(parts.join(' ') || 'Nothing was retrieved.', tot.failed && !got ? 'err' : tot.failed ? '' : 'ok');
+}
+
 
 // ---------------------------------------------------------------------------------------------------- the panel's buttons
 async function glDo(body, done, openId) {
@@ -42712,7 +42831,7 @@ function glWire() {
     if (a === 'reviewed') return glDo({ action: 'review', term_id: GL.open }, 'Reviewed: its next review is a cycle from now.', GL.open);
     if (a === 'import') return glImport();
     if (a === 'export') return glExport();
-    if (a === 'sync') return glSync();
+    if (a === 'sync') return glSync(null, 'push');
     if (a === 'domains') return glDomains();
   });
   p.addEventListener('input', e => { if (e.target.id === 'glFind') { GL.q = e.target.value; glPaintList(); } });
