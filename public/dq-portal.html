@@ -1898,6 +1898,21 @@
   .ipx-tld { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
   .ipx-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
   .ipx-foot .dsx-btn, .ipx-foot .ai-btn { justify-content: center; width: 100%; height: 46px; font-size: 13px; }
+  /* An incident's SLA (in its facts) and its comments (at the foot of the panel) */
+  .ipx-sla { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .ipx-late { color: var(--err); font-weight: 700; }
+  .ipx-facts .dsx-pw { display: inline-block; margin-left: 6px; }
+  .ipx-cm { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .ipx-cm li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card-2); }
+  .ipx-cmh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; }
+  .ipx-cmh time { font-size: 12px; color: var(--muted); }
+  .ipx-cmx { margin-left: auto; padding: 2px 6px; border: 0; border-radius: 5px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .ipx-cmx:hover, .ipx-cmx:focus-visible { color: var(--err); background: var(--err-bg); }
+  .ipx-cm p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ipx-cmf { display: grid; gap: 8px; margin-top: 10px; }
+  .ipx-cmf textarea { width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; font-size: 13px; }
+  .ipx-cmf > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ipx-cmf small { font-size: 11.5px; color: var(--muted); }
   button.dsx-btn.ist-nextb { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--card));
     color: var(--accent); }
   #incAiOut { margin-top: 16px; }
@@ -24361,7 +24376,7 @@ const INC_SORTS = [['urgent', 'Most urgent'], ['newest', 'Newest first'], ['olde
 function incHay(it) {
   const g = incGroupOf(it);
   return [g && g.name, it.dataset, incTitle(it), it.rule, it.message, it.owner, it.ackBy, g && g.owner,
-          g && sourceLabel(g.fmt), incRef(it)].filter(Boolean).join(' ').toLowerCase();
+          g && sourceLabel(g.fmt), incRef(it), ...(it.comments || []).map(c => c.text)].filter(Boolean).join(' ').toLowerCase();
 }
 function incMatch(it) {
   const words = incSearch.trim().toLowerCase().split(/\s+/).map(w => w.replace(/^#/, '')).filter(Boolean);
@@ -24476,6 +24491,41 @@ function incMenuHtml(label, items) {
       (it.n != null ? `<span class="dsx-mi-r">${it.n}</span>` : '') + `</button>`).join('') + `</div>`;
 }
 const INC_SNOOZE = [[1, 'For an hour'], [4, 'For 4 hours'], [24, 'For a day'], [168, 'For a week']];
+// An incident's SLA: the hours it is to be resolved within, counted from when it opened (the server says when that is due).
+const INC_SLA = [[4, '4 hours'], [8, '8 hours'], [24, '1 day'], [72, '3 days'], [168, '1 week']];
+function incHours(h) {
+  h = +h;
+  if (h % 24 === 0) return h === 168 ? '1 week' : `${h / 24} day${h === 24 ? '' : 's'}`;
+  return `${h} hour${h === 1 ? '' : 's'}`;
+}
+/** Open, and past the time its SLA gave it. */
+const incSlaLate = it => incIsOpen(it) && it.slaHours > 0 && incTs(it.slaDue) < Date.now();
+function incSlaHtml(it, open) {
+  const h = +it.slaHours, due = incTs(it.slaDue), on = h > 0;
+  const items = INC_SLA.map(([v, l]) => ({ attr: `data-ix="act" data-act="sla" data-h="${v}"`, label: l, radio: true, on: on && h === v }))
+    .concat([{ attr: 'data-ix="act" data-act="sla" data-h="custom"', label: 'Another time…', radio: true, on: on && !INC_SLA.some(([v]) => v === h) }],
+      on ? ['-', { attr: 'data-ix="act" data-act="sla" data-h="off"', label: 'Take the SLA off' }] : []);
+  const menu = open ? `<span class="dsx-pw"><button type="button" class="linkbtn lngb ipx-slab" data-ix="menu" aria-haspopup="menu" aria-expanded="false">${on ? 'Change' : 'Set one'}</button>` +
+    incMenuHtml('Resolve it within, from when it opened', items) + `</span>` : '';
+  if (!on) return `<span class="idet-dim">None</span>${menu}`;
+  let state = '';
+  if (!isNaN(due)) {
+    if (open) state = due < Date.now() ? `<b class="ipx-late">Overdue by ${esc(incSpan(Date.now() - due))}</b>` : `Due ${esc(incWhen(due))}, in ${esc(incSpan(due - Date.now()))}`;
+    else state = it.slaBreached ? '<b class="ipx-late">Missed</b>' : 'Met';
+  }
+  return `Within ${esc(incHours(h))} of opening${menu}${state ? `<span class="ipx-sla">${state}</span>` : ''}`;
+}
+/** Its comments, oldest first, and a box to add one. Whoever wrote one may take it off, and so may a portal admin. */
+function incCommentsHtml(it) {
+  const cs = it.comments || [];
+  const li = c => `<li><div class="ipx-cmh">${incPerson(c.by)}<time datetime="${esc(c.at)}">${esc(incWhen(c.at))}</time>` +
+    ((incMe(c.by) || (PORTAL && IS_PORTAL_ADMIN)) ? `<button type="button" class="ipx-cmx lngb" data-ix="act" data-act="uncomment" data-cid="${esc(c.id)}" ` +
+      `aria-label="Take this comment off" data-tip="Take it off">&#10005;</button>` : '') + `</div><p>${esc(c.text)}</p></li>`;
+  return `<h4>Comments${cs.length ? ` <span class="idet-dim">${cs.length}</span>` : ''}</h4>` +
+    (cs.length ? `<ol class="ipx-cm">${cs.map(li).join('')}</ol>` : '') +
+    `<div class="ipx-cmf"><textarea id="incCmText" rows="2" maxlength="2000" aria-label="Add a comment" placeholder="Add a comment for whoever picks this up"></textarea>` +
+    `<div><small>Everyone who can see this incident sees it.</small><button type="button" class="dsx-btn lngb" data-ix="comment">Add comment</button></div></div>`;
+}
 const _incSnoozeItems = attr => INC_SNOOZE.map(([h, l]) => ({ attr: `${attr} data-h="${h}"`, label: l, ic: '💤' }));
 const _incMenuBtn = (cls, label, menu) => `<span class="dsx-pw"><button type="button" class="isx-mbtn ${cls} lngb" data-ix="menu" aria-haspopup="menu" aria-expanded="false">` +
   `<span>${esc(label)}</span><span class="rx-caret" aria-hidden="true">${INC_ICO.chev}</span></button>${menu}</span>`;
@@ -24531,7 +24581,7 @@ function incRowHtml(it) {
         (it.message ? `<span class="isx-msg">${esc(it.message)}</span>` : '') + `</span>` +
       `<span class="ir-c ir-op"><span>${esc(incAgo(incOpenedT(it)))}</span><small>${esc(incWhen(incOpenedT(it)))}</small></span>` +
       `<span class="ir-c ir-ls"><span>${esc(sd)}</span><small>${esc(stime)}</small></span>` +
-      `<span class="ir-c ir-st">${incPill(stc, stl)}${incPill(sev, INC_SEV[sev])}</span>` +
+      `<span class="ir-c ir-st">${incPill(stc, stl)}${incPill(sev, INC_SEV[sev])}${incSlaLate(it) ? incPill('open', 'SLA overdue') : ''}</span>` +
       `<span class="ir-c ir-go"><span class="ir-vd"><span class="t">View details</span> →</span></span>` +
     `</button></div>`;
 }
@@ -24622,6 +24672,7 @@ function incDetHtml(it) {
     ['Runs', `${esc(String(it.occurrences || 1))} <span class="idet-dim">in a row raised it</span>`],
     ['Assigned to', who ? incPerson(who) : 'Nobody'],
     ['Acknowledged', acked ? incPerson(it.ackBy) : 'Not yet'],
+    (open || it.slaHours > 0) ? ['SLA', incSlaHtml(it, open)] : null,
   ];
   const L = fl.filter(Boolean), R = fr.filter(Boolean), cell = p => p ? `<dt>${p[0]}</dt><dd>${p[1]}</dd>` : '<dt></dt><dd></dd>';
   const facts = Array.from({ length: Math.max(L.length, R.length) }, (_, i) => cell(L[i]) + cell(R[i])).join('');
@@ -24644,7 +24695,7 @@ function incDetHtml(it) {
   const foot = `<div class="ipx-foot">` + (nx ? `<button type="button" class="dsx-btn lngb ist-nextb" data-ix="next"${nextOk ? '' : ' disabled data-tip="This dataset is no longer on the Overview"'}>${esc(nx[0])} →</button>` : '') +
     aiBtn(it.explainedAt ? 'See the AI explanation' : 'Explain with AI', 'data-ix="explain"', 'ipx-ai') + `</div>` +
     `<div class="ai-out" id="incAiOut" hidden></div>`;
-  return head + found + '<div id="incImp"></div>' + `<dl class="ipx-facts">${facts}</dl>` + tl + foot;
+  return head + found + '<div id="incImp"></div>' + `<dl class="ipx-facts">${facts}</dl>` + tl + foot + incCommentsHtml(it);
 }
 
 // ---- Drawing ----
@@ -24688,10 +24739,15 @@ function incPaintSide(swap) {
   const sig = incSig(it);
   if (det._sig === sig && det.dataset.id === incSel) return;
   const keepScroll = det.dataset.id === incSel ? det.scrollTop : 0;
+  // A comment half written stays written, and keeps the focus, whatever brought the redraw.
+  const ta = det.dataset.id === incSel ? $('#incCmText') : null, draft = ta ? ta.value : '', typing = !!ta && document.activeElement === ta;
   det._sig = sig; det.dataset.id = incSel;
   det.className = `ipx-card sev-${incIsOpen(it) ? incSevOf(it) : it.dismissed ? 'dismissed' : 'recovered'}`;
   det.innerHTML = incDetHtml(it);
   imIncFill(det, it);                                // what it puts at risk, when something relies on the dataset
+  const nta = $('#incCmText');
+  if (nta && draft) nta.value = draft;
+  if (nta && typing) nta.focus({ preventScroll: true });
   det.scrollTop = keepScroll;
   if (swap && !dqReduced()) { det.classList.add('swap'); setTimeout(() => det.classList.remove('swap'), 260); }
   const r = incAiCache[incSel], b = det.querySelector('[data-ix="explain"]');
@@ -24822,8 +24878,12 @@ if (window.ResizeObserver && $('#incidentsPanel')) new ResizeObserver(incSizeChe
 // ---- Acting ----
 // What each action changes, applied at once so the screen answers the press; the refresh that
 // follows brings what the server recorded.
-function incLocal(it, action, extra) {
+function incLocal(it, action, extra, res) {
   const now = new Date().toISOString();
+  res = res || {};
+  if (action === 'comment') { it.comments = (it.comments || []).concat(res.comment ? [res.comment] : []); return; }
+  if (action === 'uncomment') { it.comments = (it.comments || []).filter(c => c.id !== extra.comment_id); return; }
+  if (action === 'sla') { Object.assign(it, { slaHours: res.slaHours || null, slaDue: res.slaDue || null, slaBreached: res.slaBreached == null ? null : res.slaBreached }); return; }
   if (action === 'acknowledge') { it.ackBy = EMAIL || 'you'; it.ackAt = now; }
   else if (action === 'unack') { it.ackBy = null; it.ackAt = null; }
   else if (action === 'assign') it.owner = (extra && extra.owner) || null;
@@ -24844,6 +24904,8 @@ const INC_DONE = {
   snooze: x => `Snoozed for ${incSpan(x.snooze_hours * 3600000)}`, unsnooze: () => 'Woken up',
   mute: () => 'Muted', unmute: () => 'Unmuted', dismiss: () => 'Dismissed as not an incident',
   restore: () => 'Reopened', archive: () => 'Removed from the list', accept_new_normal: () => 'Accepted as the new normal',
+  comment: () => 'Comment added', uncomment: () => 'Comment taken off',
+  sla: x => x && x.sla_hours ? `SLA set: within ${incHours(x.sla_hours)} of opening` : 'SLA taken off',
 };
 /** What has to be asked before an action is taken; null means it was cancelled. */
 async function incAsk(action, it) {
@@ -24857,6 +24919,14 @@ async function incAsk(action, it) {
     if (!await dqConfirm('Dismiss this occurrence as intentional?\n\nIt leaves the open list. If the same issue happens again it will reappear as a new incident. An audit email is sent.', { title: 'Dismiss occurrence' })) return null;
     return { reason: reason.trim() };
   }
+  if (action === 'sla') {
+    const v = await dqPrompt('Resolve it within how many hours of when it opened? (For example 2, 12 or 36.)', '', { title: 'Set an SLA' });
+    if (v === null) return null;
+    const h = Number(String(v).trim().replace(',', '.'));
+    if (!(h >= 0.25 && h <= 8760)) { incToast('An SLA is between a quarter of an hour and a year, in hours.', 'err'); return null; }
+    return { sla_hours: Math.round(h * 100) / 100 };
+  }
+  if (action === 'uncomment' && !await dqConfirm('Take this comment off the incident?', { title: 'Take the comment off', danger: true })) return null;
   if (action === 'restore' && !await dqConfirm('Reopen this incident (set it back to Open)?', { title: 'Reopen incident' })) return null;
   if (action === 'accept_new_normal' && !await dqConfirm('Accept the current values as this dataset\'s new normal?\n\nIts baseline resets and re-learns from now - deviation alerts pause for a few runs, then resume against the new level. This closes the incident. (Gate / schema / volume-vs-previous checks are unaffected.)', { title: 'Accept new normal' })) return null;
   if (action === 'archive' && !await dqConfirm('Remove this closed incident from the list?\n\nIt stays in history but won\'t show here. If the same issue recurs and reopens, it will reappear.', { title: 'Remove incident', danger: true })) return null;
@@ -24868,9 +24938,9 @@ async function incAct(it, action, extra) {
   incBusy = true;
   let err = '';
   try {
-    await postJSON(`${API_BASE}/data-quality/incidents/action`, HEADERS,
+    const res = await postJSON(`${API_BASE}/data-quality/incidents/action`, HEADERS,
       Object.assign({ dataset_key: it.datasetKey, incident_key: it.key, action, actor: EMAIL || undefined }, extra));
-    incLocal(it, action, extra);
+    incLocal(it, action, extra, res);
   } catch (e) { err = e.message; }
   incBusy = false;
   // An incident somebody reopened here is not news to them: it is known, so it is not marked New.
@@ -24880,6 +24950,7 @@ async function incAct(it, action, extra) {
   if (err) incToast(`That did not work: ${err}`, 'err');
   else incToast((INC_DONE[action] || (() => 'Done'))(extra), 'ok');
   loadIncidents({ silent: true });
+  return !err;
 }
 
 // Everything on the tab, in one place: it is redrawn constantly, so nothing is wired per draw.
@@ -24924,8 +24995,19 @@ async function incClick(e) {
       break;
     }
     case 'act': {
-      const a = t.dataset.act;
-      incAct(it, a, a === 'snooze' ? { snooze_hours: Number(t.dataset.h) } : null);
+      const a = t.dataset.act, hv = t.dataset.h;
+      if (a === 'uncomment') { const ok = await incAsk(a, it); if (ok) incAct(it, a, { comment_id: t.dataset.cid }); break; }
+      incAct(it, a, a === 'snooze' ? { snooze_hours: Number(hv) }
+        : a === 'sla' ? (hv === 'off' ? {} : hv === 'custom' ? null : { sla_hours: Number(hv) }) : null);
+      break;
+    }
+    case 'comment': {
+      const ta = $('#incCmText'), words = ta ? ta.value.trim() : '';
+      if (!it || !ta) break;
+      if (!words) { ta.focus(); break; }
+      ta.value = '';                                  // so the redraw that shows it does not keep it as a draft
+      const ok = await incAct(it, 'comment', { comment: words });
+      if (!ok) { const back = $('#incCmText'); if (back && !back.value) { back.value = words; back.focus(); } }
       break;
     }
     case 'opends': { const g = it && incGroupOf(it); if (g && g.d) { incHide(); incOpenDataset(g, 'scores'); } break; }
@@ -25007,6 +25089,12 @@ setInterval(() => {
 }, 15000);
 if ($('#incStation')) {
   $('#incStation').addEventListener('click', incClick);
+  $('#incStation').addEventListener('keydown', e => {
+    if (e.target && e.target.id === 'incCmText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      const b = $('#incDet [data-ix="comment"]'); if (b) b.click();
+    }
+  });
   ['pointerdown', 'keydown', 'input'].forEach(ev => $('#incidentsPanel').addEventListener(ev, () => { incTouchedAt = Date.now(); }, true));
   const s = $('#incScrim'); if (s) s.addEventListener('click', () => incHide());
 }
@@ -33529,7 +33617,7 @@ function apxCalls() {
                ['term', 'With <code>term_id</code>, in place of <code>terms</code>: that term in full, with its <code>details</code>, its <code>history</code>, the terms it relates to, each column\'s <code>checks</code>, how many are <code>failing</code> and its <code>weakest</code>, and what relies on it (<code>reliedOn</code>).']],
       errors: [['400', '<code>app_id</code> is not an id.'], ['404', 'No term has that <code>term_id</code>.']] },
     { id: 'glossary-save-term', changes: 'the glossary',
-      what: `Adds a term to the glossary, or changes one: its name, definition, other names, owner, steward and status. A field left out keeps its value, and one sent empty is cleared. ${PORTAL ? 'The key acts as you do in the product: an admin adds a term, and an admin or the term\'s owner changes one. ' : ''}The change is written in the term's history. Marking a term a critical data element stays in the product.`,
+      what: `Adds a term to the glossary, or changes one: its name, definition, other names, owner, steward and status. A field left out keeps its value, and one sent empty is cleared. ${PORTAL ? 'The key acts as you do in the product: an admin adds a term, and an admin or the term\'s owner changes one. ' : ''}The change is written in the term's history, and a changed definition is emailed to the term's owner and steward. Marking a term a critical data element stays in the product.`,
       fields: [app(true, `The ${SC} the glossary is kept in.`),
                { name: 'term_id', type: 'string', req: false, def: '', ph: 't_...',
                  desc: 'The term to change, by its <code>id</code>. Leave it out to add a new term.' },
@@ -34619,7 +34707,7 @@ function buildGuides() {
   G.push({
     id: 'incidents', cat: 'Monitor', icon: 'bell', tint: '#fb7185',
     title: 'Track incidents', sub: 'What raises one, how alerts reach people, and how to work them',
-    keywords: 'incidents alerts datasets detail panel trend slack teams email webhook acknowledge assign snooze mute dismiss accept new normal baseline gate volume schema drift stale explain live refresh unacknowledged unassigned bulk keyboard',
+    keywords: 'incidents alerts datasets detail panel trend slack teams email webhook acknowledge assign snooze mute dismiss accept new normal baseline gate volume schema drift stale explain live refresh unacknowledged unassigned bulk keyboard comments comment notes sla service level due overdue missed',
     open: { tab: 'incidents', label: 'Open Incidents' },
     sections: [
       { h: 'What an incident is', body:
@@ -34650,6 +34738,7 @@ function buildGuides() {
             ['Acknowledge', 'Tells everyone someone is on it'],
             ['Assign…', 'Hands it to an owner'],
             ['Snooze', 'Quietens it for an hour, 4 hours, a day or a week. Wake now ends a snooze early.'],
+            ['SLA, in its details', 'Sets how long it has to be resolved in, counted from when it opened: 4 hours, 8 hours, a day, 3 days, a week, or another number of hours. Its details then say when that falls and how long is left; once it passes they say it is overdue, and so does its row. A closed incident says whether it was met or missed.'],
             ['See the failing records, See its history…', 'Opens the evidence for that kind of incident: its dataset on the Overview at the right tab, or Source monitoring'],
             ['Explain with AI', 'An AI explanation of the cause and the fix, grounded in the run\'s own evidence'],
             ['⋯ Mute alerts', 'Stops its notifications while it stays open'],
@@ -34660,6 +34749,7 @@ function buildGuides() {
             ['Reopen, Remove from the list', 'For closed incidents'],
           ]) +
           p(`Where something is recorded as relying on the dataset, an open incident says ${ui('What it puts at risk')}: each report or process its failed records reach, the money at risk today while it stays open, and a line on what the failures mean for them. ${see('impact', 'What relies on the data')}`) +
+          p(`At the foot of its detail, ${ui('Comments')} keeps what people have found and done about it. Write one and press ${ui('Add comment')}, or ${ui('Ctrl')} + ${ui('Enter')}. Each says who wrote it and when, and everyone who can see the incident sees it. Whoever wrote one can take it off with its ✕${P ? ', and so can an admin' : ''}. Comments, like an SLA, belong to that incident: if the same problem comes back after it has closed, the new incident starts with none. Search finds an incident by its comments too.`) +
           tip(`On the keyboard, ${ui('J')} and ${ui('K')} move through the incidents (with the detail out, it shows each in turn), ${ui('Enter')} opens one and ${ui('Esc')} closes it, ${ui('A')} acknowledges, ${ui('E')} explains and ${ui('/')} searches.`) },
       { h: 'Alerts in Slack or Teams', body:
           steps(`Open ${go('incidents', 'Incidents')} and expand ${ui('Alert channels')}. ${showme('alert-channels')}`,
@@ -35466,6 +35556,7 @@ ${HDRS}
                 `Tick ${ui('A critical data element')} if the columns that carry it must be right, and ${ui('Personal data')} if it names or describes people.`,
                 `Press ${ui('Save as a draft')} or ${ui('Save and send to verify')}. For a term already there, ${ui('Save')} makes the change straight away and writes it in its history.`) +
           p(`${ui('Remove the term')}, in the editor, takes it out of the glossary and unlinks every column linked to it. The × beside a column under ${ui('Where it lives')} unlinks just that one.`) +
+          p(`When a term's definition changes, its owner and its steward are each sent an email: what it said, what it says now, who changed it and when, how many columns and datasets are linked to it, and a link to it. Whoever made the change is not sent one, and a term with no owner tells its domain's owner. It is the same whichever way the change was made: here, by approving a proposal, from a file, from Qlik Talend Cloud or over the API. Only an owner or steward given as an email address can be told.`) +
           note(`If someone else changed the glossary while you had it open, saving says so and reads it again, so nothing they did is lost. Make your change again.`) },
       { h: 'Propose a change', body:
           shot('glossary-propose', `${n(1)} Why, for whoever approves it. ${n(2)} Who it goes to.`) +
