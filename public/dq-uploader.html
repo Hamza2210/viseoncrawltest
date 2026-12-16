@@ -33493,7 +33493,7 @@ function apxCalls() {
                    ? '<code>datasets</code>, the default, is the one to use: <code>app</code> lists whole-Qlik-app assessments, which a workspace does not have.'
                    : '<code>datasets</code>, the default: one entry per run. <code>app</code>: one entry per whole-app assessment, with its tables.' }],
       answer: [['tenant', 'Your organisation, as the API knows it.'],
-               ['runs', 'Newest first. Each has its <code>dataset</code>, <code>resultPrefix</code>, <code>runId</code>, <code>state</code>, <code>overallScore</code> and <code>overallStatus</code>, and what started it (<code>triggerType</code>, <code>triggeredBy</code>).']],
+               ['runs', 'Newest first. Each has its <code>dataset</code>, <code>resultPrefix</code>, <code>runId</code>, <code>state</code>, <code>overallScore</code> and <code>overallStatus</code>, its source type (<code>sourceFormat</code>), and what started it (<code>triggerType</code>, <code>triggeredBy</code>).']],
       errors: [] },
     { id: 'failed-records',
       what: `The rows that failed in a run, as far as your failing-record policy allows, with exact counts for every failing check.`,
@@ -33510,6 +33510,59 @@ function apxCalls() {
                ['dataset_findings', 'Checks about the whole dataset that failed (empty columns, row counts, freshness): not records, so not counted with them.'],
                ['records_policy', 'The policy applied, and whether any columns were withheld.'],
                ['all', 'Whether the run kept every failed record for download, and how many (<code>rows</code>, <code>complete</code>).']],
+      errors: [['400', 'Not a run folder.'], ['404', 'No such dataset, or not one you can see.']] },
+    { id: 'glossary-terms',
+      what: `The business glossary: every term with who answers for it and the columns that carry it, and how each critical data element stands on its dataset's newest run. Given a <code>term_id</code>, that one term in full.`,
+      fields: [app(true, `The ${SC} the glossary is kept in.`),
+               { name: 'term_id', type: 'string', req: false, def: '', ph: 't_...',
+                 desc: 'One term in full, by its <code>id</code> from the list. Leave it out for every term.' },
+               { name: 'critical', type: 'boolean', req: false, def: false, label: 'Only the critical data elements',
+                 desc: 'Only the terms marked critical: the register of critical data elements. Not used with <code>term_id</code>.' }],
+      answer: [['terms', 'Every term, critical ones first. Each has its <code>id</code>, <code>name</code>, <code>definition</code>, other names (<code>also</code>), <code>owner</code>, <code>steward</code>, who answers for it (<code>answers</code>: its owner, or its domain\'s), its <code>status</code> (<code>draft</code>, <code>verified</code> or <code>deprecated</code>), whether it is <code>critical</code> or <code>personal</code> data, and its <code>columns</code>.'],
+               ['columns', 'On each term: every <code>dataset</code> and <code>column</code> that carries it, in the datasets you may see. Any others are counted in <code>hidden</code>, never named. On a critical data element, also its <code>score</code> on the dataset\'s newest run, whether that is <code>below</code> the bar, and the <code>check</code> it is weakest on.'],
+               ['counts', 'The whole glossary in numbers: its <code>terms</code>, how many are <code>critical</code>, <code>verified</code> and <code>linked</code> to a column, the <code>columns</code> linked, and how many critical ones are <code>below</code> the bar.'],
+               ['domains', 'The glossary\'s domains and their categories. A term names its own by id, in <code>domain</code> and <code>category</code>.'],
+               ['rev', 'The glossary\'s revision. Send it with <code>glossary-save-term</code>, so a change made from an older copy is refused.'],
+               ['bar', 'The score a critical data element has to reach: 99.'],
+               ['updatedAt', 'When the glossary last changed.'],
+               ['term', 'With <code>term_id</code>, in place of <code>terms</code>: that term in full, with its <code>details</code>, its <code>history</code>, the terms it relates to, each column\'s <code>checks</code>, how many are <code>failing</code> and its <code>weakest</code>, and what relies on it (<code>reliedOn</code>).']],
+      errors: [['400', '<code>app_id</code> is not an id.'], ['404', 'No term has that <code>term_id</code>.']] },
+    { id: 'glossary-save-term', changes: 'the glossary',
+      what: `Adds a term to the glossary, or changes one: its name, definition, other names, owner, steward and status. A field left out keeps its value, and one sent empty is cleared. ${PORTAL ? 'The key acts as you do in the product: an admin adds a term, and an admin or the term\'s owner changes one. ' : ''}The change is written in the term's history. Marking a term a critical data element stays in the product.`,
+      fields: [app(true, `The ${SC} the glossary is kept in.`),
+               { name: 'term_id', type: 'string', req: false, def: '', ph: 't_...',
+                 desc: 'The term to change, by its <code>id</code>. Leave it out to add a new term.' },
+               { name: 'name', type: 'string', req: false, def: '', ph: 'Customer email',
+                 desc: 'The term\'s name, which no other term may share. Needed for a new term. Up to 120 characters.' },
+               { name: 'definition', type: 'string', req: false, def: '', ph: 'The address a customer gave us to reach them.',
+                 desc: 'What the term means. Up to 2,000 characters.' },
+               { name: 'also', type: 'string', req: false, def: '', ph: 'Email address; e-mail',
+                 desc: 'Its other names, separated by <code>;</code>. Up to 12.' },
+               { name: 'owner', type: 'string', req: false, def: '', ph: 'name@example.com',
+                 desc: 'Who answers for the term: their email, as they sign in.' },
+               { name: 'steward', type: 'string', req: false, def: '', ph: 'name@example.com',
+                 desc: 'Who looks after it day to day.' },
+               { name: 'status', type: 'string', req: false, def: '', ph: 'draft',
+                 desc: '<code>draft</code>, <code>verified</code> or <code>deprecated</code>. A new term is a draft unless this says otherwise.' },
+               { name: 'rev', type: 'integer', req: false, def: '', min: 0, max: 999999999, ph: 'from glossary-terms',
+                 desc: 'The glossary\'s <code>rev</code> as you last read it. With it, a change made from an older copy is refused, so two tools cannot overwrite each other. Leave it out to save whatever has changed since.' }],
+      answer: [['ok', '<code>true</code> once saved.'],
+               ['term', 'The term as saved, with its <code>id</code>: keep that to change the term later.'],
+               ['rev', 'The glossary\'s new revision.']],
+      errors: [['400', 'A new term with no name, a name another term has, a <code>status</code> that is not one of the three, or a <code>term_id</code> that is not in the glossary.'],
+               ...(PORTAL ? [['403', 'Only an admin adds a term, and only an admin or the term\'s owner changes one.']] : []),
+               ['409', 'The glossary has changed since the <code>rev</code> you sent. Read it again, then send the change.']] },
+    { id: 'source-lineage',
+      what: `What a dataset is built from, and what is built on it: the tables and views its warehouse says it depends on, and those that depend on it. It is recorded during an assessment of a PostgreSQL, Amazon Redshift, SQL Server, Azure Synapse or Microsoft Fabric source.${PORTAL ? '' : ' A Qlik app\'s own lineage is read on the Lineage tab with your Qlik sign-in, and is not part of this call.'}`,
+      fields: [folder(`The folder of a run of the dataset. <code>history</code> lists them. The lineage is that run's, or the dataset's most recent earlier run's that recorded one.`),
+               { name: 'source_format', type: 'string', req: false, def: '', ph: 'postgres',
+                 desc: 'The dataset\'s source type, as <code>history</code> gives it in <code>sourceFormat</code>. With it, an answer with no lineage says whether that source type has any to read.' }],
+      answer: [['available', '<code>true</code> when a lineage has been recorded for the dataset.'],
+               ['lineage', 'The dataset it describes (its <code>engine</code>, <code>schema</code> and <code>table</code>, and in <code>relkind</code> whether it is a table or a view), then <code>upstream</code>, what it is built from, and <code>downstream</code>, what is built on it. <code>complete</code> is <code>true</code> when both were read in full.'],
+               ['upstream', 'In <code>lineage</code>, and <code>downstream</code> is the same: a <code>status</code> and its <code>nodes</code>, each a table or view with its <code>schema</code>, <code>name</code> and <code>kind</code>. The status is <code>read</code>, <code>not_applicable</code> (a plain table is built from nothing), <code>unreadable</code> (the catalog could not be read, which is not the same as nothing found) or <code>unsupported</code>.'],
+               ['reason', 'When <code>available</code> is <code>false</code>: why. Either the source type has no lineage to read, or no assessment has recorded one yet.'],
+               ['engineSupported', 'With <code>reason</code>: whether the source type is one lineage is read from.'],
+               ['resultPrefix', 'The run asked about.']],
       errors: [['400', 'Not a run folder.'], ['404', 'No such dataset, or not one you can see.']] },
   ];
 }
@@ -33624,7 +33677,7 @@ function apxMount(box) {
   root.innerHTML = apxAuthHtml() +
     `<div class="apx-tabs" role="tablist" aria-label="API calls">` +
     calls.map(c => `<button type="button" role="tab" class="apx-tab" data-apx="ep" data-ep="${c.id}" aria-selected="${c.id === _apx.ep}">` +
-                   `${c.id}${c.launches ? '<span class="apx-live-dot" title="Starts assessments"></span>' : ''}</button>`).join('') +
+                   `${c.id}${c.launches || c.changes ? `<span class="apx-live-dot" title="${c.launches ? 'Starts assessments' : 'Changes ' + c.changes}"></span>` : ''}</button>`).join('') +
     `</div><div class="apx-pane" id="apxPane" role="tabpanel"></div>`;
   apxShow(_apx.ep);
 }
@@ -33638,13 +33691,15 @@ function apxShow(id) {
   const tbl = (head, rows) => `<div class="gd-tbl-wrap"><table class="gd-tbl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
     `<tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const type = f => f.type === 'choice' ? f.options.map(o => `<code>${o}</code>`).join(' or ') : f.type;
-  const errs = c.errors.concat(
-    [['401', PORTAL ? 'The key is mistyped, revoked or expired.' : 'The key is mistyped or has been revoked.']],
+  const errs = c.errors.map(e => e.slice());
+  [['401', PORTAL ? 'The key is mistyped, revoked or expired.' : 'The key is mistyped or has been revoked.']].concat(
     PORTAL ? [['403', `The key's owner no longer has access.`]] : [],
-    [['422', 'A required field is missing, or one has the wrong type: <code>detail</code> names it.']]);
+    [['422', 'A required field is missing, or one has the wrong type: <code>detail</code> names it.']])
+    .forEach(([k, d]) => { const own = errs.find(e => e[0] === k); if (own) own[1] += ' Or: ' + d.charAt(0).toLowerCase() + d.slice(1); else errs.push([k, d]); });
   pane.innerHTML =
     `<div class="apx-head"><span class="apx-verb">POST</span><code class="apx-path">/data-quality/${c.id}</code>` +
-      (c.launches ? `<span class="apx-kind live">Starts assessments</span>` : `<span class="apx-kind read">Reads only</span>`) + `</div>` +
+      (c.launches ? `<span class="apx-kind live">Starts assessments</span>`
+        : c.changes ? `<span class="apx-kind live">Changes ${c.changes}</span>` : `<span class="apx-kind read">Reads only</span>`) + `</div>` +
     `<p class="apx-what">${c.what}</p>` +
     `<div class="apx-cols"><div class="apx-doc">` +
       // One table at a time, beside the form, so the reader is not scrolling past the answer and
@@ -33698,6 +33753,11 @@ async function apxSend(btn) {
                                { title: 'Start for real?', okLabel: 'Start it' });
     if (!go) return;
   }
+  if (c.changes) {
+    const go = await dqConfirm(`This ${String(v.term_id || '').trim() ? 'changes a term in' : 'adds a term to'} ${c.changes}, exactly as another tool's call would.`,
+                               { title: 'Change ' + c.changes + '?', okLabel: 'Send it' });
+    if (!go) return;
+  }
   const r = apxRequest(c);
   btn.disabled = true;
   apxSay('Sending...');
@@ -33748,7 +33808,8 @@ function apxRuns(j) {
     if (typeof v.resultPrefix === 'string' && !seen.has(v.resultPrefix)) {
       seen.add(v.resultPrefix);
       const name = v.dataset || String(v.dataset_key || '').split('/').pop() || v.resultPrefix;
-      out.push({ prefix: v.resultPrefix, label: name + (v.state ? ' (' + v.state + ')' : '') + (v.runId ? ', ' + v.runId : '') });
+      out.push({ prefix: v.resultPrefix, fmt: typeof v.sourceFormat === 'string' ? v.sourceFormat : '',
+                 label: name + (v.state ? ' (' + v.state + ')' : '') + (v.runId ? ', ' + v.runId : '') });
     }
     Object.keys(v).forEach(k => { if (k !== 'resultPrefix') walk(v[k]); });
   };
@@ -33769,7 +33830,7 @@ function apxNext(c, j) {
     runs.forEach((r, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = r.label; sel.appendChild(o); });
     box.appendChild(sel);
   }
-  [['result', 'Ask for its result'], ['failed-records', 'See its failing rows'], ['rerun-source', 'Run it again']]
+  [['result', 'Ask for its result'], ['failed-records', 'See its failing rows'], ['source-lineage', 'Read its lineage'], ['rerun-source', 'Run it again']]
     .filter(([to]) => to !== c.id)
     .forEach(([to, label]) => {
       const b = agtEl('button', 'btn-sm', label + ' \u2192');
@@ -33785,6 +33846,7 @@ function apxUse(to) {
   if (!run || !c) return;
   const v = apxVals(c);
   v.result_prefix = run.prefix;
+  if (to === 'source-lineage') v.source_format = run.fmt;
   if (to === 'rerun-source') v.dry_run = true;     // arriving from an answer is never a launch
   apxShow(to);
   const pane = $('#apxPane'); if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -34873,7 +34935,7 @@ function buildGuides() {
   G.push({
     id: 'api', cat: 'Automate', icon: 'code', tint: '#f472b6',
     title: 'Use the API in a pipeline', sub: 'Start checks, read the verdict, and gate a Qlik Talend Cloud pipeline on it',
-    keywords: 'api rest http endpoint request integration pipeline quality gate qlik talend cloud automate automation call url loop sleep condition do reload talend studio job trestclient textractjsonfields tloop tsleep tdie management console plan curl postman key x-api-key dqt app id workspace id run by tag rerun result poll history failed records orchestrate personal key dqu expire expiry revoke reference documentation fields try practice console sandbox playground dry run troubleshoot',
+    keywords: 'api rest http endpoint request integration pipeline quality gate qlik talend cloud automate automation call url loop sleep condition do reload talend studio job trestclient textractjsonfields tloop tsleep tdie management console plan curl postman key x-api-key dqt app id workspace id run by tag rerun result poll history failed records orchestrate personal key dqu expire expiry revoke reference documentation fields try practice console sandbox playground dry run troubleshoot glossary terms term definition owner critical data elements cde register save add change lineage upstream downstream built from built on catalogue metadata',
     open: pk({ tab: 'tagrun', label: 'Open By tag' }, { tab: 'apikeys', label: 'Open API keys' }),
     mount: apxMount,     // the reference's console, drawn once the article is in the page
     views: [
@@ -34914,6 +34976,11 @@ function buildGuides() {
                     ['history', `Recent runs in the ${SC}, newest first.`, 'each run with its folder, state and score'],
                     ['failed-records', 'The rows that failed in a run.', 'the failing rows, as your failing-record policy allows']) +
           p(`Pick a call to see it field by field, with a form to try it, in ${to('ref', 'Reference')}.`) },
+      { view: 'ov', sid: 'meta', h: 'The glossary and lineage', body:
+          p(`The same key reads what your organisation says about its data, so a catalogue, a report or another tool can carry it too: the business glossary with its critical data elements, and what each dataset is built from.`) +
+          callCards(['glossary-terms', 'The business glossary: its terms, who answers for each, and the columns that carry them.', 'every term, or one in full, with how each critical data element stands'],
+                    ['glossary-save-term', 'Adds a term to the glossary, or changes one.', 'the term as saved, with its id'],
+                    ['source-lineage', 'What a dataset is built from, and what is built on it.', 'the tables and views upstream and downstream of it']) },
 
       // ---------------------------------------------------------------- Build the gate
       { view: 'gate', sid: 'step1', tab: 'Start the checks', h: 'Step 1: start the checks', body:
@@ -35026,7 +35093,7 @@ ${HDRS}
       // ---------------------------------------------------------------- Reference
       { view: 'ref', sid: 'ref', h: 'Reference: try each call', body:
           p(`Each call in full, beside a form that sends a real request and shows you the real answer. Start with ${ui('history')}: it only reads. Then pick one of its runs to try ${ui('result')} and ${ui('failed-records')} on.`) +
-          note(`${ui('run-by-tag')} and ${ui('rerun-source')} start assessments, so here they go as a <b>dry run</b> unless you untick it: the API checks everything a real call would, says what would run, and starts nothing.`) +
+          note(`${ui('run-by-tag')} and ${ui('rerun-source')} start assessments, so here they go as a <b>dry run</b> unless you untick it: the API checks everything a real call would, says what would run, and starts nothing. ${ui('glossary-save-term')} changes the glossary, so it asks before it sends.`) +
           `<div class="apx" id="apx"></div>` },
 
       // ---------------------------------------------------------------- Troubleshoot
@@ -35465,6 +35532,8 @@ ${HDRS}
                 `The glossary then says when it was last synced, and by whom, here and in the list of connections.`) +
           p(`Only a term's name and its definition are sent, the definition as its description in Qlik. Its tags, stewards, links and status there are left alone, a term with no definition yet sends its name and never empties a description, and no term is ever removed from the Qlik glossary. Nothing is read into this glossary: ${ui('Import')} does that.`) +
           note(`A long list is sent 25 terms at a time, and a tenant that limits requests is waited for. Closing the window stops what has not gone yet; what has gone stays. A verified term in Qlik can be changed only by one of its stewards, so the key's owner must be one.${P ? ' Connecting a glossary, removing its connection and each sync are recorded in the activity log.' : ''}`) },
+      { h: 'From another tool, over the API', body:
+          p(`A catalogue, a report or a script can read the glossary with an API key: every term with its definition, its owner and the columns that carry it, the critical data elements alone, or one term in full. It can add a term or change one too, ${pk(`as anyone using the extension can`, `with the same rights the key's owner has here`)}. The calls are <code>/data-quality/glossary-terms</code> and <code>/data-quality/glossary-save-term</code>, set out field by field with a form to try them. ${see('api', 'Use the API in a pipeline')}`) },
     ],
   });
 
@@ -35621,7 +35690,8 @@ dq-agent-service.cmd RESTART`) +
           `${ui('known to be incomplete')} appears in ${ui('Lineage info')} where a catalog does not record everything. Redshift, for example, does not record dependencies for late-binding views, so those are missing from the graph.`,
           `Sources that publish no dependency metadata, such as S3 files, on-premises files and parquet, are listed as not shown rather than drawn as if they had no inputs.`,
           `${ui('Lineage info')} shows when it was read from the catalog, and says when a dataset in between could not be read.`) +
-          note(`This is object dependency lineage: what the catalog records about how objects are defined. It is not pipeline lineage. A warehouse does not know which job loaded a table, so neither do we.`) },
+          note(`This is object dependency lineage: what the catalog records about how objects are defined. It is not pipeline lineage. A warehouse does not know which job loaded a table, so neither do we.`) +
+          p(`Another tool can read a dataset's source lineage with an API key: <code>/data-quality/source-lineage</code> gives what it is built from and what is built on it, as recorded on its runs. ${see('api', 'Use the API in a pipeline')}`) },
     ],
   });
 
