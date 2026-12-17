@@ -5839,6 +5839,10 @@
   .mx .mx-read dl { display: grid; grid-template-columns: 64px 1fr; gap: 5px 0; margin: 0; font-size: 13px; }
   .mx .mx-read dt { color: var(--muted); } .mx .mx-read dd { margin: 0; color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0; }
   .mx .mx-read dd b { font-weight: 600; } .mx .mx-read dd .mx-tag.sm { margin-left: 4px; }
+  /* the header's links: its own address in the portal, copied, and where it lives */
+  .mx .mx-read dd.mx-ln { gap: 4px 18px; } .mx .mx-ln .mx-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 13px; }
+  .mx .mx-ln .mx-link:hover span { text-decoration: underline; } .mx .mx-ln .mx-link .ic { width: 14px; height: 14px; flex: none; }
+  .mx .mx-ln .mx-link.done { color: var(--ok); }
   /* What was found in an open email or document: a row a kind, worst first, with how many, where and how sure */
   .mx .mx-seen { padding: 14px 22px 16px; border-bottom: 1px solid var(--border); }
   .mx .mx-seen h4 { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; }
@@ -5927,6 +5931,20 @@
   .mx-dq .mxkw-ta { display: block; width: 100%; height: 220px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
     background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.6; resize: none; box-sizing: border-box; }
   .mx-dq .mxkw-ta:focus { border-color: var(--accent); } .mx-dq .mxkw-why { color: var(--err); }
+  /* keywords in groups: a card a group (its name, its keywords), the cards in a frame of their own height that scrolls */
+  .mx-dq .mxkw-gs { display: grid; gap: 12px; max-height: min(46vh, 420px); overflow-y: auto; padding-right: 2px; }
+  .mx-dq .mxkw-g { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+  .mx-dq .mxkw-gh { display: flex; align-items: center; gap: 12px; }
+  .mx-dq .mxkw-name { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; box-sizing: border-box; }
+  .mx-dq .mxkw-name:focus { outline: none; border-color: var(--accent); }
+  .mx-dq .mxkw-g .mxkw-ta { height: 112px; }
+  .mx-dq .mxkw-rm { flex: none; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .mx-dq .mxkw-rm:hover { color: var(--err); }
+  .mx-dq .mxkw-add { justify-self: start; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .mx-dq .mxkw-add:hover { border-color: var(--border-strong); } .mx-dq .mxkw-add .ic { width: 15px; height: 15px; color: var(--muted); }
+  .mx-dq .mxkw-add:disabled { opacity: .5; cursor: default; }
   /* Email policies (mxp-): every mailbox against every policy, a mailbox's own line of that grid, the window the
      policies are chosen in, and an organisation's own written policy read for rules. A number where emails broke a
      policy, a small dot where it is met, nothing where it cannot be told. */
@@ -35304,7 +35322,7 @@ ${HDRS}
   G.push({
     id: 'pii-sweep', cat: 'Compliance', icon: 'shield', tint: '#fb7185',
     title: 'Sweep a dataset for personal data', sub: 'Every value read, every find located and rated, no value kept',
-    keywords: 'pii sweep personal data hidden free text notes description card number phone email passport nhs national insurance date of birth credential password key severity risk exposure restrict label dismiss schedule export locations gdpr ccpa pci sky star constellation who it identifies changes timeline rules list close run again assessment compliance rows each sweep reads switched off sweep pii checkbox untick skip email policy policies mailbox grid met broke rules',
+    keywords: 'pii sweep personal data hidden free text notes description card number phone email passport nhs national insurance date of birth credential password key severity risk exposure restrict label dismiss schedule export locations gdpr ccpa pci sky star constellation who it identifies changes timeline rules list close run again assessment compliance rows each sweep reads switched off sweep pii checkbox untick skip email policy policies mailbox grid met broke rules keywords keyword groups copy link',
     open: { tab: 'piisweep', label: 'Open PII sweep' },
     sections: [
       { h: 'What it is', body:
@@ -35405,7 +35423,7 @@ ${HDRS}
                `<b>An on-premises agent</b> sweeps once it is on the version that does: an older one assesses without sweeping, and its run's sweep reads as failed, saying why.`) +
           tip(`To sweep a dataset regularly, schedule its assessment: ${ui('Schedule')} on an open sweep sets that up in ${go('schedules', 'Schedules')}. Each run lists what changed since the sweep before.`) },
       ADMIN ? { h: 'Email', body:
-          p(`The same finder can read your organisation's <b>email</b>: what an Outlook mailbox sent and what arrived in its Inbox, every email of a period, or each one as it is sent or arrives. An email that carried personal data is listed by its subject, with every piece of personal data cut out and a labelled block in its place. Picked, it says what was found, how many, and where: its subject, its text, an attachment's name or an attachment, with a link to open it in Outlook. Only admins see it.`) +
+          p(`The same finder can read your organisation's <b>email</b>: what an Outlook mailbox sent and what arrived in its Inbox, every email of a period, or each one as it is sent or arrives. An email that carried personal data is listed by its subject, with every piece of personal data cut out and a labelled block in its place. Picked, it says what was found, how many, and where: its subject, its text, an attachment's name or an attachment. Its ${ui('Copy link')} copies its own address in VISEON Data Assurance, which opens the PII sweep on that email for another admin, and ${ui('Open in Outlook')} opens it there, for whoever may read that mailbox. Only admins see it.`) +
           steps(`Someone with admin rights in Microsoft Entra and Exchange Online registers an app with the ${ui('Mail.Read')} application permission, grants admin consent, limits the app to the mailboxes it may read, and makes a client secret. The app your SharePoint files are read with can be used.`,
                 `On ${go('piisweep', 'PII sweep')}, under ${ui('Email')}, press ${ui('Connect a mailbox')}. Give its address and the app, or choose a saved Microsoft connection (the organisation's own, saved once by an admin as a global credential in the admin portal, is offered first), and press ${ui('Check it can be read')}.`,
                 `Choose which email is read, ${ui('Inbox')}, ${ui('Sent')} or both, and when: the emails already there, from the last 7, 30 or 90 days or between two dates, or each email as it is sent or arrives, checked within a couple of minutes. Attachments are read unless you untick them, and emails between colleagues alone can be skipped.`) +
@@ -35417,8 +35435,8 @@ ${HDRS}
             [`Each attachment's size and kind, and what was found in it`, 'The attachment'],
           ]) +
           p(`An open mailbox lists one folder at a time: ${ui('Inbox')} or ${ui('Sent')}, over the list, each with its own numbers. The Inbox is that folder itself: an email filed into another folder, by a rule or by hand, is not read. A mailbox connected before the Inbox could be read is read for what it sends, until you pick ${ui('Inbox')} and press ${ui('Read the Inbox too')}.`) +
-          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, it says when the live check last looked, and what the check reads shows without reloading the page, there and on the list of mailboxes: an email with only a name or contact details is counted in the numbers, not listed. If the check has not looked for five minutes, the mailbox says so, and ${ui('Start it again')} carries on from where it got to. While it is watched, the sender of an email it sent (when they are in your organisation) and your admins can be told by email when an email carried personal data; of one that arrived only your admins are, never whoever wrote it. The notice names the kinds found, never a value. What is shown of an email is what the sweep kept: Outlook is not asked for it again, so an email changed or deleted since shows as it was until the mailbox is swept again.`) +
-          p(`${ui('Keywords')}, over the mailboxes, holds words and phrases of your organisation's own to treat as personal data: a client, a project's code name, an account reference, one to a line. Each is found as a word of its own, whatever its capitals, in a subject, a body, an attachment or a file's name: the email is listed as High, and the words are cut out of its subject. A sweep or a live check uses the list as it is when it starts, so sweep again to look for a new one in email already read. What is kept of an email says where a keyword was, never which; the list is shown to admins alone.`) +
+          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, it says when the live check last looked, and what the check reads shows without reloading the page, there and on the list of mailboxes: an email with only a name or contact details is counted in the numbers, not listed. If the check has not looked for five minutes, the mailbox says so, and ${ui('Start it again')} carries on from where it got to. While it is watched, the sender of an email it sent (when they are in your organisation) and your admins can be told by email when an email carried personal data; of one that arrived only your admins are, never whoever wrote it. The notice names the kinds found, never a value, and links to the email itself. What is shown of an email is what the sweep kept: Outlook is not asked for it again, so an email changed or deleted since shows as it was until the mailbox is swept again.`) +
+          p(`${ui('Keywords')}, over the mailboxes, holds words and phrases of your organisation's own to treat as personal data, in groups you name: Salary, a client, a project's code names. ${ui('Add a group')}, name it, and give its keywords one to a line; a keyword is in one group only. Each is found as a word of its own, whatever its capitals, in a subject, a body, an attachment or a file's name: the email is listed as High, the words are cut out of its subject, and what was found is named by its group: a word from a group called Salary is cut out as Salary. A sweep or a live check uses the keywords as they are when it starts, so sweep again to look for a new one, or under a group's new name, in email already read. What is kept of an email says which group a keyword was in and where, never the word; the keywords are shown to admins alone.`) +
           note(`Names, email addresses, phone numbers and postal addresses are in nearly every email, so on their own they do not list one. Personal data in free text is found by pattern, so treat a subject as redacted to the best of the finder. It reports afterwards: it never stops an email being sent.`) } : null,
       ADMIN ? { h: 'Email policies', body:
           p(`Under ${ui('Email')} the mailboxes stand against the <b>policies</b> your organisation holds its email to: mailboxes down, policies across. A number is how many emails broke a policy, a small dot says the policy is met, and nothing says it cannot be told yet. Press a number to open the mailbox on those emails. Inside a mailbox its own line sits over the list, and an open email says which policies it breaks.`) +
@@ -36543,8 +36561,11 @@ const mxIco = name => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="c
 const mxShape = sev => `<svg class="mx-shape ${esc(sev || 'none')}" viewBox="0 0 16 16" aria-hidden="true">${MX_SHAPE[sev] || MX_SHAPE.none}</svg>`;
 const mxKind = k => MX_KINDS[k] || ['Personal data', 'medium'];
 /** A redaction: the kind of thing that was here, never the thing. */
-const mxRd = (k, small) => `<span class="mx-rd ${mxKind(k)[1]}${small ? ' sm' : ''}" data-kind="${esc(k)}">${mxIco(MX_KIND_ICO[k] || 'lock')}${esc(mxKind(k)[0])}</span>`;
-const mxPieces = (pieces, small) => (pieces || []).map(p => (p.k ? mxRd(p.k, small) : esc(p.t || ''))).join('');
+const mxRd = (k, small, g) => `<span class="mx-rd ${mxKind(k)[1]}${small ? ' sm' : ''}" data-kind="${esc(k)}">${mxIco(MX_KIND_ICO[k] || 'lock')}${esc(g || mxKind(k)[0])}</span>`;
+/** A subject or a name as kept: its text, and a cut where personal data was (a keyword's named by its group). */
+const mxPieces = (pieces, small) => (pieces || []).map(p => (p.k ? mxRd(p.k, small, p.k === 'keyword' ? p.g : '') : esc(p.t || ''))).join('');
+/** A row's kinds as words (a keyword as its groups), for its icons' titles and for finding it by what was found. */
+const mxKindWords = (r, k) => (k === 'keyword' && (r.groups || []).length ? r.groups.join(', ') : mxKind(k)[0]);
 const mxSevChip = sev => `<span class="mx-sev ${esc(sev)}">${mxShape(sev)}${esc(MX_SEV_L[sev] || sev)}</span>`;
 const mxDate = iso => { const d = new Date(iso); return isNaN(d) ? null : d; };
 /** A date says its year when that is not this one: "Tue, 23 Dec 2025", but "Mon, 2 Mar" this year. */
@@ -36577,8 +36598,9 @@ const mxSpan = sw => { const a = mxDate((sw || {}).since), b = mxDate((sw || {})
   const end = new Date(b.getTime() - 1000), year = mxOld(a) || mxOld(end);
   const days = /T00:00:00(\.0+)?Z$/.test(a.toISOString()) && /T00:00:00(\.0+)?Z$/.test(b.toISOString());
   return `${mxShort(a.toISOString(), year, days)} to ${mxShort(end.toISOString(), year, days)}`; };
-/** A notice's link (?mailbox=...) opens the PII sweep, which then opens that mailbox (mxLoad). Once. */
-function mxDeepLink() { if (mx.linked || mx.linking || !(q.get('mailbox') || '').trim()) return; mx.linking = true; switchTab('piisweep'); }
+/** A link to a mailbox or one of its emails (?mailbox=...&message=...), or to a document a source listed
+ *  (?docsource=...&document=...), opens the PII sweep, which then opens that one (mxLoad, dcsLoad). Once. */
+function mxDeepLink() { if (mx.linked || mx.linking || !((q.get('mailbox') || q.get('docsource') || '').trim())) return; mx.linking = true; switchTab('piisweep'); }
 
 /** The tab was opened: the mailboxes, for a reader who may see them. A link from a notice opens its mailbox. */
 async function mxLoad() {
@@ -36596,7 +36618,7 @@ async function mxLoad() {
   if (!mx.linked) {
     mx.linked = true;
     const want = (q.get('mailbox') || '').trim();
-    if (want && r.mailboxes.some(m => m.id === want)) mxOpen(want);
+    if (want && r.mailboxes.some(m => m.id === want)) mxOpen(want, '', (q.get('message') || '').trim());
   }
 }
 function mxStateChip(m) {
@@ -36638,6 +36660,7 @@ document.addEventListener('click', e => {
   else if (act === 'more') { mx.shown += 40; mxPaintList(); }
   else if (act === 'aside-toggle') { mx.aside = !mx.aside; mx.rule = ''; mx.shown = 40; mxpPaintLine(); mxPaintFold(); mxPaintList(); const v = mxVisible(); if (v[0]) mxSelect(v[0].key); else { mx.sel = ''; mx.email = null; mxPaintRead(); } }
   else if (act === 'not-pii') mxNotPii();
+  else if (act === 'copy-link') mxCopyLink((mx.email || {}).portalLink, t);
   else if (act === 'restore') mxRestore();
   else if (act === 'sweep') mxSweepAgain();
   else if (act === 'again') mxSweepSame();
@@ -36660,9 +36683,9 @@ function mxShowView(open) {
   p.classList.toggle('mx-open', !!open); v.style.display = open ? '' : 'none';
 }
 function mxClose() { clearTimeout(mx.timer); mx.id = ''; mx.data = null; mx.email = null; mxShowView(false); mxLoad(); navPush(); }
-async function mxOpen(id, rule) {
+async function mxOpen(id, rule, key) {
   if ($('#piiSweepPanel').style.display === 'none') switchTab('piisweep');
-  Object.assign(mx, { id, data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40, folder: '', rule: rule || '' });
+  Object.assign(mx, { id, data: null, rows: {}, sel: '', email: null, q: '', aside: false, shown: 40, folder: '', rule: rule || '', want: key || '' });
   pdr.door = 'email';
   navPush();
   mxShowView(true);
@@ -36682,10 +36705,15 @@ async function mxReload(keep) {
   }
   if (mx.id !== id) return;
   mx.data = r; (r.rows || []).forEach(x => { mx.rows[x.key] = x; });
+  // Opened by a link to one email: its folder, among those set aside if it was, and far enough down the list to show it.
+  const want = mx.want && (r.index || []).find(x => x.key === mx.want); mx.want = '';
+  if (want) { mx.folder = want.folder || 'sent'; mx.aside = !!(want.aside && !want.listed); }
   if (!mx.folder) mx.folder = mxFirstFolder(r);
   if (mx.rule && !mxpKeys()) mx.rule = '';
   mxpFolder();
+  if (want) mx.shown = Math.max(mx.shown, mxVisible().findIndex(x => x.key === want.key) + 1);
   mxPaintView();
+  if (want) { mxSelect(want.key); mxFollow(); return; }
   const v = mxVisible();
   if (!(keep && mx.sel && v.some(x => x.key === mx.sel))) { if (v[0]) mxSelect(v[0].key); else { mx.sel = ''; mx.email = null; mxPaintRead(); } }
   mxFollow();
@@ -36747,26 +36775,73 @@ function mxLiveCount(m) {
 /** A watch whose check has not looked for five minutes (the API says, by its own clock): its schedule has gone.
  *  Not for a couple of minutes after it was started again here. */
 function mxStalled(lv) { return !!lv.stalled && Date.now() - (mx.restarted || 0) > 150000; }
-/** The workspace's keyword list: words and phrases of its own, found in its email and cut out as personal data. A
- *  list the API refuses (too long, or one too long) is offered again as it was typed, with why. */
+/** The workspace's keywords: groups it names (Salary, a client) of words and phrases of its own, found in its email
+ *  and cut out as personal data, each find named by its group. Groups the API refuses (a name missing or used twice,
+ *  a word in two groups, too many) are offered again as they were typed, with why. */
 async function mxKeywords() {
   let cur;
   try { cur = await mxApi({ action: 'keywords' }); }
-  catch (err) { await dqAlert(rcxErrText(err), { title: 'The keyword list could not be opened' }); return; }
-  let text = (cur.words || []).join('\n'), why = '';
+  catch (err) { await dqAlert(rcxErrText(err), { title: 'The keywords could not be opened' }); return; }
+  let gs = (cur.groups || []).map(g => ({ name: g.name || '', text: (g.words || []).join('\n') })), why = '';
+  if (!gs.length) gs = [{ name: '', text: '' }];
+  const maxG = cur.maxGroups || 20, nameLen = cur.groupLength || 40;
+  const card = (g, i) => `<section class="mxkw-g" data-i="${i}"><div class="mxkw-gh">` +
+    `<input class="mxkw-name" type="text" data-mxkw="name" maxlength="${nameLen}" spellcheck="false" placeholder="Name this group, for example Salary" aria-label="Group ${i + 1}: its name" value="${esc(g.name)}">` +
+    `<button class="mxkw-rm" type="button" data-mxkw="rm" aria-label="Remove ${esc(g.name || `group ${i + 1}`)}">Remove</button></div>` +
+    `<textarea class="mxkw-ta" data-mxkw="words" spellcheck="false" placeholder="Its keywords, one to a line" aria-label="Group ${i + 1}: its keywords, one to a line">${esc(g.text)}</textarea></section>`;
   for (;;) {
-    const html = `<div class="mx-dq"><p>Words and phrases your organisation wants treated as personal data in its email: a client, a project's code name, an account reference. Wherever one is found, in a subject, a body, an attachment or a file's name, the email is listed as High and the words are cut out when it is shown back.</p>` +
+    const html = `<div class="mx-dq mxkw"><p>Words and phrases your organisation wants treated as personal data in its email, in groups you name: Salary, a client, a project's code names. Wherever one is found, in a subject, a body, an attachment or a file's name, the email is listed as High, the words are cut out, and what was found is named by its group.</p>` +
       (why ? `<p class="mxkw-why" role="alert"><b>${esc(why)}</b></p>` : '') +
-      `<textarea class="mxkw-ta" id="mxkwText" spellcheck="false" aria-label="Keywords, one to a line" placeholder="One to a line">${esc(text)}</textarea>` +
-      `<p>One to a line: up to ${cur.max || 200}, each up to ${cur.maxLength || 100} characters. Capitals do not matter, and each is found as a word of its own, so Falcon is not found in Falconry. A sweep or a live check uses the list as it is when it starts: sweep again to look for a new one in email already read.</p>` +
+      `<div class="mxkw-gs" id="mxkwGroups">${gs.map(card).join('')}</div>` +
+      `<button class="mxkw-add" type="button" data-mxkw="add">${mxIco('plus')}Add a group</button>` +
+      `<p>Each group's keywords one to a line: up to ${maxG} groups and ${cur.max || 200} keywords between them, each up to ${cur.maxLength || 100} characters, and a keyword in one group only. Capitals do not matter, and each is found as a word of its own, so Falcon is not found in Falconry. A sweep or a live check uses the keywords as they are when it starts: sweep again to look for a new one, or under a group's new name, in email already read.</p>` +
       (cur.savedBy ? `<p>Last changed by ${esc(cur.savedBy)}, ${esc(mxWhen(cur.savedAt))}.</p>` : '') + `</div>`;
     const ok = await dqModal({ kind: 'confirm', title: 'Keywords', html, okLabel: 'Save', wire: ov => {
-      ov.addEventListener('input', ev => { if (ev.target.id === 'mxkwText') text = ev.target.value; });
-      setTimeout(() => { const ta = ov.querySelector('#mxkwText'); if (ta) ta.focus(); }, 40); } });
+      const box = ov.querySelector('#mxkwGroups'), add = ov.querySelector('[data-mxkw="add"]');
+      const paint = focus => {
+        box.innerHTML = gs.map(card).join(''); add.disabled = gs.length >= maxG;
+        if (focus != null) { const n = box.querySelectorAll('.mxkw-name')[focus]; if (n) n.focus(); }
+      };
+      add.disabled = gs.length >= maxG;
+      ov.addEventListener('input', ev => {
+        const t = ev.target, s = t.closest && t.closest('.mxkw-g'), g = s && gs[+s.dataset.i]; if (!g) return;
+        if (t.dataset.mxkw === 'name') g.name = t.value; else if (t.dataset.mxkw === 'words') g.text = t.value;
+      });
+      ov.addEventListener('click', ev => {
+        const t = ev.target.closest && ev.target.closest('[data-mxkw]'); if (!t) return;
+        if (t.dataset.mxkw === 'add' && gs.length < maxG) { gs.push({ name: '', text: '' }); paint(gs.length - 1); box.scrollTop = box.scrollHeight; }
+        else if (t.dataset.mxkw === 'rm') { const i = +t.closest('.mxkw-g').dataset.i; gs.splice(i, 1); if (!gs.length) gs.push({ name: '', text: '' }); paint(Math.min(i, gs.length - 1)); }
+      });
+      // The window saves on Enter. On its own buttons Enter presses them, and in a group's name it goes on to its keywords.
+      const onEnter = ev => {
+        if (!document.body.contains(ov)) { window.removeEventListener('keydown', onEnter, true); return; }
+        const t = document.activeElement;
+        if (ev.key !== 'Enter' || !t || !ov.contains(t) || !t.dataset || !t.dataset.mxkw) return;
+        ev.stopPropagation();
+        if (t.dataset.mxkw === 'name') { ev.preventDefault(); const ta = t.closest('.mxkw-g').querySelector('.mxkw-ta'); if (ta) ta.focus(); }
+      };
+      window.addEventListener('keydown', onEnter, true);
+      setTimeout(() => { const n = ov.querySelector('.mxkw-name'); if (n) n.focus(); }, 40); } });
     if (!ok) return;
-    try { await mxApi({ action: 'keywords-save', words: text.split('\n') }); return; }
+    try { await mxApi({ action: 'keywords-save', groups: gs.map(g => ({ name: g.name, words: g.text.split('\n') })) }); return; }
     catch (err) { why = rcxErrText(err); }
   }
+}
+/** Its own address in the portal, copied, to send to someone who may see it. */
+function mxCopyLink(text, btn) {
+  if (!text || !btn) return;
+  const done = () => { btn.classList.add('done'); btn.lastChild.textContent = 'Link copied'; setTimeout(() => { btn.classList.remove('done'); btn.lastChild.textContent = 'Copy link'; }, 1600); };
+  const old = () => { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove();
+    if (ok) done(); else dqAlert(text, { title: 'Copy this link' }); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
+}
+/** The header's line of links: this one's own address in the portal, and where it lives (Outlook, SharePoint, Box). */
+function mxLinks(portal, web, where, act) {
+  if (!portal && !web) return '';
+  return `<dt>Link</dt><dd class="mx-ln">` +
+    (portal ? `<button class="mx-link" type="button" data-${act}="copy-link" title="Its address in VISEON Data Assurance, for anyone who may see it here">${mxIco('link')}<span>Copy link</span></button>` : '') +
+    (web ? `<a class="mx-link" href="${esc(web)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}<span>Open in ${esc(where)}</span></a>` : '') + '</dd>';
 }
 async function mxRewatch() {
   const m = (mx.data || {}).mailbox || {};
@@ -36823,7 +36898,7 @@ function mxVisible() {
   return (d.index || []).filter(r => (r.folder || 'sent') === mx.folder).filter(r => (mx.aside ? (r.aside && !r.listed) : r.listed)).filter(r => !keys || keys.has(r.key)).filter(r => {
     if (!q) return true;
     const row = mx.rows[r.key], text = row && row.subject ? row.subject.map(p => p.t || '').join(' ') : '';
-    return (text + ' ' + (r.outside || []).join(' ') + ' ' + (r.kinds || []).map(k => mxKind(k)[0]).join(' ')).toLowerCase().includes(q);
+    return (text + ' ' + (r.outside || []).join(' ') + ' ' + (r.kinds || []).map(k => mxKindWords(r, k)).join(' ')).toLowerCase().includes(q);
   });
 }
 function mxPaintView() {
@@ -36882,7 +36957,7 @@ function mxRowHtml(r) {
     : '<span>inside the organisation</span>';
   return `<button class="mx-li${r.key === mx.sel ? ' on' : ''}" type="button" data-mx="pick" data-key="${esc(r.key)}" aria-current="${r.key === mx.sel ? 'true' : 'false'}">` +
     `${mxShape(r.severity)}<span class="mx-li-m"><b${row && row.subject ? '' : ' class="dim"'} title="${esc(MX_SEV_L[r.severity] || '')}">${subject}</b><small>${to}</small></span>` +
-    `<span class="mx-li-r"><time>${esc(mxTime(r.sent))}</time><span class="mx-li-k">${(r.kinds || []).slice(0, 4).map(k => `<span title="${esc(mxKind(k)[0])}">${mxIco(MX_KIND_ICO[k] || 'lock')}</span>`).join('')}</span></span></button>`;
+    `<span class="mx-li-r"><time>${esc(mxTime(r.sent))}</time><span class="mx-li-k">${(r.kinds || []).slice(0, 4).map(k => `<span title="${esc(mxKindWords(r, k))}">${mxIco(MX_KIND_ICO[k] || 'lock')}</span>`).join('')}</span></span></button>`;
 }
 function mxPaintList(typing) {
   const box = $('#mxRows'); if (!box || !mx.data) return;
@@ -36994,11 +37069,11 @@ function mxPaintRead() {
     `<span class="mx-nav"><button class="mx-ib" type="button" data-mx="prev" title="The one before"${at > 0 ? '' : ' disabled'}>${mxIco('chevron-l')}</button><span>${at >= 0 ? `${pisN(at + 1)} of ${pisN(v.length)}` : ''}</span>` +
     `<button class="mx-ib" type="button" data-mx="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     (e.subject ? `<h3>${mxPieces(e.subject) || '(no subject)'}</h3>` : `<h3 class="dim">${esc((MX_WHY[e.subjectWhy] || MX_WHY.unreachable)[0])}</h3>`) +
-    `<dl><dt>From</dt><dd>${from}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}</dl></header>` + mxpNote(e.key) +
+    `<dl><dt>From</dt><dd>${from}</dd>${people(rc.to, 'To')}${people(rc.cc, 'Copied')}${people(rc.bcc, 'Blind')}${mxLinks(e.portalLink, e.outlook, 'Outlook', 'mx')}</dl></header>` + mxpNote(e.key) +
     (e.error ? mxFailed(MX_WHY.unreachable, e.error) : mxSeen(e.found, 'email', unread)) +
     atts + `</div><footer>${aside}<p>${mxIco('lock')}Only what is shown here is kept: its subject with the personal data cut out, and what was found where. Nothing of its text is kept, and Outlook is not asked for it to show this.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-mx="not-pii"${e.error ? ' disabled' : ''}>${mxIco('slash')}Not personal data</button>` +
-    (e.outlook ? `<a class="mx-gh" href="${esc(e.outlook)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in Outlook</a>` : '') + '</div></footer></article>';
+    '</div></footer></article>';
 }
 /** After something about an email changed (set aside, brought back): its row, the numbers, the list, the email. */
 async function mxAfterChange(row) {
@@ -37723,6 +37798,11 @@ async function dcsLoad() {
   try { r = await dcsApi({ action: 'list' }); } catch (e) { r = null; }
   dcs.list = r && r.canSee ? r : null;
   pdrApply();
+  if (dcs.list && !dcs.linked) {
+    dcs.linked = true;
+    const want = (q.get('docsource') || '').trim();
+    if (want && (dcs.list.sources || []).some(s => s.id === want)) dcsOpen(want, (q.get('document') || '').trim());
+  }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-pdr], [data-dcs-open], [data-dcs-connect], [data-dcs]'); if (!t) return;
@@ -37738,6 +37818,7 @@ document.addEventListener('click', e => {
   else if (act === 'place') { dcs.place = dcs.place === t.dataset.gk ? '' : t.dataset.gk; dcs.filter = 'all'; dcs.shown = 40; dcsPaintPlaces(); dcsRelist(); }
   else if (act === 'aside-toggle') { dcs.aside = !dcs.aside; dcs.shown = 40; dcsRelist(); }
   else if (act === 'not-pii') dcsNotPii();
+  else if (act === 'copy-link') mxCopyLink((dcs.doc || {}).portalLink, t);
   else if (act === 'restore') dcsRestore();
   else if (act === 'not-needed') dcsNotNeeded();
   else if (act === 'label-restore') dcsLabelRestore();
@@ -37757,9 +37838,9 @@ function dcsShowView(open) {
   p.classList.toggle('dcs-open', !!open); v.style.display = open ? '' : 'none';
 }
 function dcsClose() { clearTimeout(dcs.timer); dcs.id = ''; dcs.data = null; dcs.doc = null; dcsShowView(false); pdr.door = ''; pdrApply(); dcsLoad(); navPush(); }
-async function dcsOpen(id) {
+async function dcsOpen(id, key) {
   if ($('#piiSweepPanel').style.display === 'none') switchTab('piisweep');
-  Object.assign(dcs, { id, data: null, rows: {}, sel: '', doc: null, q: '', filter: 'all', place: '', aside: false, shown: 40 });
+  Object.assign(dcs, { id, data: null, rows: {}, sel: '', doc: null, q: '', filter: 'all', place: '', aside: false, shown: 40, want: key || '' });
   navPush();
   dcsShowView(true);
   $('#dcsView').innerHTML = `<div class="card">${dqSkeleton('Opening the documents', 5)}</div>`;
@@ -37778,7 +37859,11 @@ async function dcsReload(keep) {
   }
   if (dcs.id !== id) return;
   dcs.data = r; (r.rows || []).forEach(x => { dcs.rows[x.key] = x; });
+  // Opened by a link to one document: among those set aside if it was, and far enough down the list to show it.
+  const want = dcs.want && (r.index || []).find(x => x.key === dcs.want); dcs.want = '';
+  if (want) { dcs.aside = !!(want.aside && !want.listed); dcs.shown = Math.max(dcs.shown, dcsVisible().findIndex(x => x.key === want.key) + 1); }
   dcsPaintView();
+  if (want) { dcsSelect(want.key); dcsFollow(); return; }
   const v = dcsVisible();
   if (!(keep && dcs.sel && v.some(x => x.key === dcs.sel))) { if (v[0]) dcsSelect(v[0].key); else { dcs.sel = ''; dcs.doc = null; dcsPaintRead(); } }
   dcsFollow();
@@ -38039,12 +38124,12 @@ function dcsPaintRead() {
     `<span class="mx-nav"><button class="mx-ib" type="button" data-dcs="prev" title="The one before"${at > 0 ? '' : ' disabled'}>${mxIco('chevron-l')}</button><span>${at >= 0 ? `${pisN(at + 1)} of ${pisN(v.length)}` : ''}</span>` +
     `<button class="mx-ib" type="button" data-dcs="next" title="The next one"${at >= 0 && at < v.length - 1 ? '' : ' disabled'}>${mxIco('chevron-r')}</button></span></div>` +
     `<h3 class="dcs-title">${dcsFt(d.ext)}<span>${d.name ? (mxPieces(d.name) || '(no name)') : `<span class="dim">${esc((DCS_WHY[d.nameWhy] || DCS_WHY.unreachable)[0])}</span>`}</span></h3>` +
-    `<dl><dt>Where</dt><dd>${place || '<span class="dim">Its folders are not known</span>'}</dd><dt>File</dt><dd>${esc(ft[2])}${d.size != null ? ` · ${dcsKb(d.size)}` : ''}${esc(readNote)}</dd></dl></header>` +
+    `<dl><dt>Where</dt><dd>${place || '<span class="dim">Its folders are not known</span>'}</dd><dt>File</dt><dd>${esc(ft[2])}${d.size != null ? ` · ${dcsKb(d.size)}` : ''}${esc(readNote)}</dd>${mxLinks(d.portalLink, d.web, where, 'dcs')}</dl></header>` +
     (s.kind === 'sharepoint' ? dcsLabBox(d, where, s.labels !== false) : '') +
     (d.error ? mxFailed(DCS_WHY.unreachable, d.error) : mxSeen(d.found, 'document', unread)) +
     `</div><footer>${aside}<p>${mxIco('lock')}Only what is shown here is kept: its name and folders with the personal data cut out, and what was found where. Nothing of its text is kept, and ${esc(where)} is not asked for it to show this.</p>` +
     `<div class="mx-acts"><button class="mx-gh" type="button" data-dcs="not-pii"${d.error ? ' disabled' : ''}>${mxIco('slash')}Not personal data</button>` +
-    (d.web ? `<a class="mx-gh" href="${esc(d.web)}" target="_blank" rel="noopener noreferrer">${mxIco('external')}Open in ${esc(where)}</a>` : '') + '</div></footer></article>';
+    '</div></footer></article>';
 }
 /** After something about a document changed (set aside, brought back, a label said not needed): the numbers, the list, it. */
 async function dcsAfterChange(row) {
