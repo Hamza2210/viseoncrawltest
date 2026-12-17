@@ -11360,6 +11360,12 @@ html.cc-landing .ccs button.dsx-osc.ccs-orb { visibility: hidden; animation: non
               <p class="hint" id="schPiiBodyHint"></p>
             </div>
 
+            <!-- A SharePoint or Box source's PII sweep, connected on the PII sweep tab (schDocLoad). -->
+            <div id="schDocWrap" style="display:none;">
+              <p class="hint schd-hint">Choose the SharePoint or Box source to sweep. Each time, it reads the documents added or changed since its last sweep, as Sweep now does, and what it finds is on the PII sweep tab.</p>
+              <div id="schDocList" class="schd"></div>
+            </div>
+
             <div id="schWatchWrap" style="display:none;">
               <p class="hint" style="margin:12px 0 0;">Checks your sources are still <strong>loading</strong>, without assessing anything: the row count, the column list and the newest event time, from catalog metadata only. No rows are read and no score is produced, so it is cheap enough to run hourly. A source that stops loading, loses rows, changes columns or becomes unreachable opens an incident.</p>
             </div>
@@ -34855,14 +34861,15 @@ function buildGuides() {
   G.push({
     id: 'schedules', cat: 'Automate', icon: 'calendar', tint: '#818cf8',
     title: 'Schedule assessments', sub: 'Run checks automatically, see how every run went, and pause, edit or delete them',
-    keywords: 'schedule schedules recurring daily weekly monthly hourly cron rate timezone pause resume edit delete next runs river lane clash busy hour tag source monitoring agent automate dataset assessed connection',
+    keywords: 'schedule schedules recurring daily weekly monthly hourly cron rate timezone pause resume edit delete next runs river lane clash busy hour tag source monitoring agent automate dataset assessed connection sharepoint onedrive box documents pii sweep',
     open: { tab: 'schedules', label: 'Open Schedules' },
     sections: [
       { h: 'What you can schedule', body: list(
           Q ? `<b>This app's tables</b>, all of them or a chosen few` : null,
           `<b>Any source dataset already assessed</b>: a warehouse, database, cloud storage or on-premises source, run with the connection it was assessed with`,
           `<b>Every dataset with a tag</b>, in one task`,
-          `<b>Source monitoring only</b>, which checks sources are still loading without assessing them`) },
+          `<b>Source monitoring only</b>, which checks sources are still loading without assessing them`,
+          ADMIN ? `<b>A PII sweep of SharePoint or Box documents</b>, of a source connected on the ${go('piisweep', 'PII sweep')} tab` : null) },
       { h: 'Read the river', body:
           p(`Each schedule has a lane across the week. Left of the line marked <b>now</b> is each time it ran, with how that went; right of it, each time it will run. The strip above says what runs next and how the last seven days went.`) +
           table(['On a lane', 'What it means'], [
@@ -34881,7 +34888,8 @@ function buildGuides() {
                 `Under ${ui('When')}, choose ${ui('Every day')}, ${ui('Some days')} and which, ${ui('Monthly')} on a date, ${ui('Every few hours')}, or ${ui('Custom')} for a 6-field EventBridge cron or a rate.`,
                 `Set the time and its timezone. It runs at that time in that zone; the river shows it in your own time.`,
                 `Under ${ui('Assess')}, pick what to run.${Q ? ` For app tables, ${ui('Choose tables…')} or leave it on all tables, and optionally set a sample size.` : ''}`,
-                `For a source, choose its type, then the dataset: every one of that type assessed here is listed. It runs with the connection it was assessed with, so there is nothing to type. A dataset that is not there yet is assessed once from ${go('upload', 'Data source')} under Assess first, with a saved connection. SharePoint and on-premises files are the exception: for those, choose a ${ui('Saved connection')}, press ${ui('Apply')} and say where the file is.`,
+                `For a source, choose its type, then the dataset: every one of that type assessed here is listed. It runs with the connection it was assessed with, so there is nothing to type. A dataset that is not there yet is assessed once from ${go('upload', 'Data source')} under Assess first, with a saved connection. A SharePoint or OneDrive file is chosen the same way; one assessed long ago says to assess it once more from its form first. On-premises files are the exception: for those, choose a ${ui('Saved connection')}, press ${ui('Apply')} and say where the file is.`,
+                ADMIN ? `For a PII sweep of documents, choose ${ui('PII sweep of SharePoint or Box documents')}, then the source. Each time, it reads the documents added or changed since the source's last sweep, as ${ui('Sweep now')} does, and what it finds is on the ${go('piisweep', 'PII sweep')} tab.` : null,
                 `${ui('PII sweep checked against')} picks the regulator whose rules its datasets' sweeps are checked against, or keeps each dataset's own. For a dataset or a tag, saving sets it for each dataset, wherever it is assessed; an app's tables are checked against it each time it runs.`,
                 `Name it, or keep the name it offers.`,
                 `Check the summary on the right, its next runs, and its week beside the other schedules: an amber edge marks an hour in which three or more would start. Then press ${ui('Save schedule')}.`) +
@@ -34916,6 +34924,7 @@ function buildGuides() {
           `A <b>tag schedule</b> captures its datasets when you save it. Re-save it after tagging more.`,
           `A run is put on a lane by when it started and what it assessed. The river reads the newest 500 runs; a time older than those shows as not known rather than missed.`,
           `A <b>source-monitoring schedule</b> rebuilds its list every time it fires, so new datasets are picked up automatically.`,
+          ADMIN ? `A <b>PII sweep of SharePoint or Box</b> runs at its own times, whether or not the source is also swept each night. Only an admin can make, change, pause or delete one, and disconnecting the source removes it.` : null,
           `An assessment starts on a fast worker, under way in seconds. One that needs more than 15 minutes, or more memory, moves to a full worker, which carries on from where it got to; the run says so. A source on an internal network is always assessed on a full worker.`,
           (Q || ADMIN) ? `An <b>on-premises</b> schedule fires into its agent's queue. If the agent is offline at the time, the job waits for it rather than failing.` : null) },
     ],
@@ -37695,7 +37704,7 @@ function dcsStateChip(s) {
   if (st.state === 'queued') return '<span class="mx-state run"><i></i>Waiting for a worker</span>';
   if (st.state === 'running') return `<span class="mx-state run"><i></i>${st.stopping ? 'Stopping' : 'Sweeping'}</span>`;
   if (st.state === 'failed') return `<span class="mx-state bad">${mxIco('alert')}Sweep failed</span>`;
-  if (s.nightError) return `<span class="mx-state bad">${mxIco('alert')}Last night's sweep did not start</span>`;
+  if (s.nightError) return `<span class="mx-state bad">${mxIco('alert')}The last scheduled sweep did not start</span>`;
   return s.swept ? `<span class="mx-state">${mxIco('tick')}Swept</span>` : '<span class="mx-state">Not swept yet</span>';
 }
 /** A row's label, as a chip: what it should carry, what it does, or why there is none. */
@@ -37944,7 +37953,7 @@ function dcsPaintHead() {
   } else if (st.state === 'cancelled') {
     b.push(`<div class="mx-banner run">${mxIco('slash')}<div><b>The last sweep was stopped</b>What it read before it stopped is here; the rest is read at the next sweep.</div></div>`);
   }
-  if (s.nightError) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>Last night's sweep did not start</b>${esc(s.nightError.message || '')}</div></div>`);
+  if (s.nightError) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The last scheduled sweep did not start</b>${esc(s.nightError.message || '')}</div></div>`);
   const ll = (dcs.data || {}).labelList || {};
   if (s.kind === 'sharepoint' && s.labels && ll.ok === false) b.push(`<div class="mx-banner">${dcsIco('tag')}<div><b>The sensitivity labels could not be read, so none is recommended</b>${esc(ll.message || '')}</div></div>`);
   // Labels are read, and none of them is anyone's choice or known by its name: nothing can be recommended.
@@ -44281,6 +44290,7 @@ function switchTab(name) {
     buildTzSelect();              // ~400 zones; built once, and BEFORE the form is reset so the
                                   // reset's timezone assignment has options to match against
     buildSchedKindSelect();       // likewise before the reset, so its `.value =` repaints the button
+    schDocCan();                  // a sweep of SharePoint or Box is offered to those who may make one
     $('#schCtx').textContent = APP_ID
       ? scopeCtxLabel() : 'Open from inside a Qlik app to schedule its checks.';
     schForm(false, { keep: true });
@@ -45708,10 +45718,10 @@ function collectSchedSource() {
 // ---- A source schedule names a dataset already assessed ----
 // It runs that dataset with the connection it was assessed with (the API rebuilds it, as Re-run does), so the form
 // asks for no connection: a dataset is assessed by hand once, from Data source, and can be scheduled from then on.
-// SharePoint and on-premises files are the exception: their schedules still say where the file is and which saved
-// connection reads it (an on-premises file's run records nothing that can be run again; a SharePoint file's run keeps
-// its drive and item ids since 27 Nov 2026, which Re-run and webhooks use, but its schedules have kept their link).
-const SCH_MANUAL_KINDS = new Set(['sharepoint', 'agentfile']);
+// On-premises files are the exception: their schedules still say where the file is and which saved connection reads
+// it, as an on-premises file's run records nothing that can be run again. A SharePoint file is chosen as any other: its
+// runs keep its drive and item ids (since 27 Nov 2026), which its schedule reads it by, as Re-run does.
+const SCH_MANUAL_KINDS = new Set(['agentfile']);
 const schDs = { kind: '', list: null, err: '', picked: '', missing: '', q: '', seq: 0 };
 let _schDsAgents = {};                                   // agent id -> its name, for "Runs on"
 /** The kind's datasets, with `want` chosen (an edited schedule's dataset). A new schedule ('') has the only one there is
@@ -45781,6 +45791,107 @@ function schDsPaint() {
     (n > 6 ? `<input type="search" class="schd-q" placeholder="Find a dataset" aria-label="Find a dataset" value="${esc(schDs.q)}">` : '') +
     `<div class="schd-list" role="radiogroup" aria-label="${esc(label)} datasets"></div>`;
   schDsPaintList();
+}
+// ---- A SharePoint or Box source's PII sweep, on a schedule (doc-sweep) ----
+// The sources are the PII sweep tab's own, connected there by an org admin, so the kind is offered only to someone who can
+// see them; the API refuses anyone else. A fire sweeps what changed since the source's last sweep, as its Sweep now does,
+// whatever the source's own nightly setting.
+const schDoc = { can: null, app: '', list: null, err: '', picked: '', missing: '', seq: 0 };
+const SCH_DOC_LABEL = 'PII sweep of SharePoint or Box documents';
+/** The kind's entry in the form, put in (after Source monitoring) or taken out. */
+function schDocOpt(on) {
+  const sel = $('#schSourceKind'); if (!sel) return null;
+  let o = sel.querySelector('option[value="doc-sweep"]');
+  if (on && !o) {
+    o = document.createElement('option'); o.value = 'doc-sweep'; o.textContent = SCH_DOC_LABEL;
+    const after = sel.querySelector('option[value="source-watch"]');
+    sel.insertBefore(o, after ? after.nextSibling : sel.firstChild);
+  } else if (!on && o) {
+    if (sel.value === 'doc-sweep') { o.remove(); sel.value = sel.options[0] ? sel.options[0].value : ''; schSourceUI(); }
+    else o.remove();
+    o = null;
+  }
+  return o;
+}
+/** Whether this person may schedule a document sweep here: asked once per app, on opening Schedules. */
+async function schDocCan() {
+  if (!APP_ID || !PORTAL) { schDoc.can = false; schDocOpt(false); return; }
+  if (schDoc.app === APP_ID && schDoc.can !== null) { schDocOpt(schDoc.can); return; }
+  schDoc.app = APP_ID;
+  try {
+    const r = await dcsApi({ action: 'list' });
+    schDoc.can = !!(r && r.canSee);
+  } catch (e) { schDoc.can = null; schDoc.app = ''; }  // asked again next time
+  schDocOpt(!!schDoc.can);
+}
+/** The sources, with `want` chosen (an edited schedule's). A new schedule ('') has the only one there is chosen for it. */
+async function schDocLoad(want) {
+  const seq = ++schDoc.seq;
+  Object.assign(schDoc, { list: null, err: '', picked: want || '', missing: '' });
+  schDocPaint();
+  let r;
+  try { r = await dcsApi({ action: 'list' }); }
+  catch (e) {
+    if (seq === schDoc.seq) { schDoc.list = []; schDoc.err = e.message; schDocPaint(); }
+    return;
+  }
+  if (seq !== schDoc.seq) return;
+  schDoc.can = !!(r && r.canSee); schDoc.app = APP_ID;
+  schDoc.list = schDoc.can ? (r.sources || []) : [];
+  if (!schDoc.can) schDoc.err = 'Only an admin can schedule a sweep of SharePoint or Box.';
+  if (schDoc.picked && !schDoc.list.some(s => s.id === schDoc.picked)) { schDoc.missing = schDoc.picked; schDoc.picked = ''; }
+  if (want === '' && !schDoc.picked && schDoc.list.length === 1) schDoc.picked = schDoc.list[0].id;
+  schDocPaint();
+  renderSchedulePreview();
+}
+function _schDocRow(s) {
+  const on = s.id === schDoc.picked;
+  const also = (schx.list || []).filter(o => o.name !== schEditingName && o.docSourceId === s.id).map(o => o.label);
+  const meta = [s.swept && s.swept.finished_at ? `Swept ${mxWhen(s.swept.finished_at)}` : 'Not swept yet',
+    s.schedule === 'nightly' && 'also swept each night at 02:00 UTC',
+    also.length && `Already scheduled by ${also.join(', ')}`].filter(Boolean).join(' · ');
+  return `<button type="button" class="schd-row${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-schdoc="${esc(s.id)}">` +
+    `<span class="schd-ic" aria-hidden="true">${dcsLogo(s.kind)}</span>` +
+    `<span class="schd-main"><b>${esc(DCS_NAME[s.kind] || s.kindName || s.kind)}</b><code>${esc(dcsWhere(s))}</code><small>${esc(meta)}</small></span>` +
+    `<span></span><span class="schd-tick" aria-hidden="true"></span></button>`;
+}
+function schDocPaint() {
+  const host = $('#schDocList'); if (!host) return;
+  if (schDoc.list === null) { host.innerHTML = dqSkeleton('Finding the SharePoint and Box sources', 2); return; }
+  if (schDoc.err) { host.innerHTML = `<p class="schd-empty err">${esc(schDoc.err)}</p>`; return; }
+  const gone = schDoc.missing ? `<p class="schd-gone">The source this schedule swept is not connected any more. Choose the one it sweeps now.</p>` : '';
+  if (!schDoc.list.length) {
+    host.innerHTML = gone + `<div class="schd-empty"><b>No SharePoint or Box sources yet</b>` +
+      `<span>Connect SharePoint or Box on the <b>PII sweep</b> tab first, and it appears here.</span>` +
+      `<button type="button" class="btn-sm" data-schdoc-go>Open PII sweep</button></div>`;
+    return;
+  }
+  host.innerHTML = gone + `<div class="schd-list" role="radiogroup" aria-label="SharePoint and Box sources">${schDoc.list.map(_schDocRow).join('')}</div>`;
+}
+if ($('#schDocList')) {
+  const host = $('#schDocList');
+  host.addEventListener('click', e => {
+    if (e.target.closest('[data-schdoc-go]')) { schForm(false); switchTab('piisweep'); return; }
+    const b = e.target.closest('[data-schdoc]');
+    if (!b) return;
+    schDoc.picked = b.dataset.schdoc;
+    schDoc.missing = '';
+    host.querySelectorAll('.schd-row').forEach(r => {
+      const on = r === b;
+      r.classList.toggle('on', on);
+      r.setAttribute('aria-checked', String(on));
+    });
+    const gone = host.querySelector('.schd-gone'); if (gone) gone.remove();
+    renderSchedulePreview();
+  });
+  host.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const rows = [...host.querySelectorAll('.schd-row')], i = rows.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    if (next) next.focus();
+  });
 }
 // ---- New rows only, where a dataset's schedule is made ----
 // It is the dataset's own setting (dq/new_rows.py; the Actions menu's New rows only… sets the same), so it is read for
@@ -45876,8 +45987,8 @@ if ($('#schDsList')) {
 function schBodyUI() {
   const wrap = $('#schPiiBodyWrap'), sel = $('#schPiiBody'), hint = $('#schPiiBodyHint'); if (!wrap || !sel) return;
   const kind = ($('#schSourceKind') && $('#schSourceKind').value) || 'qlik';
-  wrap.style.display = kind === 'source-watch' ? 'none' : '';
-  const one = kind !== 'qlik' && kind !== 'tag' && !SCH_MANUAL_KINDS.has(kind);
+  wrap.style.display = kind === 'source-watch' || kind === 'doc-sweep' ? 'none' : '';
+  const one = kind !== 'qlik' && kind !== 'tag' && kind !== 'doc-sweep' && !SCH_MANUAL_KINDS.has(kind);
   const d = one ? (schDs.list || []).find(x => x.key === schDs.picked) : null;
   sel.options[0].textContent = d ? `Keep its own (${d.body && d.body !== 'general' ? SRC_BODY_L[d.body] : 'no governing body'})` : "Keep each dataset's own";
   hint.textContent = kind === 'tag' ? 'Choosing one sets it for every dataset this tag assesses, wherever each is assessed.'
@@ -45890,14 +46001,17 @@ function schSourceUI(want) {
   const qlik = kind === 'qlik';
   const tag = kind === 'tag';
   const watch = kind === 'source-watch';        // metadata monitoring: no connector form at all
-  const pick = !(qlik || tag || watch) && !SCH_MANUAL_KINDS.has(kind);
+  const doc = kind === 'doc-sweep';             // a SharePoint or Box source's PII sweep: which source, nothing else
+  const pick = !(qlik || tag || watch || doc) && !SCH_MANUAL_KINDS.has(kind);
   if ($('#schQlikFields')) $('#schQlikFields').style.display = qlik ? '' : 'none';
-  if ($('#schSourceWrap')) $('#schSourceWrap').style.display = (qlik || tag || watch) ? 'none' : 'block';
+  if ($('#schSourceWrap')) $('#schSourceWrap').style.display = (qlik || tag || watch || doc) ? 'none' : 'block';
+  if ($('#schDocWrap')) $('#schDocWrap').style.display = doc ? 'block' : 'none';
   if ($('#schDsWrap')) $('#schDsWrap').style.display = pick ? '' : 'none';
   if ($('#schManualWrap')) $('#schManualWrap').style.display = pick ? 'none' : '';
   if ($('#schTagWrap')) $('#schTagWrap').style.display = tag ? 'block' : 'none';
   if ($('#schWatchWrap')) $('#schWatchWrap').style.display = watch ? 'block' : 'none';
   if (tag) populateSchTags();
+  else if (doc) schDocLoad(typeof want === 'string' || want === null ? want : '');
   else if (pick) schDsLoad(kind, typeof want === 'string' || want === null ? want : '');
   else if (!qlik && !watch) renderSchedSourceFields(kind);
 }
@@ -46712,7 +46826,7 @@ async function saveSchedule() {
   if (schEditingName) body.name = schEditingName;
   // The governing body its datasets' PII sweeps are checked against: left alone, each dataset keeps its own.
   const pb = ($('#schPiiBody') && $('#schPiiBody').value) || '';
-  if (pb && kind !== 'source-watch') body.pii_body = pb;
+  if (pb && kind !== 'source-watch' && kind !== 'doc-sweep') body.pii_body = pb;
 
   if (kind === 'qlik') {
     if (!BEARER) { schBanner('err', 'No Qlik API key configured - set it in the extension settings.'); return; }
@@ -46727,6 +46841,14 @@ async function saveSchedule() {
   } else if (kind === 'source-watch') {
     // Nothing to collect: the server builds the target list from every dataset in this
     // workspace that has a saved credential profile.
+  } else if (kind === 'doc-sweep') {
+    if (!schDoc.picked) {
+      schBanner('err', (schDoc.list || []).length ? 'Choose the SharePoint or Box source it sweeps.'
+        : 'There is no SharePoint or Box source to sweep yet. Connect one on the PII sweep tab first.');
+      schFormGo('assess');
+      return;
+    }
+    body.doc_source_id = schDoc.picked;
   } else if (!SCH_MANUAL_KINDS.has(kind)) {
     // A dataset already assessed, run with the connection it was assessed with: only which one is sent.
     if (!schDs.picked) {
@@ -47145,7 +47267,10 @@ function _tzClose() {
 // Every existing read and write of #schSourceKind.value therefore keeps working as written.
 // These two are not data sources, so they have no brand mark of their own.
 const SCHED_KIND_ICON = { tag: '🏷️', 'source-watch': '👁️', reconcile: '⚖️' };
-function schedKindIcon(v) { return `<span class="skc-ic">${SCHED_KIND_ICON[v] || srcIcon(v)}</span>`; }
+function schedKindIcon(v) {
+  if (v === 'doc-sweep') return '<span class="skc-ic"><svg class="ic" style="width:15px;height:15px" aria-hidden="true"><use href="#i-pii"/></svg></span>';
+  return `<span class="skc-ic">${SCHED_KIND_ICON[v] || srcIcon(v)}</span>`;
+}
 
 function buildSchedKindSelect() {
   const sel = $('#schSourceKind'), combo = $('#schKindCombo');
@@ -47360,7 +47485,7 @@ const SCH_GLYPH = { ok: '<path d="M8.6 12.4l2.2 2.2 4.6-4.8"/>', gate: '<path d=
 const SCH_OUT_TXT = { ok: 'Passed', gate: 'Gate failed', bad: 'Failed', going: 'Running', none: 'No run recorded',
                       cxl: 'Cancelled', ran: 'Ran', unk: 'Not known', due: 'To come' };
 // Kinds that fire without leaving an assessment run behind: what they find opens an incident.
-const SCH_NO_RUNS = new Set(['source-watch', 'reconcile', 'pii-sweep']);
+const SCH_NO_RUNS = new Set(['source-watch', 'reconcile', 'pii-sweep', 'doc-sweep']);
 const SCH_FILE_FMTS = new Set(['csv', 'tsv', 'txt', 'parquet', 'json', 'jsonl', 'ndjson', 'xlsx', 'xlsm', 'xls', 'avro', 'orc', 'qvd', 'delta']);
 const schx = { list: [], runs: [], runsFrom: 0, histOk: false, view: 'week', shift: 0, lanes: [], clashes: [], win: null, anchor: null };
 try { const v = localStorage.getItem('dq.sch.view'); if (['day', 'week', 'month'].includes(v)) schx.view = v; } catch (e) {}
@@ -47472,6 +47597,7 @@ function _schWhat(s) {
   if (k === 'tag') return `Datasets tagged ${s.tag || s.sourceSummary || '-'}` + (Array.isArray(s.members) ? ` · ${s.members.length}` : '');
   if (k === 'source-watch') return 'Source monitoring';
   if (k === 'reconcile') return 'Reconcile' + (s.sourceSummary ? ` · ${s.sourceSummary}` : '');
+  if (k === 'doc-sweep') return 'PII sweep' + (s.sourceSummary ? ` · ${s.sourceSummary}` : '');
   if (k === 'qlik') return "This app's tables" + ((s.tables || []).length ? ` · ${s.tables.length}` : '');
   return (SOURCE_LABEL[k] || k) + (s.sourceSummary ? ` · ${s.sourceSummary}` : '');
 }
@@ -47486,6 +47612,7 @@ function _schSrcHtml(s) {
   if (k === 'source-watch') return `<span class="ds-tag" style="cursor:default">${SCHED_KIND_ICON['source-watch']} Source monitoring</span>`;
   // A watched pair, set from the Reconcile tab; its Edit opens the pair there.
   if (k === 'reconcile') return `<span class="ds-tag" style="cursor:default">${SCHED_KIND_ICON.reconcile} Reconcile</span>` + detail(s.sourceSummary || '');
+  if (k === 'doc-sweep') return `<span class="ds-tag" style="cursor:default">${schedKindIcon('doc-sweep')}PII sweep</span>` + detail(s.sourceSummary ? `${s.sourceSummary} documents` : '');
   if (k !== 'qlik') return sourceChip(k) + detail(s.sourceSummary || '');
   return sourceChip('qlik') + detail((s.tables && s.tables.length) ? `${s.tables.length} table${s.tables.length === 1 ? '' : 's'}` : 'All tables');
 }
@@ -47751,6 +47878,7 @@ function schFireCard(i, t) {
     body = `<p>${esc(_schWhenLong(t, s.timezone))}</p><p class="mut">${k === 'source-watch'
       ? 'Source monitoring checks the sources here. It leaves no run to show; a source that has stopped loading opens an incident.'
       : k === 'reconcile' ? 'The pair is reconciled here. A difference over its tolerance opens an incident.'
+      : k === 'doc-sweep' ? 'The documents are swept here. What it finds is on the PII sweep tab.'
       : 'It fired here. This kind of schedule leaves no run to show.'}</p>`;
   } else {
     body = `<p>${esc(_schWhenLong(t, s.timezone))}</p><p class="mut">Whether it ran is not known here: this page reads the newest ${SCH_HIST_LIMIT} runs, and this is older.</p>`;
@@ -47769,12 +47897,14 @@ function schLaneCard(i) {
   }).join('')}</div>` : '';
   const k = s.sourceKind || 'qlik';
   const covers = k === 'reconcile' ? `Reconcile${s.sourceSummary ? ' · ' + s.sourceSummary : ''}`
+    : k === 'doc-sweep' ? `PII sweep of ${s.sourceSummary || 'SharePoint or Box'} documents`
     : k === 'tag' ? `Datasets tagged ${s.tag || '-'}` + (Array.isArray(s.members) ? ` (${s.members.length})` : '')
     : (k !== 'qlik') ? `${SOURCE_LABEL[k] || k}${s.sourceSummary ? ' · ' + s.sourceSummary : ''}`
     : ((s.tables && s.tables.length) ? s.tables.join(', ') : 'All tables');
   // What the schedule will actually do. Older schedules may still carry a stored address from
   // when the form asked for one; it is shown because it IS still what those runs will use.
-  const alerts = s.email ? 'Dataset owner, else ' + s.email : 'Dataset owner, else whoever submitted it';
+  const alerts = k === 'doc-sweep' ? 'What it finds is on the PII sweep tab'
+    : s.email ? 'Dataset owner, else ' + s.email : 'Dataset owner, else whoever submitted it';
   return _schCardHead(l, '')
     + `<p>${esc(cronHuman(s.cron))} · ${esc(s.timezone || 'UTC')}</p>`
     + `<div class="sched-src">${_schSrcHtml(s)}</div>`
@@ -47876,7 +48006,11 @@ function _schFormSched() {
     const t = (typeof tagRunTags === 'function' ? tagRunTags() : []).find(x => x.tag === s.tag);
     if (t) s.members = new Array(t.total).fill('');
   }
-  if (kind !== 'qlik' && kind !== 'tag' && kind !== 'source-watch' && !SCH_MANUAL_KINDS.has(kind)) {
+  if (kind === 'doc-sweep') {
+    const d = (schDoc.list || []).find(x => x.id === schDoc.picked);
+    s.sourceSummary = d ? (DCS_NAME[d.kind] || d.kindName || '') : '';
+    s.docSourceId = schDoc.picked || null;
+  } else if (kind !== 'qlik' && kind !== 'tag' && kind !== 'source-watch' && !SCH_MANUAL_KINDS.has(kind)) {
     const d = (schDs.list || []).find(x => x.key === schDs.picked);
     s.sourceSummary = d ? d.name : '';
     s.datasetKey = schDs.picked || null;
@@ -47900,20 +48034,24 @@ function renderSchedulePreview() {
   const whenTxt = !cron ? (mode === 'weekly' ? 'Choose a day' : 'Enter an expression') : ok ? cronHuman(cron) : cron;
   // What it covers, for the Assess row and the summary.
   const what = k === 'qlik' ? "This app's tables" : k === 'tag' ? (s.tag ? `Datasets tagged ${s.tag}` : 'Datasets with a tag')
-    : k === 'source-watch' ? 'Source monitoring' : (SOURCE_LABEL[k] || k);
-  const pb = k === 'source-watch' ? '' : (($('#schPiiBody') && $('#schPiiBody').value) || '');
+    : k === 'source-watch' ? 'Source monitoring' : k === 'doc-sweep' ? 'PII sweep' : (SOURCE_LABEL[k] || k);
+  const pb = k === 'source-watch' || k === 'doc-sweep' ? '' : (($('#schPiiBody') && $('#schPiiBody').value) || '');
   const nrv = schNr.r && $('#schNrWrap') && !$('#schNrWrap').hidden ? ($('#schNr').value || '') : '';
-  const tell = (k === 'source-watch' ? 'an incident when a source stops loading' : "owners told if one fails") +
+  const tell = (k === 'source-watch' ? 'an incident when a source stops loading' : k === 'doc-sweep' ? 'what it finds on the PII sweep tab'
+    : "owners told if one fails") +
     (pb ? ` · PII checked against ${pb === 'general' ? 'no governing body' : SRC_BODY_L[pb]}` : '') + (nrv ? ` · new rows only, by ${nrv}` : '');
   const subj = k === 'tag' && s.tag ? (Array.isArray(s.members) ? (s.members.length === 1 ? `The one dataset tagged ${s.tag}` : `The ${s.members.length} datasets tagged ${s.tag}`) : `The datasets tagged ${s.tag}`)
     : k === 'qlik' ? (schSelected.length ? `${schSelected.length} of this app's tables` : "All of this app's tables")
-    : k === 'source-watch' ? 'Every monitored source' : `${what}${s.sourceSummary ? ' ' + s.sourceSummary : ''}`;
+    : k === 'source-watch' ? 'Every monitored source'
+    : k === 'doc-sweep' ? `The ${s.sourceSummary || 'SharePoint or Box'} documents added or changed`
+    : `${what}${s.sourceSummary ? ' ' + s.sourceSummary : ''}`;
   host.innerHTML = `<b>${esc(whenTxt)}${ok && !isRate ? ', ' + esc(city) : ''}</b><span>${esc(subj)} · ${esc(tell)}</span>`;
   // A name it can be given, until it is given one.
   const lab = $('#schLabel');
   if (lab) lab.placeholder = (k === 'tag' && s.tag ? s.tag.charAt(0).toUpperCase() + s.tag.slice(1)
     : k === 'qlik' ? (schSelected.length === 1 ? schSelected[0] : 'App tables')
-    : k === 'source-watch' ? 'Source monitoring' : (s.sourceSummary ? s.sourceSummary.split('.').pop() : what))
+    : k === 'source-watch' ? 'Source monitoring' : k === 'doc-sweep' ? `${s.sourceSummary || 'Documents'} PII sweep`
+    : (s.sourceSummary ? s.sourceSummary.split('.').pop() : what))
     + (ok ? ', ' + cronHuman(cron).charAt(0).toLowerCase() + cronHuman(cron).slice(1) : '');
   // Its next runs, in its own zone, and in the reader's too when that differs.
   const nr = $('#schNextRuns');
@@ -48037,6 +48175,14 @@ function _schFormOf(cron) {
   return null;
 }
 function editSchedule(s) {
+  if (s.sourceKind === 'doc-sweep') {
+    // Only an admin may change a sweep of documents (the API says the same); anyone else is told, not shown a form.
+    if (schDoc.can === false) {
+      dqAlert('Only an admin can change a sweep of SharePoint or Box documents.', { title: 'Only an admin' });
+      return;
+    }
+    schDocOpt(true);
+  }
   resetScheduleForm();
   schEditingName = s.name;
   $('#schFormTitle').textContent = 'Edit schedule';
@@ -48057,8 +48203,9 @@ function editSchedule(s) {
   if ($('#schSourceKind')) $('#schSourceKind').value = kind;
   // A Qlik app schedule carries its body; a dataset or tag schedule keeps its datasets' own.
   if ($('#schPiiBody')) $('#schPiiBody').value = s.piiBody || '';
-  const manual = SCH_MANUAL_KINDS.has(kind), source = !(kind === 'qlik' || kind === 'tag' || kind === 'source-watch');
-  schSourceUI(source && !manual ? (s.datasetKey || null) : undefined);
+  const doc = kind === 'doc-sweep';
+  const manual = SCH_MANUAL_KINDS.has(kind), source = !(kind === 'qlik' || kind === 'tag' || kind === 'source-watch' || doc);
+  schSourceUI(doc ? (s.docSourceId || null) : source && !manual ? (s.datasetKey || null) : undefined);
   if (source && !manual && $('#schDsSample')) $('#schDsSample').value = s.sampleRows || '';
   if (kind === 'qlik') {
     schSelected = (s.tables || []).slice();   // preserve the schedule's table selection
