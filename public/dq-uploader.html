@@ -37693,7 +37693,7 @@ const dcsWhen = s => `${(s || {}).swept && s.swept.finished_at ? `swept ${mxWhen
 function dcsStateChip(s) {
   const st = (s || {}).sweep || {};
   if (st.state === 'queued') return '<span class="mx-state run"><i></i>Waiting for a worker</span>';
-  if (st.state === 'running') return '<span class="mx-state run"><i></i>Sweeping</span>';
+  if (st.state === 'running') return `<span class="mx-state run"><i></i>${st.stopping ? 'Stopping' : 'Sweeping'}</span>`;
   if (st.state === 'failed') return `<span class="mx-state bad">${mxIco('alert')}Sweep failed</span>`;
   if (s.nightError) return `<span class="mx-state bad">${mxIco('alert')}Last night's sweep did not start</span>`;
   return s.swept ? `<span class="mx-state">${mxIco('tick')}Swept</span>` : '<span class="mx-state">Not swept yet</span>';
@@ -37822,7 +37822,15 @@ document.addEventListener('click', e => {
   else if (act === 'not-needed') dcsNotNeeded();
   else if (act === 'label-restore') dcsLabelRestore();
   else if (act === 'sweep') dcsSweepNow();
-  else if (act === 'cancel') dcsApi({ action: 'cancel', source_id: dcs.id }).then(() => dcsFollow()).catch(() => {});
+  else if (act === 'cancel') {
+    // Said at once: the worker stops within seconds, and until then the sweep says it is stopping.
+    t.disabled = true;
+    dcsApi({ action: 'cancel', source_id: dcs.id }).then(r => {
+      const s = (dcs.data || {}).source;
+      if (r && r.ok && s && s.sweep) { s.sweep.stopping = true; dcsPaintHead(); }
+      dcsFollow();
+    }).catch(() => { t.disabled = false; });
+  }
   else if (act === 'change') dcsConnect(null, ((dcs.data || {}).source) || null);
   else if (act === 'disconnect') dcsDisconnect();
   else if (act === 'retry') dcsReload();
@@ -37917,7 +37925,8 @@ function dcsPaintHead() {
   const st = s.sweep || {}, busy = dcsBusy(s), name = DCS_NAME[s.kind] || s.kindName;
   $('#dcsHead').innerHTML = `<button class="mx-back" type="button" data-dcs="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb ol">${dcsLogo(s.kind)}</span>` +
     `<div class="mx-id"><h3>${esc(name)}</h3><small>${esc(dcsWhere(s))} · ${esc(dcsWhen(s))}</small></div>${dcsStateChip(s)}<span class="mx-acts">` +
-    (busy ? `<button class="mx-gh" type="button" data-dcs="cancel">${mxIco('slash')}Stop the sweep</button>`
+    (busy ? (st.stopping ? `<button class="mx-gh" type="button" disabled>${mxIco('slash')}Stopping</button>`
+      : `<button class="mx-gh" type="button" data-dcs="cancel">${mxIco('slash')}Stop the sweep</button>`)
       : `<button class="mx-gh" type="button" data-dcs="sweep">${mxIco('refresh')}Sweep now</button>`) +
     `<button class="mx-gh" type="button" data-dcs="change">${dcsIco('folder')}Change what is swept</button>` +
     `<button class="mx-gh danger" type="button" data-dcs="disconnect">${mxIco('trash')}Disconnect</button></span>`;
@@ -37925,10 +37934,11 @@ function dcsPaintHead() {
   if (busy) {
     const n = st.phase === 'reading' || st.phase === 'labels' ? st.read : st.found, of = st.phase === 'reading' ? st.of : null;
     const pct = n && of ? Math.max(3, Math.min(100, Math.round(100 * n / of))) : 3;
-    const what = st.state === 'queued' ? 'Waiting for a worker' : { listing: 'Listing the documents', reading: 'Reading the documents',
+    const what = st.stopping ? 'Stopping' : st.state === 'queued' ? 'Waiting for a worker' : { listing: 'Listing the documents', reading: 'Reading the documents',
       labels: "Reading the documents' labels" }[st.phase] || st.detail || 'Starting';
     b.push(`<div class="mx-banner run" style="${mxPhase()}">${mxIco('clock')}<div><b>${esc(what)}</b>${n != null ? `${pisN(n)}${of ? ` of ${pisN(of)}` : ' found'} so far. ` : ''}` +
-      `You can leave this page: it carries on.<div class="mx-bar"><i style="width:${pct}%"></i></div></div></div>`);
+      (st.stopping ? 'It stops within a few seconds, and what it has read is kept: the next sweep reads the rest.'
+        : 'You can leave this page: it carries on.') + `<div class="mx-bar"><i style="width:${pct}%"></i></div></div></div>`);
   } else if (st.state === 'failed') {
     b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The last sweep did not finish</b>${esc(st.detail || 'The worker did not say why.')}</div></div>`);
   } else if (st.state === 'cancelled') {
