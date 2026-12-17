@@ -5945,6 +5945,10 @@
   .mx-dq p { margin: 0; color: var(--muted); line-height: 1.55; } .mx-dq h5 { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
   .mx-dq label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.45; } .mx-dq label input { margin-top: 2px; accent-color: var(--btn); }
   .mx-dq .dqin { margin: 0; } .mx-dq .mx-dates { margin: 0; }
+  /* the keyword list: one to a line, in a frame of its own height that scrolls */
+  .mx-dq .mxkw-ta { display: block; width: 100%; height: 220px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.6; resize: none; box-sizing: border-box; }
+  .mx-dq .mxkw-ta:focus { border-color: var(--accent); } .mx-dq .mxkw-why { color: var(--err); }
   /* Email policies (mxp-): every mailbox against every policy, a mailbox's own line of that grid, the window the
      policies are chosen in, and an organisation's own written policy read for rules. A number where emails broke a
      policy, a small dot where it is met, nothing where it cannot be told. */
@@ -15563,7 +15567,8 @@ function dqModal(opts) {
     });
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); }
-      else if (e.key === 'Enter' && document.activeElement !== ov.querySelector('.btn-sm')) { e.preventDefault(); onOk(); }
+      else if (e.key === 'Enter' && document.activeElement !== ov.querySelector('.btn-sm')
+        && !(document.activeElement && document.activeElement.tagName === 'TEXTAREA')) { e.preventDefault(); onOk(); }
     }
     document.addEventListener('keydown', onKey, true);
     setTimeout(() => { (input || sel || ov.querySelector('.dq-ok')).focus();
@@ -35447,7 +35452,8 @@ ${HDRS}
             [`Each attachment's size and kind, and what was found in it`, 'The attachment'],
           ]) +
           p(`An open mailbox lists one folder at a time: ${ui('Inbox')} or ${ui('Sent')}, over the list, each with its own numbers. The Inbox is that folder itself: an email filed into another folder, by a rule or by hand, is not read. A mailbox connected before the Inbox could be read is read for what it sends, until you pick ${ui('Inbox')} and press ${ui('Read the Inbox too')}.`) +
-          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, the sender of an email it sent (when they are in your organisation) and your admins can be told by email when an email carried personal data; of one that arrived only your admins are, never whoever wrote it. The notice names the kinds found, never a value. An email is shown by reading it again from Outlook; if it reads differently now, it is not shown at all. Opening one is recorded in the activity log.`) +
+          p(`An open mailbox has ${ui('Sweep a period')}, ${ui('Watch live')} (or ${ui('Stop watching')}) and ${ui('Disconnect')}. While it is watched, it says when the live check last looked, and what the check reads shows without reloading the page: an email with only a name or contact details is counted in the numbers, not listed. If the check has not looked for five minutes, the mailbox says so, and ${ui('Start it again')} carries on from where it got to. While it is watched, the sender of an email it sent (when they are in your organisation) and your admins can be told by email when an email carried personal data; of one that arrived only your admins are, never whoever wrote it. The notice names the kinds found, never a value. An email is shown by reading it again from Outlook; if it reads differently now, it is not shown at all. Opening one is recorded in the activity log.`) +
+          p(`${ui('Keywords')}, over the mailboxes, holds words and phrases of your organisation's own to treat as personal data: a client, a project's code name, an account reference, one to a line. Each is found as a word of its own, whatever its capitals, in a subject, a body, an attachment or a file's name: the email is listed as High, and the words are cut out when it is shown back. A sweep or a live check uses the list as it is when it starts, so sweep again to look for a new one in email already read. What is kept of an email says where a keyword was, never which; the list is shown to admins alone.`) +
           note(`Names, email addresses, phone numbers and postal addresses are in nearly every email, so on their own they do not list one. Personal data in free text is found by pattern, so treat an opened email as redacted to the best of the finder. It reports afterwards: it never stops an email being sent.`) } : null,
       ADMIN ? { h: 'Email policies', body:
           p(`Under ${ui('Email')} the mailboxes stand against the <b>policies</b> your organisation holds its email to: mailboxes down, policies across. A number is how many emails broke a policy, a small dot says the policy is met, and nothing says it cannot be told yet. Press a number to open the mailbox on those emails. Inside a mailbox its own line sits over the list, and an open email says which policies it breaks.`) +
@@ -36540,11 +36546,11 @@ const MX_KINDS = {
   nino: ['NI number', 'high'], iban: ['Bank account (IBAN)', 'high'], bank_account: ['Bank account', 'high'],
   driving_licence: ['Driving licence', 'high'], pan: ['Card number', 'critical'], cvv: ['Card security code', 'critical'],
   passport: ['Passport number', 'critical'], nhs: ['NHS number', 'critical'], ssn: ['US Social Security number', 'critical'],
-  health: ['Health detail', 'critical'], credential: ['Password or key', 'critical'],
+  health: ['Health detail', 'critical'], credential: ['Password or key', 'critical'], keyword: ['Keyword', 'high'],
 };
 const MX_KIND_ICO = { person_name: 'user', email: 'mail', phone: 'phone', address: 'pin', postcode: 'pin', ip: 'globe', geo: 'pin', dob: 'calendar',
   nino: 'idcard', iban: 'bank', bank_account: 'bank', driving_licence: 'idcard', pan: 'card', cvv: 'card', passport: 'passport', nhs: 'idcard',
-  ssn: 'idcard', health: 'heart', credential: 'lock' };
+  ssn: 'idcard', health: 'heart', credential: 'lock', keyword: 'tag' };
 const MX_SEV_L = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', none: 'Nothing counted' };
 const MX_SHAPE = { critical: '<path d="M8 1.2 14.8 8 8 14.8 1.2 8z"/>', high: '<path d="M8 2 14.6 13.6H1.4z"/>',
   medium: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.5"/>', low: '<circle cx="8" cy="8" r="5.8"/>', none: '<circle cx="8" cy="8" r="5.8"/>' };
@@ -36566,6 +36572,7 @@ const MX_ICONS = {
   sent: '<path d="M20.500 3.500 10 14"/><path d="M20.500 3.500 14 20.500l-4-6.500-6.500-4z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.200"/><circle cx="8" cy="17" r="2.200"/>',
   spark: '<path d="M12 3.500l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2z"/>',
+  tag: '<path d="M3.500 12.600V4.500a1 1 0 0 1 1-1h8.100l7.900 7.900a1.500 1.500 0 0 1 0 2.100l-6.900 6.900a1.500 1.500 0 0 1-2.100 0z"/><circle cx="8.200" cy="8.200" r="1.400"/>',
 };
 const mxIco = name => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MX_ICONS[name] || PIS_ICONS[name] || ''}</svg>`;
 const mxShape = sev => `<svg class="mx-shape ${esc(sev || 'none')}" viewBox="0 0 16 16" aria-hidden="true">${MX_SHAPE[sev] || MX_SHAPE.none}</svg>`;
@@ -36651,6 +36658,7 @@ function mxPaintHome() {
     ? `<button class="mx-tile add" type="button" id="mxAdd">${mxIco('plus')}<b>Connect a mailbox</b><small>With your organisation's own Microsoft app. Choose what is read, its Inbox, what it sends, or both, and when: emails already there, or each one as it is sent or arrives.</small></button>` : '';
   card.innerHTML = `<h2>Email <span class="mx-new">New</span></h2>` +
     `<p class="mx-home-p">Personal data in the email a mailbox sends and receives: its subject, its body and what is attached. An email that carried any is shown back to you with it cut out.</p>` +
+    (mx.list.canManage ? `<div class="mxp-acts"><button class="mx-gh" type="button" data-mx="keywords">${mxIco('tag')}Keywords</button></div>` : '') +
     `<div class="mx-tiles">${tiles}${add}</div>`;
 }
 document.addEventListener('click', e => {
@@ -36670,6 +36678,8 @@ document.addEventListener('click', e => {
   else if (act === 'again') mxSweepSame();
   else if (act === 'cancel') mxApi({ action: 'cancel', mailbox_id: mx.id }).catch(() => {});
   else if (act === 'watch') mxWatch(t.dataset.on === '1');
+  else if (act === 'rewatch') mxRewatch();
+  else if (act === 'keywords') mxKeywords();
   else if (act === 'disconnect') mxDisconnect();
   else if (act === 'retry') mxReload();
   else if (act === 'folder') mxFolder(t.dataset.folder);
@@ -36715,20 +36725,62 @@ async function mxReload(keep) {
   if (!(keep && mx.sel && v.some(x => x.key === mx.sel))) { if (v[0]) mxSelect(v[0].key); else { mx.sel = ''; mx.email = null; mxPaintRead(); } }
   mxFollow();
 }
-/** While a sweep is under way, ask how it is doing; when it ends, show what it found. */
+/** While a sweep is under way, ask how it is doing; when it ends, show what it found. While the mailbox is watched,
+ *  ask now and then too, and show what the live check has read as it reads it. */
 function mxFollow() {
   clearTimeout(mx.timer);
-  const id = mx.id; if (!id || !mx.data || !mxBusy(mx.data.mailbox)) return;
+  const id = mx.id, m = mx.data && mx.data.mailbox; if (!id || !m) return;
+  const busy = mxBusy(m), watched = !!(m.live && m.live.on);
+  if (!busy && !watched) return;
   mx.timer = setTimeout(async () => {
     try {
-      const r = await mxApi({ action: 'status', mailbox_id: id });
-      if (mx.id !== id) return;
-      mx.data.mailbox = r.mailbox;
-      if (!mxBusy(r.mailbox)) { await mxReload(true); return; }
-      mxPaintHead();
+      if (busy || !document.hidden) {
+        const r = await mxApi({ action: 'status', mailbox_id: id });
+        if (mx.id !== id) return;
+        const was = mx.data.mailbox;
+        mx.data.mailbox = r.mailbox;
+        if ((busy && !mxBusy(r.mailbox)) || mxLiveCount(r.mailbox) !== mxLiveCount(was)) { await mxReload(true); return; }
+        mxPaintHead();
+      }
     } catch (e) { /* asked again below */ }
     mxFollow();
-  }, 3000);
+  }, busy ? 3000 : 20000);
+}
+/** What the live check has read and listed, as one thing to tell whether it has read more since the page last asked. */
+function mxLiveCount(m) {
+  const lv = (m && m.live) || {}, i = lv.inbox || {};
+  return [lv.checked, lv.listed, lv.told, i.checked, i.listed].map(n => n || 0).join('/');
+}
+/** A watch whose check has not looked for five minutes (the API says, by its own clock): its schedule has gone.
+ *  Not for a couple of minutes after it was started again here. */
+function mxStalled(lv) { return !!lv.stalled && Date.now() - (mx.restarted || 0) > 150000; }
+/** The workspace's keyword list: words and phrases of its own, found in its email and cut out as personal data. A
+ *  list the API refuses (too long, or one too long) is offered again as it was typed, with why. */
+async function mxKeywords() {
+  let cur;
+  try { cur = await mxApi({ action: 'keywords' }); }
+  catch (err) { await dqAlert(rcxErrText(err), { title: 'The keyword list could not be opened' }); return; }
+  let text = (cur.words || []).join('\n'), why = '';
+  for (;;) {
+    const html = `<div class="mx-dq"><p>Words and phrases your organisation wants treated as personal data in its email: a client, a project's code name, an account reference. Wherever one is found, in a subject, a body, an attachment or a file's name, the email is listed as High and the words are cut out when it is shown back.</p>` +
+      (why ? `<p class="mxkw-why" role="alert"><b>${esc(why)}</b></p>` : '') +
+      `<textarea class="mxkw-ta" id="mxkwText" spellcheck="false" aria-label="Keywords, one to a line" placeholder="One to a line">${esc(text)}</textarea>` +
+      `<p>One to a line: up to ${cur.max || 200}, each up to ${cur.maxLength || 100} characters. Capitals do not matter, and each is found as a word of its own, so Falcon is not found in Falconry. A sweep or a live check uses the list as it is when it starts: sweep again to look for a new one in email already read.</p>` +
+      (cur.savedBy ? `<p>Last changed by ${esc(cur.savedBy)}, ${esc(mxWhen(cur.savedAt))}.</p>` : '') + `</div>`;
+    const ok = await dqModal({ kind: 'confirm', title: 'Keywords', html, okLabel: 'Save', wire: ov => {
+      ov.addEventListener('input', ev => { if (ev.target.id === 'mxkwText') text = ev.target.value; });
+      setTimeout(() => { const ta = ov.querySelector('#mxkwText'); if (ta) ta.focus(); }, 40); } });
+    if (!ok) return;
+    try { await mxApi({ action: 'keywords-save', words: text.split('\n') }); return; }
+    catch (err) { why = rcxErrText(err); }
+  }
+}
+async function mxRewatch() {
+  const m = (mx.data || {}).mailbox || {};
+  try {
+    const r = await mxApi({ action: 'watch', mailbox_id: mx.id, on: true, acknowledged: true, tell_sender: !!m.tellSender, tell_admins: !!m.tellAdmins });
+    mx.restarted = Date.now(); mx.data.mailbox = Object.assign({}, r.mailbox, { sweep: m.sweep }); mxPaintHead(); mxFollow();
+  } catch (err) { await dqAlert(rcxErrText(err), { title: 'The live check could not be started again' }); }
 }
 /** The folder a mailbox opens on: the first it is read for that has something listed, the Inbox before Sent. */
 function mxFirstFolder(d) {
@@ -36792,7 +36844,7 @@ function mxPaintHead() {
   const m = (mx.data || {}).mailbox; if (!m) return;
   const sw = m.swept, lv = m.live || {}, s = m.sweep || {}, busy = mxBusy(m), reads = mxReads(m);
   const sub = [sw && mxSpan(sw) ? `emails ${mxSay(mxReads(sw), 'sent', 'received', 'sent and received')} ${mxSpan(sw)}, swept ${mxWhen(sw.finished_at)}` : '',
-    lv.on ? `each email checked as it ${mxSay(reads, 'is sent', 'arrives', 'is sent or arrives')}, since ${mxWhen(lv.since)}` : '', m.attachments ? 'attachments read' : 'attachments not read',
+    lv.on ? `each email checked as it ${mxSay(reads, 'is sent', 'arrives', 'is sent or arrives')}, since ${mxWhen(lv.since)}${lv.lastTick ? `, last looked at ${mxTime(lv.lastTick)}` : ''}` : '', m.attachments ? 'attachments read' : 'attachments not read',
     m.externalOnly ? mxSay(reads, 'only emails that leave the organisation', 'only emails from outside the organisation', 'only emails to or from outside the organisation') : ''].filter(Boolean).join(' · ');
   $('#mxHead').innerHTML = `<button class="mx-back" type="button" data-mx="back">${mxIco('chevron-l')}PII sweep</button><span class="mx-mb ol">${MX_OL}</span>` +
     `<div class="mx-id"><h3>${esc(m.address)}</h3><small>${esc(sub)}</small></div>${mxStateChip(m)}<span class="mx-acts">` +
@@ -36811,6 +36863,7 @@ function mxPaintHead() {
     b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The last sweep did not finish</b>${esc(s.detail || 'The worker did not say why.')}</div></div>`);
   }
   if (lv.on && lv.error) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The live check cannot read this mailbox</b>${esc(lv.error.message || '')} It tries again each minute.</div></div>`);
+  if (lv.on && mxStalled(lv)) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>The live check has not looked at this mailbox since ${esc(mxTime(lv.lastTick || lv.since))}</b>It should look each minute. Starting it again carries on from where it got to.</div><button class="mx-gh" type="button" data-mx="rewatch">Start it again</button></div>`);
   if (mx.data.error) b.push(`<div class="mx-banner">${mxIco('alert')}<div><b>Outlook could not be read just now, so subjects are missing</b>${esc(mx.data.error.message || '')}</div><button class="mx-gh" type="button" data-mx="retry">Try again</button></div>`);
   $('#mxBanner').innerHTML = b.join('');
 }
@@ -37122,7 +37175,7 @@ async function mxWatch(on) {
       ov.addEventListener('change', ev => { if (ev.target.id === 'mxwS') pick.sender = ev.target.checked; if (ev.target.id === 'mxwA') pick.admins = ev.target.checked; }); } });
     if (!ok) return;
   } else if (!(await dqConfirm(`Stop checking ${m.address} as its email ${mxSay(reads, 'is sent', 'arrives', 'is sent or arrives')}? What has been found stays.`, { title: 'Stop watching', okLabel: 'Stop watching' }))) return;
-  try { const r = await mxApi({ action: 'watch', mailbox_id: mx.id, on, acknowledged: true, tell_sender: pick.sender, tell_admins: pick.admins }); mx.data.mailbox = Object.assign({}, r.mailbox, { sweep: m.sweep }); mxPaintHead(); mxPaintFacts(); }
+  try { const r = await mxApi({ action: 'watch', mailbox_id: mx.id, on, acknowledged: true, tell_sender: pick.sender, tell_admins: pick.admins }); mx.data.mailbox = Object.assign({}, r.mailbox, { sweep: m.sweep }); mxPaintHead(); mxPaintFacts(); mxFollow(); }
   catch (err) { await dqAlert(rcxErrText(err), { title: on ? 'It could not start watching' : 'It could not stop watching' }); }
 }
 async function mxDisconnect() {
@@ -37163,6 +37216,7 @@ function mxpPaintHome(card) {
   card.innerHTML = `<h2>Email <span class="mx-new">New</span></h2>` +
     `<p class="mx-home-p">Personal data in the email a mailbox sends and receives, against the policies you hold your email to. Open a mailbox to see each email, with the data cut out.</p>` +
     `<div class="mxp-acts"><button class="mx-gh" type="button" data-mxp="choose">${mxIco('sliders')}Choose policies</button>` +
+    `<button class="mx-gh" type="button" data-mx="keywords">${mxIco('tag')}Keywords</button>` +
     (canAdd ? `<button class="mx-gh" type="button" id="mxAdd">${mxIco('plus')}Connect a mailbox</button>` : '') + `</div>${mxpGridHtml()}` +
     (mxpOn().length ? `<div class="mxp-legend"><span><span class="mxp-n">2</span>emails that broke it</span><span><span class="mxp-dot"></span>met</span><span>blank: not read far enough back to tell</span></div>`
       : `<div class="mxp-legend"><span>No policy is switched on. Choose the ones to check your email against.</span></div>`);
