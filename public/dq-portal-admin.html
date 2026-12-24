@@ -463,6 +463,24 @@
   ul.gr-used li span { flex: 0 0 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   ul.gr-used code { font-family: ui-monospace, Consolas, monospace; font-size: .857rem; }
   p.gr-used { margin: 0; color: var(--muted); font-size: .893rem; }
+  /* ---- Users: the domains each person runs, and the window that says so ---- */
+  .ud-g { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ud-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .ud-cell .pill { gap: 6px; }
+  .ud-set { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: .857rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .ud-set:hover { text-decoration: underline; } .ud-set:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .sg-modal.ud-modal { width: min(860px, 100%); }
+  .ud-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 0; overflow: auto; }
+  .ud-pick { display: grid; align-content: start; gap: 4px; max-height: 420px; padding: 18px; overflow-y: auto; }
+  .ud-pick label { display: flex; align-items: center; gap: 13px; padding: 11px 12px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+  .ud-pick label:hover { background: var(--wash-1); } .ud-pick label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ud-pick label.on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .ud-pick input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--btn); } .ud-pick .ud-g { width: 22px; height: 22px; color: var(--accent); }
+  .ud-pick span { display: grid; gap: 1px; min-width: 0; } .ud-pick b { overflow-wrap: anywhere; } .ud-pick small { color: var(--muted); font-size: .857rem; }
+  .ud-can { padding: 22px 26px 24px; border-left: 1px solid var(--line); background: var(--card-2); }
+  .ud-can h4 { margin: 0 0 10px; font-size: .929rem; } .ud-can ul { display: grid; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; color: var(--muted); font-size: .929rem; line-height: 1.45; }
+  .ud-can ul:last-child { margin-bottom: 0; } .ud-can li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; } .ud-can .ud-g { margin-top: 3px; }
+  .ud-can .y .ud-g { color: var(--ok); } .ud-can .n .ud-g { color: var(--dim); }
+  @media (max-width: 820px) { .ud-in { grid-template-columns: minmax(0, 1fr); } .ud-can { border-left: 0; border-top: 1px solid var(--line); } }
   .lg-row { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
   .lg-prevs { display: flex; gap: 18px; flex: none; }
   .lg-prev { margin: 0; display: grid; justify-items: center; gap: 8px; color: var(--muted); font-size: .821rem; }
@@ -928,6 +946,7 @@
             <div class="tbl-wrap"><table class="t"><thead id="usersHead"></thead><tbody id="usersRows"></tbody></table></div>
             <div class="msg" id="usersMsg"></div>
           </div>
+          <div class="sg-ov" id="udDlg" hidden></div>
         </section>
 
         <!-- ======================================================== TAG MANAGEMENT -->
@@ -1212,6 +1231,7 @@
   let CAT = [];                     // the tag catalogue being edited: [{name, restricts, color, description}]
   let TAG_DIRTY = false;
   let COUNTS = null;                // tag -> datasets carrying it, or null when it could not be read
+  let DOMAINS = null;               // the organisation's domains and who runs each, or null where there are none to give
   let AGENTS = [], AGENTS_CONFIGURED = true;
   let ACTIVITY = [], ACT_RECORDING = true;
   let KEYS = null;                  // the organisation's API keys, for the attention list
@@ -1477,6 +1497,15 @@
       case 'glossary.sync_removed':
       case 'glossary.synced': return d.host || '';
       case 'glossary.retrieved': return [d.host || '', d.added ? d.added + ' added' : '', d.updated ? d.updated + ' updated' : ''].filter(Boolean).join(' · ');
+      case 'domain.people': {
+        const as = { owner: 'Owner', admins: 'Run by', stewards: 'Stewards', smes: 'SMEs' }[d.role] || '';
+        return as + ': ' + (d.now || 'no one');
+      }
+      case 'domain.datasets': return d.datasets || '';
+      case 'policy.made':
+      case 'policy.version':
+      case 'policy.changed':
+      case 'policy.removed': return d.version ? 'Version ' + d.version : '';
       case 'credential.global_added':
       case 'credential.global_removed':
       case 'credential.global_used': return [GC_SRC[d.source] || d.source || '', d.for || ''].filter(Boolean).join(' · ');
@@ -2340,6 +2369,135 @@
     if (rm) grRemove(r, rm); else grOpen(r, ed);
   });
 
+  // ------------------------------------------------------------------ users: the domains each person runs
+  /* A domain is made in Data Assurance, on its Domains page; who runs one is said there or here. A member who runs a
+     domain approves, tags and deletes in it as an admin would, and stays a member everywhere else: the API decides
+     each time, so nothing here is what lets them. Domains are the organisation's being managed, like its tags. */
+  const UD_ICON = {
+    people: '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19c.5-3.400 2.900-5.400 6-5.400s5.500 2 6 5.400"/><path d="M15.500 5.600a3 3 0 0 1 0 5.800M17.500 14c2 .7 3.200 2.400 3.500 5"/>',
+    cart: '<path d="M3 4.500h2.500l2.300 10.500h9.700l2-7.500H6.300"/><circle cx="9" cy="19" r="1.400"/><circle cx="16.500" cy="19" r="1.400"/>',
+    coins: '<ellipse cx="9" cy="7.500" rx="5.500" ry="2.600"/><path d="M3.500 7.500v4c0 1.400 2.500 2.600 5.500 2.600M3.500 11.500v4c0 1.400 2.500 2.600 5.500 2.600"/><ellipse cx="15.500" cy="13.500" rx="5" ry="2.400"/><path d="M10.500 13.500v4.200c0 1.300 2.200 2.400 5 2.400s5-1.100 5-2.400v-4.200"/>',
+    box: '<path d="M12 3.500 4.500 7.500v9l7.500 4 7.500-4v-9z"/><path d="M4.500 7.500 12 11.500l7.500-4M12 11.500v9M8.200 5.500l7.500 4"/>',
+    list: '<path d="M9 6.500h11M9 12h11M9 17.500h11"/><circle cx="4.500" cy="6.500" r=".9"/><circle cx="4.500" cy="12" r=".9"/><circle cx="4.500" cy="17.500" r=".9"/>',
+    drop: '<path d="M12 3.500c3.600 4.200 6 7.300 6 10.500a6 6 0 0 1-12 0c0-3.200 2.400-6.300 6-10.500z"/><path d="M9 14.500a3 3 0 0 0 2.600 2.800"/>',
+    tools: '<path d="M14.500 6.500a4 4 0 0 0 5 5L11 20a2.100 2.100 0 0 1-3-3l8.500-8.500"/><path d="M4 4.500 9.500 10"/>',
+    layers: '<path d="m12 4 8.500 4.300L12 12.600 3.500 8.300z"/><path d="m3.500 12.300 8.500 4.300 8.500-4.300M3.500 16l8.500 4.300L20.500 16"/>',
+  };
+  function udSvg(paths) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'ud-g'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = paths;                                // one of this page's own drawings, never anything typed
+    return s;
+  }
+  const udIcon = name => udSvg(Object.prototype.hasOwnProperty.call(UD_ICON, name) ? UD_ICON[name] : UD_ICON.layers);
+  const udSame = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const udRuns = email => (DOMAINS ? DOMAINS.domains.filter(d => d.admins.some(e => udSame(e, email))) : []);
+  /** What somebody is called: the name kept for them, or the one their address gives. */
+  function udName(email) {
+    const e = String(email || '').toLowerCase(), kept = DOMAINS && DOMAINS.people[e];
+    return kept || e.split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ') || e;
+  }
+  const udAnd = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
+  async function domainsApi(payload) {
+    return api('/data-quality/domains', { method: 'POST', body: JSON.stringify(Object.assign({ app_id: ME.workspace_id }, payload)) });
+  }
+  function udKeep(r) {
+    DOMAINS = r && r.on ? { domains: r.domains || [], at: r.at || {}, people: r.people || {} } : null;
+  }
+  async function loadDomains() {
+    DOMAINS = null;
+    if (!ME.workspace_id) return;
+    let r;
+    try { r = await domainsApi({ action: 'get' }); }
+    catch (e) { if (e.status === 404) return; throw e; }     // an API without domains: the page as it was
+    udKeep(r);
+  }
+  function udCell(u) {
+    const td = el('td');
+    if (u.role === 'admin' || u.is_super) { td.className = 'mut'; td.textContent = 'Every domain'; return td; }
+    if (u.org_id !== MY_ORG_ID) { td.className = 'mut'; td.textContent = '-'; return td; }
+    if (u.pending) { td.className = 'mut'; td.textContent = 'Once they have joined'; return td; }
+    const w = el('div', 'ud-cell'), mine = udRuns(u.email);
+    mine.forEach(d => { const p = el('span', 'pill accent'); p.appendChild(udIcon(d.icon)); p.appendChild(document.createTextNode(d.name)); w.appendChild(p); });
+    if (!DOMAINS.domains.length) { td.className = 'mut'; td.textContent = 'No domains yet'; return td; }
+    const b = el('button', 'ud-set', mine.length ? 'Change' : 'Give a domain'); b.type = 'button';
+    b.setAttribute('aria-label', (mine.length ? 'Change the domains ' : 'Give a domain to ') + udName(u.email) + (mine.length ? ' runs' : ''));
+    b.addEventListener('click', () => udOpen(u));
+    w.appendChild(b); td.appendChild(w);
+    return td;
+  }
+  function udClose(email) {
+    const o = $('#udDlg'); o.hidden = true; o.textContent = '';
+    const row = [...document.querySelectorAll('#usersRows tr')].find(t => t.dataset.user === email), b = row && row.querySelector('.ud-set');
+    if (b) b.focus({ preventScroll: true });
+  }
+  function udOpen(u) {
+    const o = $('#udDlg'), name = udName(u.email), on = new Set(udRuns(u.email).map(d => d.id)); o.textContent = ''; o.hidden = false;
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'udDlgT');
+    const m = el('div', 'sg-modal ud-modal'); o.appendChild(m);
+    const h = el('div', 'sg-mh'), ht = el('div'), t = el('h3', null, 'Which domains does ' + name + ' run?'); t.id = 'udDlgT';
+    ht.appendChild(t); ht.appendChild(el('p', null, u.email + ' stays a member everywhere else.')); h.appendChild(ht);
+    const x = el('button', 'sg-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); h.appendChild(x); m.appendChild(h);
+
+    const body = el('div', 'ud-in'), pick = el('div', 'ud-pick'), can = el('div', 'ud-can'); body.appendChild(pick); body.appendChild(can); m.appendChild(body);
+    const held = {}; Object.values(DOMAINS.at).forEach(id => { held[id] = (held[id] || 0) + 1; });
+    DOMAINS.domains.forEach(d => {
+      const l = el('label', on.has(d.id) ? 'on' : ''), i = el('input'), s = el('span'), n = held[d.id] || 0;
+      i.type = 'checkbox'; i.value = d.id; i.checked = on.has(d.id);
+      s.appendChild(el('b', null, d.name));
+      s.appendChild(el('small', null, n + ' dataset' + (n === 1 ? '' : 's') + (d.admins.length ? ', run by ' + udAnd(d.admins.map(udName)) : ', run by no one yet')));
+      l.appendChild(i); l.appendChild(udIcon(d.icon)); l.appendChild(s); pick.appendChild(l);
+    });
+    const list = (head, cls, mark, says) => {
+      can.appendChild(el('h4', null, head));
+      const ul = el('ul', cls);
+      says.forEach(v => { const li = el('li'); li.appendChild(udSvg(mark)); li.appendChild(el('span', null, v)); ul.appendChild(li); });
+      can.appendChild(ul);
+    };
+    list('In those domains they can', 'y', '<path d="m5 12.5 4.5 4.500L19 7.500"/>',
+         ['Approve runs and proposed policies', 'Set owners, trust and tags, and delete a dataset', 'Change and verify words, and mark them critical', 'Name stewards and SMEs']);
+    list('They still cannot', 'n', '<path d="m7 7 10 10M17 7 7 17"/>',
+         ['See a dataset a restricting tag hides from them', 'Add members, or give anyone a restricting tag', 'Change credentials, global rules or branding']);
+
+    const f = el('div', 'sg-mf'), say = el('span', 'say'); say.setAttribute('role', 'alert'); f.appendChild(say);
+    const cancel = el('button', 'sg-btn2', 'Cancel'); cancel.type = 'button'; f.appendChild(cancel);
+    const save = el('button', 'btn', 'Save'); save.type = 'button'; save.id = 'udSave'; f.appendChild(save); m.appendChild(f);
+
+    const close = () => udClose(u.email);
+    x.addEventListener('click', close); cancel.addEventListener('click', close);
+    pick.addEventListener('change', e => { e.target.closest('label').classList.toggle('on', e.target.checked); say.textContent = ''; });
+    save.addEventListener('click', () => udSave(u, new Set([...pick.querySelectorAll('input:checked')].map(i => i.value)), save, say));
+    o.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const all = [...o.querySelectorAll('button:not([disabled]), input')];
+      if (e.shiftKey && document.activeElement === all[0]) { e.preventDefault(); all[all.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === all[all.length - 1]) { e.preventDefault(); all[0].focus(); }
+    };
+    let down = false;                                   // a press that began on the scrim, not a drag that ended there
+    o.onmousedown = e => { down = e.target === o; };
+    o.onclick = e => { if (e.target === o && down) close(); };
+    pick.querySelector('input').focus();
+  }
+  async function udSave(u, want, btn, say) {
+    btn.disabled = true; say.textContent = '';
+    try {
+      // Read again first: a list is sent whole, so one changed by somebody else meanwhile is not put back as it was.
+      udKeep(await domainsApi({ action: 'get' }));
+      if (!DOMAINS) throw new Error('Domains are switched off here.');
+      for (const d of DOMAINS.domains.slice()) {
+        const has = d.admins.some(e => udSame(e, u.email));
+        if (has === want.has(d.id)) continue;
+        udKeep(await domainsApi({ action: 'people', domain_id: d.id, role: 'admins',
+                                  emails: has ? d.admins.filter(e => !udSame(e, u.email)) : d.admins.concat(u.email) }));
+      }
+      const mine = udRuns(u.email).map(d => d.name);
+      show($('#usersMsg'), 'ok', udName(u.email) + ' runs ' + (mine.length ? udAnd(mine) : 'no domain') + '.');
+      await refreshActivity();
+      renderUsers(); udClose(u.email);
+    } catch (e) { say.textContent = e.message; btn.disabled = false; renderUsers(); }
+  }
+
   // ------------------------------------------------------------------ users
   function renderUsers() {
     const head = $('#usersHead'), rows = $('#usersRows'); head.textContent = ''; rows.textContent = '';
@@ -2356,13 +2514,13 @@
       $('#usersSub').textContent = 'Everyone in ' + (ME.org_name || 'your organisation') + ': their role, their access and whether they have signed in.';
     }
     const hr = el('tr');
-    ['User'].concat(IS_SUPER ? ['Organisation'] : []).concat(['Role', 'Tags', 'Status', ''])
+    ['User'].concat(IS_SUPER ? ['Organisation'] : []).concat(['Role'], DOMAINS ? ['Domains'] : [], ['Tags', 'Status', ''])
       .forEach(h => hr.appendChild(el('th', null, h)));
     head.appendChild(hr);
-    if (FAILED.has('users')) { const tr = el('tr'), td = el('td', 'mut', 'Could not load users: ' + FAILED.get('users')); td.colSpan = 6; tr.appendChild(td); rows.appendChild(tr); return; }
+    if (FAILED.has('users')) { const tr = el('tr'), td = el('td', 'mut', 'Could not load users: ' + FAILED.get('users')); td.colSpan = 7; tr.appendChild(td); rows.appendChild(tr); return; }
     const want = IS_SUPER ? sel.value : MY_ORG_ID;
     const list = allUsers().filter(u => !want || u.org_id === want).sort((a, b) => a.email.localeCompare(b.email));
-    if (!list.length) { const tr = el('tr'), td = el('td', 'mut', 'No users yet.'); td.colSpan = 6; tr.appendChild(td); rows.appendChild(tr); return; }
+    if (!list.length) { const tr = el('tr'), td = el('td', 'mut', 'No users yet.'); td.colSpan = 7; tr.appendChild(td); rows.appendChild(tr); return; }
     const grants = new Map((TAGS.members || []).map(m => [m.email, m.tags || []]));
     list.forEach(u => {
       const tr = el('tr'); tr.dataset.user = u.email;
@@ -2380,6 +2538,7 @@
         c2.appendChild(s);
       }
       tr.appendChild(c2);
+      if (DOMAINS) tr.appendChild(udCell(u));
       const c3 = el('td', 'mut');
       if (u.role === 'admin' || u.is_super) c3.textContent = 'Sees everything';
       else if (u.org_id !== MY_ORG_ID) c3.textContent = '-';
@@ -2430,6 +2589,7 @@
       show(m, 'ok', (u.pending ? 'Revoked the invite for ' + u.email : 'Removed ' + u.email + ' from ' + where) + '.');
       USERS[u.org_id] = (USERS[u.org_id] || []).filter(x => x.email !== u.email);
       TAGS.members = (TAGS.members || []).filter(x => x.email !== u.email);
+      if (DOMAINS) DOMAINS.domains.forEach(d => { d.admins = d.admins.filter(e => !udSame(e, u.email)); });
       await refreshActivity();
       renderUsers(); renderStats(); renderOrgs(); renderTagMembers(); renderOverviewTags(); renderBell();
     } catch (e) { show(m, 'err', e.message); btn.disabled = false; }
@@ -3788,7 +3948,8 @@
     await Promise.all([attempt('users', loadAllUsers), attempt('tags', loadTags), attempt('agents', loadAgents),
                        attempt('activity', () => loadActivity('')), attempt('keys', loadKeys),
                        attempt('extension keys', loadExtKeys), attempt('storage', loadStore), attempt('logo', loadBrand),
-                       attempt('global credentials', loadCreds), attempt('global rules', loadGrules)]);
+                       attempt('global credentials', loadCreds), attempt('global rules', loadGrules),
+                       attempt('domains', loadDomains)]);
     await attempt('tag counts', loadCounts);
     renderAll();
     if (asked === 'extkeys' && XK) go('extkeys');
