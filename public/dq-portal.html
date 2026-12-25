@@ -24192,6 +24192,10 @@ function mcpCapsHtml() {
       'This app’s tables, its data model, and the load-script lineage upstream of it.',
       '&ldquo;where does this table load from?&rdquo;']);
   }
+  read.push(['🔔', 'Watch for changes',
+    'It waits, and looks into it by itself when a dataset fails its quality gate, its score drops, new personal data turns up, its source stops loading'
+      + (PORTAL && IS_PORTAL_ADMIN ? ' or a run needs your approval' : '') + '. For now in Claude Code and ChatGPT only: the guide shows how.',
+    '&ldquo;watch orders, and tell me why if it fails&rdquo;']);
 
   // Every acts card carries a prompt too. Note what these deliberately do NOT claim: the
   // ASSISTANT launches the run and gets an acknowledgement, and is never notified when the run
@@ -36171,7 +36175,7 @@ dq-agent-service.cmd RESTART`) +
   G.push({
     id: 'ai-assistant', cat: 'AI', icon: 'chat', tint: '#e879f9',
     title: 'Use an AI assistant', sub: 'Connect Claude, ChatGPT or any MCP client and ask in plain English',
-    keywords: 'ai assistant mcp model context protocol claude chatgpt connector connect code sign in skills scope ask re-run',
+    keywords: 'ai assistant mcp model context protocol claude chatgpt connector connect code sign in skills scope ask re-run watch monitor wait events subscribe notify',
     open: { tab: 'assistant', label: 'Open AI assistant' },
     sections: [
       { h: 'What it is', body:
@@ -36205,6 +36209,19 @@ dq-agent-service.cmd RESTART`) +
           P ? ['Decide approvals and policy proposals', 'Portal admins'] : null,
         ]) +
           p(`The assistant starts a run and gets an acknowledgement. It is not told when the run finishes; you are emailed instead.`) },
+      { h: 'Have it watch for changes', body:
+          p(`Ask an assistant to watch a dataset, or all of them, and it waits. When something changes it looks into it and tells you what happened. It can wait for a dataset to:`) +
+          list(`fail its quality gate, or pass it again`,
+               `drop in score, by five points unless you say otherwise`,
+               `turn up personal data in a column that had none`,
+               `stop loading from its source`,
+               P && (ADMIN || HASDOM) ? `have a run waiting for approval, if you are the one who decides` : null) +
+          p(`This is new, and only two assistants can do it so far. <b>Claude Code</b>, in a terminal, on a Pro, Max or Ultra plan:`) +
+          steps(`Add it there once, even if Claude already has it as a connector: <code>claude mcp add --transport http viseon ${esc(mcpBaseUrl())}</code>`,
+                `In PowerShell, type <code>$env:CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS = "1"</code> and then <code>claude</code>. The first time, type <code>/mcp</code> and sign in.`,
+                `Say "watch orders, and tell me why if it fails its gate", and approve when it asks. It watches until you close it or tell it to stop.`) +
+          p(`<b>ChatGPT</b>, in a chat that runs in the cloud, once VISEON Data Assurance has been added to it as a plugin: ask it the same way.`) +
+          note(`Nothing is assessed more often: the assistant hears of what your own runs and source checks find. It is told the dataset's name, its scores and how many checks failed, never a row of your data, and only about datasets you can see.`) },
       { h: 'What it cannot do', body:
           p(`It cannot submit a new dataset, and it cannot change any rule, compliance policy or attestation. Those stay in this UI by design: there is no tool for them, so it is not a matter of the model choosing well. It never receives raw source rows either.`) },
       { h: 'Skills', body:
